@@ -1,0 +1,22 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org"><body>
+<main th:fragment="profile" class="profile-shell" th:with="library=${theme.config?.collections}, projectCategory=${library?.projects}">
+<link rel="stylesheet" th:href="${#theme.assets('/profile.css')}">
+<div class="page">
+  <header class="page-header"><h1 th:text="${singlePage?.spec?.title ?: '关于本站'}"></h1><p class="lead" th:text="${site.subtitle}"></p></header>
+  <section class="section"><div class="hero"><div class="hero-card">
+    <div class="hi">你好呀，很高兴遇见你 👋</div><h2>我是 <span class="name" th:text="${site.title}"></span></h2>
+    <div class="tags"><span th:each="tag,it : ${tagFinder.listAll()}" th:if="${it.index < 4}" th:text="${tag.spec.displayName}"></span></div>
+    <p class="bio" th:text="${library?.bio ?: '记录所学，也收藏日常里的微光。'}"></p></div>
+    <div class="hero-motto"><p class="motto" th:text="${library?.motto ?: '把喜欢的事，一件一件，慢慢做到最好。'}"></p></div>
+  </div></section>
+  <section th:if="${singlePage != null}" class="section article-body" th:utext="${singlePage.content.content}"></section>
+  <section class="section"><div class="section-head"><div><p class="kicker">Showcase</p><h2 class="section-title">项目<span class="accent">展示集</span></h2></div>
+    <a class="section-sub" th:href="@{/(channel='projects')}">进入奇想馆 ↗</a></div>
+    <div th:unless="${#strings.isEmpty(projectCategory)}" class="projects">
+    <a class="project p-real" th:each="entry,it : ${postFinder.listByCategory(1,6,projectCategory).items}" th:href="@{${entry.status.permalink}}">
+      <div class="project-cover"><img class="cover-img" loading="lazy" alt="" th:src="${entry.spec.cover ?: #theme.assets('/covers/0' + (it.index % 4 + 1) + '.webp')}"><span class="project-code" th:text="${it.count}"></span></div>
+      <div class="project-body"><h3 th:text="${entry.spec.title}"></h3><p th:text="${entry.status.excerpt}"></p><span class="arrow">查看详情 ↗</span></div></a></div>
+  </section>
+  <halo:comment th:if="${singlePage != null}" group="content.halo.run" kind="SinglePage" th:attr="name=${singlePage.metadata.name}"/>
+</div></main></body></html>

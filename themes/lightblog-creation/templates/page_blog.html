@@ -1,12 +1,5 @@
 <!doctype html>
 <html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/site :: head(${singlePage.spec.title + ' · ' + site.title})}"></head>
-<body class="reading-page"><header th:replace="~{fragments/site :: navigation(false)}"></header>
-  <main class="magazine"><section>
-    <h1 th:text="${singlePage.spec.title}"></h1>
-    <div class="article-body" th:utext="${singlePage.content.content}"></div>
-    <th:block th:with="recent=${postFinder.list(1,12)}"><th:block th:replace="~{fragments/collection :: cards(${recent.items})}"></th:block></th:block>
-    <nav class="pagination"><a th:href="@{/archives}">阅读全部文章 ↗</a></nav>
-  </section><aside th:replace="~{fragments/listing :: sidebar}"></aside></main>
-  <footer th:replace="~{fragments/site :: footer}"></footer>
-</body></html>
+<body class="butterfly" th:insert="~{fragments/butterfly :: blog(${postFinder.list(1,12).items})}"></body>
+</html>

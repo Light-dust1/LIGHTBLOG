@@ -11,7 +11,7 @@
 </th:block>
   <section th:fragment="postcard" class="postcard" id="postcard">
     <p class="edition" th:text="|WELCOME TO ${site.title}|"></p>
-    <h2 th:text="${exhibit?.postcardTitle ?: '风景在下一页'}"></h2>
+    <h2 th:text="${exhibit?.postcardTitle ?: 'FEEL FREE TO KEEP <br /> SCROLLING DOWN'}"></h2>
     <div class="postcard-track"><figure><img loading="lazy" th:src="${exhibit?.postcardImage ?: cover3}" alt=""><figcaption><span th:text="${site.title}"></span><small>SCROLL TO IMMERSE</small></figcaption></figure></div>
   </section>
   <section th:fragment="exhibition" class="exhibit-section" id="exhibition">
@@ -64,9 +64,9 @@
   </dialog>
 <th:block th:fragment="entrances(withMedia)">
   <th:block th:if="${#lists.isEmpty(exhibit?.cards)}">
-    <a th:replace="~{fragments/exhibition :: entry('奇想馆', '探索项目与作品', '/?channel=projects', ${cover4}, null, ${withMedia})}"></a>
-    <a th:replace="~{fragments/exhibition :: entry('碎片独处', '阅读文章与生活随笔', '/?channel=blog', ${cover2}, null, ${withMedia})}"></a>
-    <a th:replace="~{fragments/exhibition :: entry('创造纪事', '回看站点的成长记录', '/?channel=growth', ${cover3}, null, ${withMedia})}"></a>
+    <a th:replace="~{fragments/exhibition :: entry('奇想馆', '探索项目与作品', '/?channel=projects', ${cover4}, ${#theme.assets('/exhibits/feature-1.mp4')}, ${withMedia})}"></a>
+    <a th:replace="~{fragments/exhibition :: entry('碎片独处', '阅读文章与生活随笔', '/?channel=blog', ${cover2}, ${#theme.assets('/exhibits/feature-2.mp4')}, ${withMedia})}"></a>
+    <a th:replace="~{fragments/exhibition :: entry('创造纪事', '回看站点的成长记录', '/?channel=growth', ${cover3}, ${#theme.assets('/exhibits/feature-3.mp4')}, ${withMedia})}"></a>
   </th:block>
   <th:block th:each="card : ${exhibit?.cards}">
     <a th:replace="~{fragments/exhibition :: entry(${card.title}, ${card.description}, ${card.href}, ${card.image ?: cover2}, ${card.video}, ${withMedia})}"></a>

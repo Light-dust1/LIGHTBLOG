@@ -73,7 +73,7 @@ spec:
         - $formkit: text
           name: postcardTitle
           label: 明信片标题
-          value: 风景在下一页
+          value: FEEL FREE TO KEEP <br /> SCROLLING DOWN
         - $formkit: attachment
           name: postcardImage
           label: 明信片图片
@@ -148,8 +148,12 @@ spec:
       formSchema:
         - $formkit: text
           name: bio
-          label: 博客侧栏简介
+          label: 个人简介与博客公告
           value: 记录所学，也收藏日常里的微光。
+        - $formkit: text
+          name: motto
+          label: 关于我 · 座右铭
+          value: 把喜欢的事，一件一件，慢慢做到最好。
         - $formkit: text
           name: profilePath
           label: 关于我页面地址
@@ -177,6 +181,55 @@ spec:
           name: videos
           label: 视频与追番分类
           help: 在文章编辑器中插入视频或外部播放链接。
+        - $formkit: repeater
+          name: biliUploads
+          label: B 站投稿
+          addLabel: 添加视频
+          items:
+            - $formkit: text
+              name: title
+              label: 标题
+              validation: required
+            - $formkit: text
+              name: bvid
+              label: BV 号
+              help: 填写视频地址中以 BV 开头的 12 位编号。
+              validation: required
+            - $formkit: attachment
+              name: cover
+              label: 视频封面
+            - $formkit: text
+              name: description
+              label: 简介
+            - $formkit: text
+              name: duration
+              label: 时长
+            - $formkit: date
+              name: publishedAt
+              label: 投稿日期
+        - $formkit: repeater
+          name: watchlist
+          label: 我的追番
+          addLabel: 添加追番
+          items:
+            - $formkit: text
+              name: title
+              label: 番剧名称
+              validation: required
+            - $formkit: attachment
+              name: cover
+              label: 海报
+            - $formkit: text
+              name: url
+              label: 播放页面地址
+            - $formkit: number
+              name: watched
+              label: 已看集数
+              min: 0
+            - $formkit: number
+              name: total
+              label: 总集数
+              min: 0
         - $formkit: menuSelect
           name: friends
           label: 友链菜单

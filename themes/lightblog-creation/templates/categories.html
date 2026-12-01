@@ -1,12 +1,12 @@
 <!doctype html>
 <html th:lang="${#locale.toLanguageTag()}" lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/site :: head(${'分类 · ' + site.title})}"></head>
-<body class="reading-page">
-  <header th:replace="~{fragments/site :: navigation(false)}"></header>
-  <main id="content" class="reading-main">
+<body class="butterfly">
+  <th:block th:replace="~{fragments/butterfly :: start}"></th:block>
+  <main id="content-inner" class="layout"><div id="page">
     <h1>分类</h1>
     <th:block th:replace="~{fragments/site :: terms(${categories}, '这里还没有分类。')}"></th:block>
-  </main>
+  </div><aside th:replace="~{fragments/butterfly :: blogSidebar}"></aside></main>
   <footer th:replace="~{fragments/site :: footer}"></footer>
 </body>
 </html>

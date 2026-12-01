@@ -6,6 +6,8 @@
   <title th:text="${pageTitle}">LIGHTBLOG</title>
   <link rel="stylesheet" th:href="${#theme.assets('/creation.css') + '?v=' + (theme?.spec?.version ?: 'preview')}">
   <link rel="stylesheet" th:href="${#theme.assets('/journal.css') + '?v=' + (theme?.spec?.version ?: 'preview')}">
+  <link th:if="${motionLanding == true}" rel="stylesheet" th:href="${#theme.assets('/home-motion.css') + '?v=' + (theme?.spec?.version ?: 'preview')}">
+  <link th:if="${channelTitle != null or singlePage != null}" rel="stylesheet" th:href="${#theme.assets('/seasonal.css') + '?v=' + (theme?.spec?.version ?: 'preview')}">
   <script type="module" th:src="${#theme.assets('/journal.mjs') + '?v=' + (theme?.spec?.version ?: 'preview')}"></script>
 </head>
 <body>
@@ -19,7 +21,7 @@
       <span th:text="${site.title}">LIGHTBLOG</span>
     </a>
     <button th:if="${immersive}" type="button" class="cover-open" data-cover-open
-            aria-haspopup="dialog" aria-controls="cover-picker" aria-label="切换首页封面" hidden>
+            aria-haspopup="dialog"  aria-label="切换首页封面" hidden>
       <span class="cover-icon" aria-hidden="true"></span> SWITCH COVER
     </button>
     <span th:if="${immersive}" class="network-chip" data-network hidden></span>

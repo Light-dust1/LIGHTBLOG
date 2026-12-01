@@ -2,39 +2,19 @@
 <html xmlns:th="http://www.thymeleaf.org"><body>
 <th:block th:fragment="content(kind,title)" th:with="library=${theme.config?.collections}, exhibit=${theme.config?.exhibition}">
   <header th:replace="~{fragments/site :: navigation(false)}"></header>
-  <main class="channel-main" th:attr="data-channel=${kind}">
-    <header class="personal-cover">
-      <img th:src="${#theme.assets('/covers/' + (kind == 'videos' ? 'comet' : (kind == 'profile' ? 'atelier' : (kind == 'blog' ? 'festival' : 'tide-portrait'))) + '.webp')}" alt="">
+  <th:block th:if="${kind == 'profile'}"><th:block th:replace="~{fragments/profile :: profile}"></th:block></th:block>
+  <main th:unless="${kind == 'profile'}" class="channel-main" th:attr="data-channel=${kind}" th:classappend="${ {'glimmer':'glimmer-page seasonal-page seasonal-page--summer','friends':'friends-page seasonal-page seasonal-page--winter','videos':'bili-hub-page seasonal-page seasonal-page--autumn'}[kind]}">
+    <th:block th:replace="~{fragments/seasonal :: scene(${kind})}"></th:block>
+    <header th:unless="${kind == 'videos'}" class="personal-cover" th:classappend="${ {'glimmer':'glimmer-page-hero seasonal-hero seasonal-hero--summer','friends':'seasonal-hero seasonal-hero--winter friends-winter-hero--frameless'}[kind]}">
+      <p class="seasonal-hero__kicker" th:if="${kind == 'glimmer' or kind == 'friends'}" th:text="${kind == 'glimmer' ? 'Summer Glimmer' : 'Friends Page'}"></p>
+      <img th:unless="${kind == 'glimmer' or kind == 'videos' or kind == 'friends'}" th:src="${#theme.assets('/covers/' + (kind == 'videos' ? 'comet' : (kind == 'profile' ? 'atelier' : (kind == 'blog' ? 'festival' : 'tide-portrait'))) + '.webp')}" alt="">
       <h1 th:text="${title}"></h1>
+      <p th:if="${kind == 'glimmer'}" class="glimmer-page-subtitle seasonal-hero__text">一面收住照片，一面摊开短句。把看见的、想起的，都放在这里。</p>
     </header>
     <div class="personal-inner" th:switch="${kind}">
-      <section th:case="'profile'">
-        <h2 th:text="${site.title}"></h2><p th:text="${library?.bio ?: '记录所学，也收藏日常里的微光。'}"></p>
-        <th:block th:replace="~{fragments/collection :: shelf('项目展架', ${library?.projects})}"></th:block>
-        <a th:href="@{/(channel='projects')}">浏览奇想馆 ↗</a>
-      </section>
-      <section th:case="'glimmer'">
-        <th:block th:replace="~{fragments/collection :: shelf('相册集', ${library?.albums})}"></th:block>
-        <th:block th:replace="~{fragments/collection :: shelf('碎语', ${library?.notes})}"></th:block>
-        <h2>首页画集</h2>
-        <div class="poster-shelf" th:with="home=${theme.config?.home}">
-          <a th:each="asset, it : ${ {'tide-portrait','festival','atelier','comet'} }"
-             th:with="picture=${home != null ? home.get('cover' + (it.index + 1)) : null}, url=${picture ?: #theme.assets('/covers/' + asset + '.webp')}"
-             th:href="${url}"><img loading="lazy" th:src="${picture ?: #theme.assets('/covers/' + asset + '-thumb.webp')}" th:alt="|查看第 ${it.index + 1} 张原图|"></a>
-        </div>
-      </section>
-      <section th:case="'blog'" class="blog-layout"><div><th:block th:replace="~{fragments/collection :: cards(${posts.items})}"></th:block><a th:href="@{/archives}">全部文章与归档 ↗</a></div><aside th:replace="~{fragments/listing :: sidebar}"></aside></section>
-      <section th:case="'growth'">
-        <th:block th:replace="~{fragments/collection :: shelf('成长记录', ${exhibit?.growth})}"></th:block>
-        <th:block th:if="${#strings.isEmpty(exhibit?.growth)}"><h2>最近发布</h2><th:block th:replace="~{fragments/site :: postList(${posts.items})}"></th:block></th:block>
-      </section>
-      <section th:case="'projects'"><th:block th:replace="~{fragments/collection :: shelf('项目星空', ${library?.projects})}"></th:block><p th:if="${#strings.isEmpty(library?.projects)}">项目集等待第一件作品。</p></section>
-      <section th:case="'videos'"><th:block th:replace="~{fragments/collection :: shelf('投稿与追番', ${library?.videos})}"></th:block><p th:if="${#strings.isEmpty(library?.videos)}">还没有发布视频手记。</p></section>
-      <section th:case="'friends'"><p th:if="${#strings.isEmpty(library?.friends)}">友链册暂时为空。</p>
-        <th:block th:unless="${#strings.isEmpty(library?.friends)}"><nav class="friend-grid" aria-label="友链" th:each="friends : ${menuFinder.getByNames({library.friends})}">
-          <a th:each="item : ${friends.menuItems}" th:href="@{${item.status.href}}" th:text="${item.status.displayName}"></a>
-        </nav></th:block>
-      </section>
+      <th:block th:case="'glimmer'"><th:block th:replace="~{fragments/shelves :: summer}"></th:block></th:block>
+      <th:block th:case="'friends'"><th:block th:replace="~{fragments/shelves :: winter}"></th:block></th:block>
+      <th:block th:case="'videos'"><th:block th:replace="~{fragments/shelves :: autumn}"></th:block></th:block>
     </div>
   </main>
   <footer th:replace="~{fragments/site :: footer}"></footer>

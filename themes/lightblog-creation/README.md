@@ -11,7 +11,7 @@ $zip = Join-Path $env:TEMP 'theme-lightblog-creation.zip'
 Compress-Archive -Path theme.yaml, settings.yaml, templates, ui-plugin -DestinationPath $zip -Force
 ```
 
-从主题列表中预览「LIGHTBLOG 创世」，或将其设为当前主题。主题设置中的「沉浸式首页」允许编辑简介、四张封面及其名称。第一张是新访客的默认封面，已选封面会保存在访客的浏览器中。
+从主题列表中预览「LIGHTBLOG 创世」，或将其设为当前主题。主题设置中的「沉浸式首页」允许编辑简介、四张封面及其名称。首次打开默认使用第一张封面，同一标签页刷新时随机换景。
 
 已有安装可从「主题管理 → 上传安装 / 升级」上传新版。启用主题后刷新管理台，进入「内容 → 创世内容」。主题表单使用 Halo 原生设置，文章与相册内容保存在 Halo 内容库中。
 
@@ -30,7 +30,13 @@ Compress-Archive -Path theme.yaml, settings.yaml, templates, ui-plugin -Destinat
 
 首页导航默认提供关于我、浮光集、视频与友链四个内置栏目，可以在「个人栏目内容」改为已发布页面的地址。首页展厅和访客控制台共用入口配置。内置栏目从已绑定的 Halo 分类和菜单读取内容。需要使用评论时，将友链入口绑定到使用「友链与留言」模板的独立页面。
 
-桌面封面选择器使用四片扇叶，小屏使用四张可点选的画卡。首页支持手动播放背景音、翻阅展厅、打开来信和查看本次抽取记录。右下角「找文章」按标题筛选最近 24 篇公开文章。顶栏显示浏览器实测的页面首字节用时。
+桌面封面选择器使用四片扇叶，小屏使用四张可点选的画卡。首页支持手动播放背景音、翻阅展厅、打开来信和查看本次抽取记录。右下角「问问博客」提供文章关键词查找和封面画集两个模式。查找范围为最近 24 篇公开文章。顶栏显示浏览器实测的页面首字节用时。
+
+## 首页动效与构建
+
+创世主题的换景、访客控制台和滚动区段适配自提供的 `taozhiyy-master/main/src/components`。设计与交互来源见[参考站](https://taozhiyy.top/)和其说明列出的[原始首页项目](https://github.com/adrianhajdin/award-winning-website)。五段默认展厅短片来自参考站公开提供的 `main/videos/feature-1.mp4` 至 `feature-5.mp4`，已随包保存。自定义展厅卡片使用管理台选择的图片和视频。发布方可根据自己的素材授权替换默认短片。签名字形来自参考源码内的 Pacifico Regular。站名、导航、文章与分类从 Halo 获取。抽取机的奖品指向当前站点的栏目、文章和封面。
+
+在主题目录运行 `npm --prefix frontend ci` 和 `npm --prefix frontend run build` 可以重建随安装包分发的 JS 与 CSS。部署服务器直接安装主题 ZIP。运行时使用包内的 React 和 GSAP。奇想馆单独加载 Three.js，可在展馆与目录之间切换。到「主题设置 → 个人栏目内容」选择项目、相册、碎语和视频分类，选择友链菜单，编辑简介和座右铭，按 BV 号录入可弹窗播放的投稿及追番进度。博客采用 Butterfly 排版和 Halo 的文章、标签与分类。素材说明和许可证位于安装包的 templates/assets/licenses。
 
 ## 测试
 

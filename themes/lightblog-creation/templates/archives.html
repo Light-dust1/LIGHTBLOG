@@ -1,19 +1,19 @@
 <!doctype html>
 <html th:lang="${#locale.toLanguageTag()}" lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/site :: head(${'文章归档 · ' + site.title})}"></head>
-<body class="reading-page">
-  <header th:replace="~{fragments/site :: navigation(false)}"></header>
-  <main id="content" class="reading-main">
+<body class="butterfly">
+  <th:block th:replace="~{fragments/butterfly :: start}"></th:block>
+  <main id="content-inner" class="layout"><div id="archive">
     <h1>文章归档</h1>
     <p class="empty-list" th:if="${archives.total == 0}">这里还没有文章。</p>
     <th:block th:each="archive : ${archives.items}">
-      <section class="archive-month" th:each="month : ${archive.months}">
-        <h2 th:text="|${archive.year} / ${month.month}|">2026 / 12</h2>
-        <th:block th:replace="~{fragments/site :: postList(${month.posts})}"></th:block>
+      <section class="article-sort" th:each="month : ${archive.months}">
+        <h2 class="article-sort-item year" th:text="|${archive.year} / ${month.month}|">2026 / 12</h2>
+        <th:block th:replace="~{fragments/butterfly :: sortedEntries(${month.posts})}"></th:block>
       </section>
     </th:block>
     <nav th:replace="~{fragments/site :: pagination(${archives}, '')}"></nav>
-  </main>
+  </div><aside th:replace="~{fragments/butterfly :: blogSidebar}"></aside></main>
   <footer th:replace="~{fragments/site :: footer}"></footer>
 </body>
 </html>

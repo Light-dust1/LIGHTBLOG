@@ -1,0 +1,27 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org"><body>
+<th:block th:fragment="gallery(entries)">
+<link rel="stylesheet" th:href="${#theme.assets('/gallery.css')}">
+<template id="project-data">
+  <a data-guide="true" th:href="@{/(channel='projects')}" th:data-author="${site.title}" data-category="板块介绍" data-summary="浏览本站的项目与创作记录。选择星空里的作品，或打开目录按名字查找。" th:data-cover="${#theme.assets('/covers/04.webp')}">项目星空 · 板块介绍</a>
+  <a th:each="entry,it : ${entries}" th:data-id="${entry.metadata.name}" th:data-author="${entry.owner?.displayName ?: site.title}" th:data-category="${#lists.isEmpty(entry.categories) ? '项目' : entry.categories[0].spec.displayName}" th:data-summary="${entry.status.excerpt}" th:data-cover="${entry.spec.cover ?: #theme.assets('/covers/0' + (it.index % 4 + 1) + '.webp')}" th:href="@{${entry.status.permalink}}"><span th:text="${entry.spec.title}"></span><i th:each="tag : ${entry.tags}" th:data-name="${tag.spec.displayName}"></i></a>
+</template>
+    <div id="app">
+      <div id="scene-host"><canvas id="gallery-canvas" aria-label="三维项目星空"></canvas></div>
+      <header class="site-header">
+        <div class="site-identity"><a class="brand" th:href="@{/}" aria-label="首页"><span class="brand-mark"><i data-lucide="aperture"></i></span><span><b th:text="${site.title}"></b><small>片段 01 / PROJECTS</small></span></a><a class="home-link" th:href="@{/}"><i data-lucide="house"></i><span>返回主页</span></a></div>
+        <div class="header-actions"><span class="preview-badge">本地预览</span><div class="theme-switch" role="group" aria-label="奇想馆主题"><button type="button" data-theme-choice="cosmos" aria-pressed="true" title="星空主题"><i data-lucide="sparkles"></i><span>星空</span></button><button type="button" data-theme-choice="silver" aria-pressed="false" title="银白星图主题"><i data-lucide="sun"></i><span>银白星图</span></button></div><div class="view-switch" role="group" aria-label="展示方式"><button id="scene-view" type="button" aria-pressed="true"><i data-lucide="box"></i><span>展馆</span></button><button id="list-view" type="button" aria-pressed="false"><i data-lucide="layout-grid"></i><span>目录</span></button></div><button class="icon-button search-launch" id="search-launch" aria-label="搜索项目" title="搜索项目"><i data-lucide="search"></i></button></div>
+      </header>
+      <main>
+        <div class="intro"><div class="eyebrow"><span class="accent-rule"></span>AN ATLAS OF IDEAS</div><h1>奇想馆<span>.</span></h1><p>让作品与灵感，在这里交汇。</p><div class="collection-filters" aria-label="12 个项目与板块介绍"><span class="collection-count">PROJECT INDEX / 12 + GUIDE</span></div></div>
+        <div class="exhibit-meta"><span>TAOZHIYY COLLECTION</span><strong>01 <i>/</i> 13</strong><small>CREATED & COLLECTED</small></div>
+        <div class="scene-tools" aria-label="展馆视角"><button class="icon-button" id="reset-camera" title="展馆全景" aria-label="展馆全景"><i data-lucide="scan"></i></button><span></span><button class="icon-button" id="zoom-in" title="拉近视角" aria-label="拉近视角"><i data-lucide="plus"></i></button><button class="icon-button" id="zoom-out" title="拉远视角" aria-label="拉远视角"><i data-lucide="minus"></i></button><span></span><button class="icon-button" id="orbit-toggle" title="自动环看" aria-label="自动环看" aria-pressed="false"><i data-lucide="orbit"></i></button></div>
+        <section id="catalogue" aria-label="项目目录" hidden><label class="catalogue-search"><i data-lucide="search"></i><input id="project-search" type="search" placeholder="查找项目、作者或标签" aria-label="搜索项目" autocomplete="off"/><span id="result-count"></span></label><div id="project-grid"></div><div id="empty-state" hidden><i data-lucide="search-x"></i><h2>还没有找到这个项目</h2><button id="clear-search">查看全部项目</button></div></section>
+        <div class="exhibit-selection" id="exhibit-selection"><div id="selected-info"></div><div class="selection-actions"><button class="text-action" id="open-project"><span>查看项目</span> <i data-lucide="arrow-up-right"></i></button></div></div>
+      </main>
+      <footer class="exhibit-footer"><span class="footer-label">THE CURIOUS ROOM <span>VOL. 01</span></span><div id="project-dock" aria-label="快速选择项目"></div><span class="footer-note">MADE WITH CURIOSITY<i data-lucide="sparkle"></i></span></footer>
+      <dialog id="project-dialog" aria-labelledby="detail-title"><div class="detail-toolbar"><div class="reader-return-controls"><button id="reader-back" type="button"><i data-lucide="arrow-left"></i><span>返回星空</span></button><a class="reader-home" th:href="@{/}" title="返回主页"><i data-lucide="house"></i><span>返回主页</span></a></div><span class="reader-toolbar-title">奇想馆<span>/ PROJECT FILE</span></span><div class="reader-toolbar-actions"><div class="theme-switch" role="group" aria-label="阅读主题"><button type="button" data-theme-choice="cosmos" aria-pressed="true" title="星空主题"><i data-lucide="sparkles"></i><span>星空</span></button><button type="button" data-theme-choice="silver" aria-pressed="false" title="银白星图主题"><i data-lucide="sun"></i><span>银白星图</span></button></div><button class="icon-button" id="close-dialog" aria-label="关闭项目详情" title="关闭项目详情"><i data-lucide="x"></i></button></div></div><div id="project-detail"></div></dialog>
+      <div id="notice" role="status" aria-live="polite"></div>
+    </div>
+<script type="module" th:src="${#theme.assets('/gallery.js')}"></script>
+</th:block></body></html>

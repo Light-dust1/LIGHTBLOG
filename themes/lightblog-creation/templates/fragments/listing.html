@@ -1,21 +1,15 @@
 <!doctype html>
 <html th:fragment="listing(title, entries)" th:lang="${#locale.toLanguageTag()}" lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/site :: head(${title + ' · ' + site.title})}"></head>
-<body class="reading-page">
-  <header th:replace="~{fragments/site :: navigation(false)}"></header>
-  <main class="magazine" id="content">
-    <section>
+<body class="butterfly">
+  <th:block th:replace="~{fragments/butterfly :: start}"></th:block>
+  <main class="layout" id="content-inner">
+    <section id="archive">
     <h1 th:text="${title}">文章</h1>
-    <th:block th:replace="~{fragments/collection :: cards(${entries.items})}"></th:block>
+    <div class="article-sort"><th:block th:replace="~{fragments/butterfly :: sortedEntries(${entries.items})}"></th:block></div>
     <nav th:replace="~{fragments/site :: pagination(${entries}, '')}"></nav>
     </section>
-    <aside th:fragment="sidebar" class="blog-aside">
-      <img th:src="${site.logo ?: #theme.assets('/covers/tide-avatar.webp')}" alt="">
-      <h2 th:text="${site.title}"></h2>
-      <p th:text="${theme.config?.collections?.bio ?: '记录所学，也收藏日常里的微光。'}"></p>
-      <nav aria-label="浏览博客"><a th:href="@{/archives}">时间归档</a><a th:href="@{/categories}">分类</a><a th:href="@{/tags}">标签</a></nav>
-      <button th:if="${pluginFinder.available('PluginSearchWidget')}" type="button" data-search hidden>搜索文章</button>
-    </aside>
+    <aside th:replace="~{fragments/butterfly :: blogSidebar}"></aside>
   </main>
   <footer th:replace="~{fragments/site :: footer}"></footer>
 </body>

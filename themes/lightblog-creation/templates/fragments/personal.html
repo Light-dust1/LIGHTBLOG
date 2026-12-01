@@ -3,22 +3,20 @@
 <head th:replace="~{fragments/site :: head(${singlePage.spec.title + ' · ' + site.title})}"></head>
 <body class="personal-page" th:with="collections=${theme.config?.collections}">
   <header th:replace="~{fragments/site :: navigation(false)}"></header>
-  <main class="personal-content" th:attr="data-channel=${kind}">
-    <header class="personal-cover">
-      <img th:src="${singlePage.spec.cover ?: #theme.assets('/covers/' + (kind == 'profile' ? '02' : (kind == 'glimmer' ? '01' : (kind == 'videos' ? '04' : '03'))) + '.webp')}" alt="">
+  <th:block th:if="${kind == 'profile'}"><th:block th:replace="~{fragments/profile :: profile}"></th:block></th:block>
+  <main th:unless="${kind == 'profile'}" class="personal-content" th:attr="data-channel=${kind}" th:classappend="${ {'glimmer':'glimmer-page seasonal-page seasonal-page--summer','friends':'friends-page seasonal-page seasonal-page--winter','videos':'bili-hub-page seasonal-page seasonal-page--autumn'}[kind]}">
+    <th:block th:replace="~{fragments/seasonal :: scene(${kind})}"></th:block>
+    <header th:unless="${kind == 'videos'}" class="personal-cover" th:classappend="${ {'glimmer':'glimmer-page-hero seasonal-hero seasonal-hero--summer','friends':'seasonal-hero seasonal-hero--winter friends-winter-hero--frameless'}[kind]}">
+      <p class="seasonal-hero__kicker" th:if="${kind == 'glimmer' or kind == 'friends'}" th:text="${kind == 'glimmer' ? 'Summer Glimmer' : 'Friends Page'}"></p>
+      <img th:if="${singlePage.spec.cover != null or (kind != 'glimmer' and kind != 'videos' and kind != 'friends')}" th:src="${singlePage.spec.cover ?: #theme.assets('/covers/' + (kind == 'profile' ? '02' : (kind == 'glimmer' ? '01' : (kind == 'videos' ? '04' : '03'))) + '.webp')}" alt="">
       <h1 th:text="${singlePage.spec.title}"></h1>
+      <p th:if="${kind == 'glimmer'}" class="glimmer-page-subtitle seasonal-hero__text">一面收住照片，一面摊开短句。把看见的、想起的，都放在这里。</p>
     </header>
     <div class="personal-inner">
       <div class="article-body" th:utext="${singlePage.content.content}"></div>
-      <th:block th:if="${kind == 'profile'}"><th:block th:replace="~{fragments/collection :: shelf('项目展架', ${collections?.projects})}"></th:block></th:block>
-      <th:block th:if="${kind == 'glimmer'}">
-        <th:block th:replace="~{fragments/collection :: shelf('相册集', ${collections?.albums})}"></th:block>
-        <th:block th:replace="~{fragments/collection :: shelf('碎语', ${collections?.notes})}"></th:block>
-      </th:block>
-      <th:block th:if="${kind == 'videos'}"><th:block th:replace="~{fragments/collection :: shelf('影像手记', ${collections?.videos})}"></th:block></th:block>
-      <section th:if="${kind == 'friends' and not #strings.isEmpty(collections?.friends)}">
-        <nav th:each="friends : ${menuFinder.getByNames({collections.friends})}" class="friend-grid" aria-label="友链"><a th:each="item : ${friends.menuItems}" th:href="@{${item.status.href}}" th:target="${item.spec.target?.value}" rel="noopener" th:text="${item.status.displayName}"></a></nav>
-      </section>
+      <th:block th:if="${kind == 'glimmer'}"><th:block th:replace="~{fragments/shelves :: summer}"></th:block></th:block>
+      <th:block th:if="${kind == 'friends'}"><th:block th:replace="~{fragments/shelves :: winter}"></th:block></th:block>
+      <th:block th:if="${kind == 'videos'}"><th:block th:replace="~{fragments/shelves :: autumn}"></th:block></th:block>
       <halo:comment group="content.halo.run" kind="SinglePage" th:attr="name=${singlePage.metadata.name}" />
     </div>
   </main>

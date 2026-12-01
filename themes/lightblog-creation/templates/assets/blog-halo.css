@@ -1,0 +1,15 @@
+.butterfly { display:block; min-height:100vh; margin:0; background:var(--global-bg,#fff); color:var(--font-color,#4c4948); }
+.butterfly #page-header { position:relative; }
+.butterfly #nav { opacity:1; }
+.butterfly #post .publication-date {color:var(--font-color); opacity:.7}
+.butterfly #post .reading-cover {width:100%;height:auto}
+.butterfly #post .reading-tags a {color:#49b1f5;margin-right:.5rem}
+.butterfly .blog-mobile {display:none}
+@media(max-width:768px) {
+  .butterfly #menus .menus_items {display:none}
+  .butterfly .blog-mobile {display:block;position:relative}
+  .blog-mobile summary {cursor:pointer;list-style:none}
+  .blog-mobile[open] div {position:absolute;right:0;z-index:10;padding:12px 20px;display:grid;gap:7px;background:var(--card-bg,#fff);box-shadow:0 4px 12px #0002;border-radius:8px}
+}
+
+html:has(.butterfly) { color-scheme:light; scrollbar-gutter:auto; background:#fff; }

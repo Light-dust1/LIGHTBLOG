@@ -1,0 +1,154 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowDown, ArrowDownUp, ArrowRight, ArrowUpRight, Bookmark, Check, ChevronDown, FileText, Search, X } from 'lucide-react';
+import { motion, useReducedMotion, useScroll } from 'motion/react';
+import { createRoot } from "react-dom/client";
+
+const content = document.querySelector("#chronicle-data").content;
+const chronicleEntries = Array.from(content.querySelectorAll("a")).map((node, index) => ({
+  slug: node.dataset.id,
+  href: node.href,
+  title: node.textContent,
+  summary: node.dataset.summary || "",
+  date: node.dataset.date || "",
+  category: node.dataset.category || "成长记录",
+  tags: [...node.querySelectorAll("i")].map(tag => tag.dataset.name),
+  number: String(index + 1).padStart(2, "0")
+})).sort((left, right) => right.date.localeCompare(left.date));
+const categories = ["all", ...new Set(chronicleEntries.map(entry => entry.category))];
+export function HomePage() {
+  const zh = !document.documentElement.lang.startsWith('en');
+  const reducedMotion = useReducedMotion();
+  const [category, setCategory] = useState('all');
+  const [query, setQuery] = useState('');
+  const [oldestFirst, setOldestFirst] = useState(false);
+  const [activeSlug, setActiveSlug] = useState(chronicleEntries[0]?.slug ?? '');
+  const timelineRef = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({ target: timelineRef, offset: ['start center', 'end center'] });
+  const visible = useMemo(() => {
+    const search = query.trim().toLocaleLowerCase();
+    const items = chronicleEntries.filter(entry => (category === 'all' || entry.category === category)
+      && (!search || [entry.title, entry.summary, entry.date, ...entry.tags].join(' ').toLocaleLowerCase().includes(search)));
+    return oldestFirst ? items.reverse() : items;
+  }, [category, query, oldestFirst]);
+
+  useEffect(() => {
+    const records = timelineRef.current?.querySelectorAll<HTMLElement>('[data-record]');
+    setActiveSlug(visible[0]?.slug ?? '');
+    const observer = new IntersectionObserver(entries => {
+      const entry = entries.find(item => item.isIntersecting);
+      if (entry) setActiveSlug((entry.target as HTMLElement).dataset.record ?? '');
+    }, { rootMargin: '-16% 0px -55% 0px' });
+    records?.forEach(record => observer.observe(record));
+    return () => observer.disconnect();
+  }, [visible]);
+
+  function jumpTo(slug: string) {
+    setActiveSlug(slug);
+    document.getElementById(slug)?.scrollIntoView({ behavior: reducedMotion ? 'instant' : 'smooth', block: 'start' });
+  }
+
+  const firstDate = chronicleEntries.at(-1)?.date ?? '';
+  const lastDate = chronicleEntries[0]?.date ?? '';
+  const activeEntry = visible.find(entry => entry.slug === activeSlug) ?? visible[0];
+
+  return (
+    <div className="chronicle">
+      <section className="chronicle-intro" aria-labelledby="chronicle-title">
+        <div className="chronicle-kicker"><span className="archive-status-dot" />THE TIME ARCHIVE<span className="chronicle-issue">{document.querySelector("#chronicle-data").dataset.site}</span></div>
+        <div className="chronicle-intro-line">
+          <div><p className="chronicle-overline">{zh ? '一座小站的生长切片' : 'A small website, a growing story'}</p>
+            <h1 id="chronicle-title">{zh ? '创造纪事' : 'The Chronicle'}<span className="chronicle-title-dot">.</span></h1>
+          </div>
+          <div className="chronicle-intro-copy"><span className="chronicle-script">Every little step.</span>
+            <p>{zh ? <>从一个想法，到一处可以停留的地方。<br />那些试过的、改过的、终于实现的，都在这里。</> : <>From an idea to a place to stay.<br />The experiments, revisions, and things that finally worked.</>}</p>
+            <a href="#records">{zh ? '翻开档案' : 'Open the archive'}<ArrowDown size={16} /></a>
+          </div>
+        </div>
+        <div className="chronicle-colophon">
+          <span><strong>{String(chronicleEntries.length).padStart(2, '0')}</strong>{zh ? '篇成长记录' : 'growth records'}</span>
+          <span><FileText size={15} />{zh ? '始于' : 'Since'} {firstDate.replaceAll('-', '.')}</span>
+          <span className="chronicle-colophon-last">{zh ? '最近一页' : 'Latest entry'}<time dateTime={lastDate}>{lastDate.replaceAll('-', '.')}</time></span>
+          <span className="chronicle-ongoing"><span className="archive-status-dot" />{zh ? '未完待续' : 'Still in progress'}</span>
+        </div>
+      </section>
+
+      <section id="records" className="chronicle-records" aria-label={zh ? '成长时间轴' : 'Growth timeline'}>
+        <div className="chronicle-toolbar">
+          <div className="chronicle-filters" role="group" aria-label={zh ? '记录分类' : 'Filter records'}>
+            {categories.map(item => <button key={item} type="button" aria-pressed={category === item}
+              onClick={() => setCategory(item)}>{(item === 'all' ? '全部' : item)}<span>{chronicleEntries.filter(entry => item === 'all' || entry.category === item).length}</span></button>)}
+          </div>
+          <div className="chronicle-tools">
+            <label className="chronicle-search"><Search size={16} /><input type="search" value={query}
+              onChange={event => setQuery(event.target.value)} placeholder={zh ? '查找记录' : 'Find a record'}
+              aria-label={zh ? '搜索时间轴记录' : 'Search timeline records'} />
+              {query && <button className="archive-icon-button" type="button" onClick={() => setQuery('')}
+                title={zh ? '清空搜索' : 'Clear search'} aria-label={zh ? '清空搜索' : 'Clear search'}><X size={14} /></button>}
+            </label>
+            <button className="archive-icon-button" type="button" onClick={() => setOldestFirst(value => !value)}
+              aria-pressed={oldestFirst} title={zh ? (oldestFirst ? '当前最早优先，切换为最新优先' : '当前最新优先，切换为最早优先') : (oldestFirst ? 'Oldest first; switch to newest' : 'Newest first; switch to oldest')}
+              aria-label={zh ? '切换时间排序' : 'Reverse chronological order'}><ArrowDownUp size={17} /></button>
+          </div>
+        </div>
+
+        <p className="archive-sr-only" aria-live="polite">{zh ? `共 ${visible.length} 条记录` : `${visible.length} records`}</p>
+        <div className="chronicle-body">
+          <div className="chronicle-timeline" ref={timelineRef}>
+            {visible.length > 0 && <div className="chronicle-track" aria-hidden="true"><motion.div style={{ scaleY: scrollYProgress }} /></div>}
+            {visible.map((entry, index) => {
+              const active = activeSlug === entry.slug;
+              const categoryLabel = entry.category;
+              return (
+                <article key={entry.slug} id={entry.slug} data-record={entry.slug}
+                  className={`chronicle-record chronicle-record--site ${active ? 'is-current' : ''}`}>
+                  <div className="record-date"><span className="record-year">{entry.date.slice(0, 4)}</span>
+                    <time dateTime={entry.date}>{entry.date.slice(5).replace('-', '.')}</time>
+                    <span className="record-number">NO. {entry.number}</span>
+                  </div>
+                  <span className="record-point" aria-hidden="true"><span /></span>
+                  <motion.div className="record-content" initial={false}
+                    whileInView={reducedMotion ? {} : { y: [12, 0] }}
+                    viewport={{ once: true, amount: 0.12 }} transition={{ duration: 0.5 }}>
+                    <div className="record-eyebrow"><span>{categoryLabel}</span><span className="record-file-id">ARCHIVE / {entry.number}</span>
+                      {index === 0 && !oldestFirst && category === 'all' && !query && <span className="record-latest">{zh ? '最新一页' : 'LATEST'}</span>}
+                    </div>
+                    <h2><a href={entry.href}>{entry.title}</a></h2>
+                    <p className="record-summary">{entry.summary}</p>
+                    <ul className="record-tags" aria-label={zh ? '涉及主题' : 'Topics'}>{entry.tags.map(tag => <li key={tag}>{tag}</li>)}</ul>
+                    <details className="record-notes">
+                      <summary><Bookmark size={14} />{zh ? '这一页的笔记' : 'Notes from this page'}<ChevronDown size={14} /></summary>
+                      <p>{entry.summary}</p>
+                    </details>
+                    <div className="record-bottom"><span><Check size={13} />{zh ? '已收录' : 'Archived'}</span>
+                      <a href={entry.href}>{zh ? '阅读完整记录' : 'Read the full story'}<ArrowUpRight size={16} /></a>
+                    </div>
+                  </motion.div>
+                </article>
+              );
+            })}
+            {visible.length === 0 && <div className="chronicle-empty"><Search size={28} /><h2>{zh ? '还没有这一页' : 'No matching records'}</h2>
+              <p>{zh ? '换一个关键词，或回到全部记录。' : 'Try another keyword or return to all records.'}</p>
+              <button type="button" onClick={() => { setCategory('all'); setQuery(''); }}>{zh ? '查看全部记录' : 'Show all records'}<ArrowRight size={16} /></button>
+            </div>}
+            {visible.length > 0 && <div className="chronicle-end"><span /><p>{zh ? (oldestFirst ? '下一页，还在慢慢写。' : '故事，从这里开始。') : (oldestFirst ? 'The next page is still being written.' : 'This is where it began.')}</p><small>TO BE CONTINUED</small></div>}
+          </div>
+          <aside className="chronicle-index" aria-label={zh ? '档案索引' : 'Archive index'}>
+            <div className="chronicle-index-top"><Bookmark size={16} /><span>{zh ? '阅览索引' : 'READING INDEX'}</span><span>{String(visible.length).padStart(2, '0')}</span></div>
+            <p className="chronicle-index-date">{activeEntry?.date.slice(0, 4) ?? '—'}<span>/ {activeEntry?.date.slice(5, 7) ?? '—'}</span></p>
+            <div className="chronicle-index-links">{visible.map(entry => <button key={entry.slug} type="button"
+              aria-current={activeSlug === entry.slug ? 'location' : undefined} onClick={() => jumpTo(entry.slug)}>
+              <span>{entry.number}</span><span>{entry.title}</span>
+            </button>)}</div>
+            <div className="chronicle-index-foot"><span>{zh ? '收集微小的进步' : 'Collecting little steps'}</span><span>EST. {firstDate.slice(0, 4)}</span></div>
+            <div className="chronicle-marginalia"><span className="chronicle-marginalia-mark">“</span>
+              <p>{zh ? '不急着抵达，\n也别忘了记录。' : 'Take your time.\nKeep a little record.'}</p>
+              <span>— {zh ? '写在页边' : 'A margin note'}</span>
+            </div>
+          </aside>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+createRoot(document.querySelector("#archive-main")).render(<HomePage />);

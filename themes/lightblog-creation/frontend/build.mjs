@@ -1,0 +1,50 @@
+import { build } from "esbuild";
+import postcss from "postcss";
+import tailwind from "tailwindcss";
+import config from "./tailwind.config.js";
+import { readFile, writeFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+process.chdir(fileURLToPath(new URL(".", import.meta.url)));
+const output = "../templates/assets/";
+const bundle = await build({
+  entryPoints: ["src/home.jsx"], bundle: true, format: "esm", jsx: "automatic", target: "es2020",
+  minify: true, legalComments: "eof", outfile: "home-motion.js", write: false,
+  define: { "process.env.NODE_ENV": '"production"' }
+});
+const css = await readFile("src/stages.css", "utf8");
+const extras = await readFile("src/halo.css","utf8");
+const navigation = await readFile("src/navigation.css","utf8");
+const input = "@tailwind base;\n@tailwind components;\n@tailwind utilities;\n" + css + navigation;
+config.content = ["./src/**/*.{js,jsx}"];
+config.corePlugins = { preflight: false };
+const utility = await postcss([tailwind(config)]).process(input, { from: "src/stages.css" });
+const picker = bundle.outputFiles.find(file => file.path.endsWith(".css")).text;
+const styles = await build({stdin:{contents:utility.css + picker + extras,loader:"css"},minify:true,write:false});
+await writeFile(output + "home-motion.css",styles.outputFiles[0].contents);
+await writeFile(output + "home-motion.js",bundle.outputFiles.find(file => file.path.endsWith(".js")).contents);
+
+const seasonal = await build({stdin:{contents:await readFile("src/seasonal.css","utf8"),loader:"css"},minify:true,write:false});
+await writeFile(output + "seasonal.css",seasonal.outputFiles[0].contents);
+
+await build({
+  entryPoints: ["src/gallery/main.js"],
+  outfile: output + "gallery.js",
+  bundle: true,
+  format: "esm",
+  target: "es2022",
+  supported: { "template-literal": false },
+  minify: true,
+  legalComments: "eof"
+});
+
+await build({
+  entryPoints: { chronicle: "src/Chronicle.tsx", videos: "src/Videos.jsx" },
+  outdir: output,
+  bundle: true,
+  format: "esm",
+  jsx: "automatic",
+  target: "es2020",
+  minify: true,
+  legalComments: "eof",
+  define: { "process.env.NODE_ENV": '"production"' }
+});
