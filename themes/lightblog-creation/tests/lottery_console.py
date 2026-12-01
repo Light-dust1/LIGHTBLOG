@@ -4,6 +4,7 @@ import secrets
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
+from profile_console import verify_profile
 
 
 def verify(port, package):
@@ -65,6 +66,7 @@ def verify(port, package):
         visitor.route("**/qa-visitor-network?*", lambda r: r.fulfill(json={"regionLabel":"测试地区"}))
         assert visitor.goto(base + "/").ok
         expect(visitor.locator(".visitor-network-chip--address")).to_have_text("测试地区")
+        verify_profile(console, visitor, base)
         browser.close()
 
 

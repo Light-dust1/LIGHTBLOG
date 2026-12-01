@@ -1,0 +1,102 @@
+"""Exercise profile settings and real published content in the disposable Halo fixture."""
+from playwright.sync_api import expect
+
+
+def verify_profile(console, visitor, base):
+    api = console.context.request
+    content = base + "/apis/api.console.halo.run/v1alpha1/"
+    version = "content.halo.run/v1alpha1"
+    category = {"kind": "Category", "apiVersion": version, "metadata": {"name": "profile-qa"},
+                "spec": {"displayName": "作品验收", "slug": "profile-qa", "priority": 0}}
+    response = api.post(base + "/apis/" + version + "/categories", data=category)
+    assert response.ok, response.text()
+
+    def publish(key, kind, path, name, title, **extra):
+        spec = {"title": title, "slug": name, "deleted": False, "publish": False,
+                "allowComment": True, "visible": "PUBLIC", "priority": 0, "pinned": False,
+                "htmlMetas": [], "excerpt": {"autoGenerate": True, "raw": ""}, **extra}
+        record = {"kind": kind, "apiVersion": version, "metadata": {"name": name}, "spec": spec}
+        body = f"<p>{title}的正文</p>"
+        r = api.post(content + path, data={key: record, "content": {"raw": body, "content": body, "rawType": "HTML"}})
+        assert r.ok, r.text()
+        r = api.put(content + path + "/" + name + "/publish")
+        assert r.ok, r.text()
+
+    publish("post", "Post", "posts", "profile-qa-work", "验收作品", categories=["profile-qa"], tags=[])
+    publish("page", "SinglePage", "singlepages", "profile-qa-page", "独立关于页", template="page_profile.html")
+
+    console.goto(base + "/console/creation-content")
+    console.get_by_role("link", name="个人栏目设置").click()
+    motto = console.locator("input[name=motto]")
+    motto.fill("个人栏目保存验收")
+    console.locator("[name=bio]").fill("第一行简介\n第二行简介")
+    console.locator("input[name=serverInfoEndpoint]").fill("/qa-profile-status")
+    project_field = console.locator(".formkit-outer").filter(has=console.get_by_text("项目分类", exact=True))
+    project_field.locator("input").fill("作品验收")
+    console.locator(".post-category-dropdown:visible").get_by_text("作品验收", exact=True).click()
+    console.get_by_role("button", name="添加工具行", exact=True).click()
+    console.get_by_role("button", name="添加工具", exact=True).click()
+    console.locator("input[name=label]").first.fill("Halo 工具")
+    def add_entry(label, values):
+        button = console.get_by_role("button", name=label, exact=True)
+        button.click()
+        group = button.locator("xpath=ancestor::fieldset[1]")
+        for name, value in values.items():
+            group.locator(f"[name={name}]").fill(value)
+
+    add_entry("添加视频", {"title": "验收投稿", "bvid": "BV1xx411c7mD"})
+    add_entry("添加追番", {"title": "验收番剧", "total": "12", "watched": "3", "latestEpisode": "5"})
+    add_entry("添加友链", {"displayName": "验收友站", "url": "https://example.org/"})
+    checkbox = console.locator("input[name=showOpenCheck]")
+    checkbox.uncheck()
+
+    def save():
+        with console.expect_response(lambda r: r.request.method == "PUT" and "/themes/" in r.url) as saved:
+            console.get_by_role("button", name="保存", exact=True).click()
+        assert saved.value.ok
+        console.reload()
+        expect(motto).to_have_value("个人栏目保存验收")
+
+    save()
+    expect(checkbox).not_to_be_checked()
+    expect(console.locator("input[name=label]").first).to_have_value("Halo 工具")
+    visitor.route("**/qa-profile-status", lambda r: r.fulfill(json={
+        "status": "online", "runtime": "Java 21", "threads": 19, "cpuPercent": 28, "cpuCores": 4,
+        "uptimeSecs": 1000, "memory": {"usedMB": 128, "totalMB": 512, "usedRatio": 0.25}}))
+    profile = base + "/?channel=profile"
+    assert visitor.goto(profile + "&project=opencheck").ok
+    expect(visitor.locator(".p-opencheck")).to_have_count(0)
+    expect(visitor.locator(".motto")).to_have_text("个人栏目保存验收")
+    expect(visitor.locator(".bio")).to_have_text("第一行简介\n第二行简介")
+    expect(visitor.locator(".marquee")).to_have_count(1)
+    expect(visitor.locator(".tech-pill").first).to_have_text("Halo 工具")
+    expect(visitor.locator(".server-hud-card")).to_have_count(4)
+    expect(visitor.locator(".project-code")).to_have_text(["01", "02", "03", "04"])
+    visitor.get_by_role("link", name="验收作品", exact=False).click()
+    expect(visitor.get_by_text("验收作品的正文", exact=True).first).to_be_visible()
+    checkbox.check()
+    save()
+    assert visitor.goto(base + "/profile-qa-page").ok
+    expect(visitor.get_by_text("独立关于页的正文", exact=True)).to_be_visible()
+    visitor.locator(".p-opencheck").click()
+    expect(visitor.locator("h1")).to_have_text("OpenCheck")
+    visitor.locator(".topbar a").click()
+    expect(visitor.get_by_text("独立关于页的正文", exact=True)).to_be_visible()
+    r = api.put(content + "posts/profile-qa-work/unpublish")
+    assert r.ok, r.text()
+    visitor.wait_for_function("""async () => {
+        const response = await fetch('/?channel=profile', {cache: 'no-cache'});
+        return response.ok && !(await response.text()).includes('验收作品');
+    }""", polling=250)
+    assert visitor.goto(profile).ok
+    expect(visitor.locator(".project-code")).to_have_text(["01", "02", "03", "04"])
+    expect(visitor.locator("a.project")).to_have_count(1)
+    assert visitor.goto(base + "/?channel=videos").ok
+    expect(visitor.get_by_text("验收投稿", exact=True).first).to_be_visible()
+    expect(visitor.get_by_text("验收番剧", exact=True).first).to_be_visible()
+    assert visitor.goto(base + "/?channel=friends").ok
+    expect(visitor.get_by_role("link", name="验收友站", exact=False)).to_have_attribute("href", "https://example.org/")
+    assert visitor.goto(base + "/?channel=glimmer").ok
+    visitor.locator(".glimmer-polaroid").first.click()
+    expect(visitor.locator("main[data-album-view]")).to_be_visible()
+    print("Profile settings, published and withdrawn works, standalone page, uploads, watchlist, friends and gallery passed.", flush=True)

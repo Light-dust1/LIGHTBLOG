@@ -4,7 +4,7 @@
   <header th:replace="~{fragments/site :: personalLayout(${kind})}"></header>
   <th:block th:if="${kind == 'profile'}"><th:block th:replace="~{fragments/profile :: profile}"></th:block></th:block>
   <th:block th:if="${kind == 'album'}" th:with="ids=${ {'tide-portrait','festival','atelier','comet'} }, requested=${#lists.isEmpty(param.album) ? '' : param.album[0]}, index=${ids.indexOf(requested)}">
-    <th:block th:if="${index >= 0}" th:with="home=${theme.config?.home}, name=${home?.get('label' + (index + 1)) ?: {'海岸夜风','山城灯会','晴窗画室','星夜琴声'}[index]}, picture=${home?.get('cover' + (index + 1)) ?: #theme.assets('/covers/' + ids[index] + '.webp')}">
+    <th:block th:if="${index >= 0}" th:with="home=${theme.config?.home}, name=${home?.['label' + (index + 1)] ?: {'海岸夜风','山城灯会','晴窗画室','星夜琴声'}[index]}, picture=${home?.['cover' + (index + 1)] ?: #theme.assets('/covers/' + ids[index] + '.webp')}">
       <th:block th:replace="~{fragments/album :: album(${name},'',${picture},${'0' + (index + 1)},${null})}"></th:block>
     </th:block>
     <th:block th:if="${index < 0}"><th:block th:replace="~{fragments/shelves :: summer}"></th:block></th:block>

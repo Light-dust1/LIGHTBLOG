@@ -1797,3 +1797,317 @@ html:has(.personal-page) {scrollbar-gutter:auto;color-scheme:light}
 [data-guestbook] :where(h1,p) {margin:0}
 [data-guestbook] :where(button,input,textarea) {font:inherit;color:inherit}
 [data-guestbook] :where(*,::before,::after) {border-style:solid;border-width:0}
+
+.about-route-page,.about-route-shadow { min-height:100dvh; }
+.about-route-shadow { display:block;width:100%; }
+.about-route-shadow,
+.about-route-error {
+  position: relative;
+  z-index: 2;
+}
+
+.spring-petal {
+  width: 1.15rem;
+  height: 0.72rem;
+  border-radius: 70% 12% 70% 18%;
+  background: linear-gradient(135deg, rgba(255, 187, 208, 0.92), rgba(255, 237, 243, 0.52));
+  box-shadow: 0 0.7rem 2rem rgba(255, 143, 171, 0.18);
+}
+
+.spring-petal--one {
+  left: 11vw;
+  top: 12rem;
+  transform: rotate(28deg);
+}
+
+.spring-petal--two {
+  right: 13vw;
+  top: 8.8rem;
+  transform: rotate(-18deg) scale(0.86);
+}
+
+.spring-petal--three {
+  right: 23vw;
+  bottom: 12vh;
+  transform: rotate(42deg) scale(0.7);
+}
+
+.sakura-petal-field {
+  position: fixed;
+  inset: -12vh 0 0;
+  overflow: hidden;
+  opacity: 0.92;
+}
+
+.sakura-petal {
+  top: -4rem;
+  width: 0.92rem;
+  height: 0.7rem;
+  transform-origin: 62% 42%;
+  border-radius: 76% 8% 72% 20%;
+  background:
+    radial-gradient(circle at 32% 31%, rgba(255, 255, 255, 0.82), transparent 32%),
+    linear-gradient(135deg, rgba(255, 225, 234, 0.96), rgba(255, 127, 163, 0.58));
+  box-shadow:
+    0 0.45rem 1.15rem rgba(255, 127, 163, 0.15),
+    inset -0.18rem -0.06rem 0 rgba(205, 86, 123, 0.1);
+  filter: saturate(1.02);
+  mix-blend-mode: multiply;
+  animation: sakuraPetalFall var(--fall-duration, 9s) ease-in-out infinite;
+  animation-delay: var(--fall-delay, 0s);
+}
+
+.sakura-petal::before {
+  content: "";
+  position: absolute;
+  left: 0.22rem;
+  top: 0.31rem;
+  width: 0.52rem;
+  height: 1px;
+  transform: rotate(-24deg);
+  background: rgba(181, 72, 109, 0.22);
+}
+
+.sakura-petal--one {
+  left: 9vw;
+  --fall-duration: 9s;
+  --fall-delay: -2s;
+  --drift-mid: 3vw;
+  --drift-end: -5vw;
+}
+
+.sakura-petal--two {
+  left: 23vw;
+  --fall-duration: 10.5s;
+  --fall-delay: -8s;
+  --drift-mid: -4vw;
+  --drift-end: 5vw;
+  transform: scale(0.72);
+}
+
+.sakura-petal--three {
+  left: 39vw;
+  --fall-duration: 9.6s;
+  --fall-delay: -5s;
+  --drift-mid: 5vw;
+  --drift-end: -3vw;
+  transform: scale(1.16);
+}
+
+.sakura-petal--four {
+  left: 57vw;
+  --fall-duration: 11s;
+  --fall-delay: -11s;
+  --drift-mid: -5vw;
+  --drift-end: 6vw;
+  transform: scale(0.86);
+}
+
+.sakura-petal--five {
+  left: 72vw;
+  --fall-duration: 8.8s;
+  --fall-delay: -4s;
+  --drift-mid: 4vw;
+  --drift-end: -6vw;
+}
+
+.sakura-petal--six {
+  left: 86vw;
+  --fall-duration: 10s;
+  --fall-delay: -9s;
+  --drift-mid: -3vw;
+  --drift-end: 4vw;
+  transform: scale(0.68);
+}
+
+.sakura-petal--seven {
+  left: 48vw;
+  --fall-duration: 11.8s;
+  --fall-delay: -14s;
+  --drift-mid: 2vw;
+  --drift-end: -7vw;
+  transform: scale(0.78);
+}
+
+.sakura-petal--eight {
+  left: 15vw;
+  --fall-duration: 10.8s;
+  --fall-delay: -13s;
+  --drift-mid: 7vw;
+  --drift-end: -2vw;
+  transform: scale(0.58);
+}
+
+.sakura-petal--nine {
+  left: 34vw;
+  --fall-duration: 8.4s;
+  --fall-delay: -7s;
+  --drift-mid: -2vw;
+  --drift-end: 8vw;
+  transform: scale(0.64);
+}
+
+.sakura-petal--ten {
+  left: 66vw;
+  --fall-duration: 12s;
+  --fall-delay: -15s;
+  --drift-mid: 6vw;
+  --drift-end: -5vw;
+  transform: scale(0.95);
+}
+
+.sakura-petal--eleven {
+  left: 93vw;
+  --fall-duration: 10.2s;
+  --fall-delay: -6s;
+  --drift-mid: -7vw;
+  --drift-end: 2vw;
+  transform: scale(0.76);
+}
+
+.sakura-petal--twelve {
+  left: 4vw;
+  --fall-duration: 9.4s;
+  --fall-delay: -6.5s;
+  --drift-mid: 5vw;
+  --drift-end: -4vw;
+  transform: scale(0.82);
+}
+
+.sakura-petal--thirteen {
+  left: 29vw;
+  --fall-duration: 8.9s;
+  --fall-delay: -3.5s;
+  --drift-mid: -6vw;
+  --drift-end: 3vw;
+  transform: scale(0.7);
+}
+
+.sakura-petal--fourteen {
+  left: 43vw;
+  --fall-duration: 10.7s;
+  --fall-delay: -9.5s;
+  --drift-mid: 6vw;
+  --drift-end: -2vw;
+  transform: scale(1.05);
+}
+
+.sakura-petal--fifteen {
+  left: 61vw;
+  --fall-duration: 8.6s;
+  --fall-delay: -1.2s;
+  --drift-mid: -3vw;
+  --drift-end: 6vw;
+  transform: scale(0.62);
+}
+
+.sakura-petal--sixteen {
+  left: 77vw;
+  --fall-duration: 9.8s;
+  --fall-delay: -5.2s;
+  --drift-mid: 3vw;
+  --drift-end: -7vw;
+  transform: scale(0.9);
+}
+
+.sakura-petal--seventeen {
+  left: 88vw;
+  --fall-duration: 11.4s;
+  --fall-delay: -10.5s;
+  --drift-mid: -5vw;
+  --drift-end: 4vw;
+  transform: scale(0.66);
+}
+
+.sakura-petal--eighteen {
+  left: 53vw;
+  --fall-duration: 9.2s;
+  --fall-delay: -12s;
+  --drift-mid: 4vw;
+  --drift-end: -6vw;
+  transform: scale(0.78);
+}
+
+@keyframes sakuraPetalFall {
+  0% {
+    translate: 0 -10vh;
+    rotate: -18deg;
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.78;
+  }
+  48% {
+    translate: var(--drift-mid, 4vw) 52vh;
+    rotate: 164deg;
+  }
+  72% {
+    opacity: 0.7;
+  }
+  100% {
+    translate: var(--drift-end, -7vw) 112vh;
+    rotate: 338deg;
+    opacity: 0;
+  }
+}
+
+.server-info-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.server-hud-card {
+  max-width: 13rem;
+  margin-inline: auto;
+}
+
+@media (min-width: 1024px) {
+  .server-info-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .server-hud-card {
+    max-width: none;
+  }
+}
+
+@media (max-width: 639px) {
+  [data-server-panel] .server-info-panel {
+    border-radius: 18px;
+  }
+
+  .server-info-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.72rem;
+  }
+
+  .server-hud-card {
+    max-width: 11.5rem;
+  }
+
+  .server-hud-card .server-hud-label {
+    font-size: 0.52rem;
+    letter-spacing: 0.2em;
+  }
+
+  .server-hud-card .server-hud-primary {
+    font-size: clamp(1.05rem, 4.8vw, 1.45rem);
+  }
+
+  .server-hud-card .server-hud-secondary {
+    max-width: 78%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .server-hud-card .server-hud-hint {
+    bottom: 0.9rem;
+    font-size: 0.48rem;
+    letter-spacing: 0.16em;
+  }
+}
+
+
+[data-server-panel] { color:#000;line-height:1.5; }
+:where([data-server-panel] *) { border:0 solid #e5e7eb; }
+:where([data-server-panel]) :is(p,h2) { margin:0; }

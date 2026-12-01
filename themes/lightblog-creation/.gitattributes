@@ -1,0 +1,5 @@
+# Preserve the upstream showcase files across Windows and Linux checkouts.
+templates/assets/showcase/*.svg text eol=lf
+templates/assets/showcase/*.txt text eol=lf
+templates/assets/showcase/*.json text eol=lf
+templates/assets/showcase/*.css text eol=lf

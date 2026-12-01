@@ -133,10 +133,13 @@ def capture(url, mobile):
                 link = page.locator("nav .nav-hover-btn").filter(has_text=re.compile(label,re.I))
                 link.click()
                 trigger.wait_for()
+                # Both themes mount the destination and its scrollable content after the shared nav.
+                page.locator({"关于我": ".about-route-page", "浮光集": ".glimmer-page",
+                              "哔哩BILI": ".bili-hub-page", "Friends": ".friends-page"}[label]).first.wait_for()
                 expect(page.locator(".nav-cover-trigger")).to_have_count(0)
                 page.wait_for_function("!document.querySelector('nav audio').paused && document.querySelector('nav audio').currentTime > 0")
+                page.wait_for_function("document.documentElement.scrollHeight - innerHeight > 2")
                 extent = page.evaluate("Math.min(260, document.documentElement.scrollHeight-innerHeight)")
-                assert extent > 2, (label, page.url, extent)
                 scroll(extent)
                 navigation_opacity(0)
                 scroll(extent//2)

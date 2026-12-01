@@ -1,2 +1,2 @@
 <!doctype html>
-<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/personal :: page('profile')}"></html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="${not #lists.isEmpty(param.project) and param.project[0] == 'opencheck' and theme.config?.collections?.showOpenCheck != false} ? ~{fragments/opencheck :: document(@{${singlePage.status.permalink}})} : ~{fragments/personal :: page('profile')}"></html>

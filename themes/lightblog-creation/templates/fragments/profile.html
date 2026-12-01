@@ -1,22 +1,199 @@
 <!doctype html>
 <html xmlns:th="http://www.thymeleaf.org"><body>
-<main th:fragment="profile" class="profile-shell" th:with="library=${theme.config?.collections}, projectCategory=${library?.projects}">
-<link rel="stylesheet" th:href="${#theme.assets('/profile.css')}">
-<div class="page">
-  <header class="page-header"><h1 th:text="${singlePage?.spec?.title ?: '关于本站'}"></h1><p class="lead" th:text="${site.subtitle ?: '一座小屋，慢慢搭，慢慢住。每一行代码都还热乎着。'}"></p></header>
-  <section class="section"><div class="hero"><div class="hero-card">
-    <div class="hi">你好呀，很高兴遇见你 👋</div><h2>我是 <span class="name" th:text="${site.title}"></span></h2>
-    <div class="tags"><span th:each="tag,it : ${tagFinder.listAll()}" th:if="${it.index < 4}" th:text="${tag.spec.displayName}"></span></div>
-    <p class="bio" th:text="${library?.bio ?: '记录所学，也收藏日常里的微光。'}"></p></div>
-    <div class="hero-motto"><p class="motto" th:text="${library?.motto ?: '把喜欢的事，一件一件，慢慢做到最好。'}"></p></div>
-  </div></section>
-  <section th:if="${singlePage != null}" class="section article-body" th:utext="${singlePage.content.content}"></section>
-  <section class="section"><div class="section-head"><div><p class="kicker">Showcase</p><h2 class="section-title">项目<span class="accent">展示集</span></h2></div>
-    <a class="section-sub" th:href="@{/(channel='projects')}">进入奇想馆 ↗</a></div>
-    <div th:unless="${#strings.isEmpty(projectCategory)}" class="projects">
-    <a class="project p-real" th:each="entry,it : ${postFinder.listByCategory(1,6,projectCategory).items}" th:href="@{${entry.status.permalink}}">
-      <div class="project-cover"><img class="cover-img" loading="lazy" alt="" th:src="${entry.spec.cover ?: #theme.assets('/covers/0' + (it.index % 4 + 1) + '.webp')}"><span class="project-code" th:text="${it.count}"></span></div>
-      <div class="project-body"><h3 th:text="${entry.spec.title}"></h3><p th:text="${entry.status.excerpt}"></p><span class="arrow">查看详情 ↗</span></div></a></div>
+<section th:fragment="profile" class="about-route-page seasonal-page seasonal-page--spring" aria-label="关于我" th:with="library=${theme.config?.collections}">
+  <div class="seasonal-scene seasonal-scene--spring" aria-hidden="true">
+        <span class="spring-petal spring-petal--one"></span>
+        <span class="spring-petal spring-petal--two"></span>
+        <span class="spring-petal spring-petal--three"></span>
+        <span class="sakura-petal-field">
+          <span class="sakura-petal sakura-petal--one"></span>
+          <span class="sakura-petal sakura-petal--two"></span>
+          <span class="sakura-petal sakura-petal--three"></span>
+          <span class="sakura-petal sakura-petal--four"></span>
+          <span class="sakura-petal sakura-petal--five"></span>
+          <span class="sakura-petal sakura-petal--six"></span>
+          <span class="sakura-petal sakura-petal--seven"></span>
+          <span class="sakura-petal sakura-petal--eight"></span>
+          <span class="sakura-petal sakura-petal--nine"></span>
+          <span class="sakura-petal sakura-petal--ten"></span>
+          <span class="sakura-petal sakura-petal--eleven"></span>
+          <span class="sakura-petal sakura-petal--twelve"></span>
+          <span class="sakura-petal sakura-petal--thirteen"></span>
+          <span class="sakura-petal sakura-petal--fourteen"></span>
+          <span class="sakura-petal sakura-petal--fifteen"></span>
+          <span class="sakura-petal sakura-petal--sixteen"></span>
+          <span class="sakura-petal sakura-petal--seventeen"></span>
+          <span class="sakura-petal sakura-petal--eighteen"></span>
+        </span>
+      </div>
+  <div class="about-route-shadow">
+    <template shadowrootmode="open">
+      <link rel="stylesheet" th:href="${#theme.assets('/profile.css')}">
+      <div class="about-shadow-shell"><main class="page">
+
+  <header class="page-header">
+    <h1 th:text="${singlePage?.spec?.title ?: '关于本站'}">关于本站</h1>
+    <p class="lead" th:text="${site.subtitle ?: '一座小屋，慢慢搭，慢慢住。每一行代码都还热乎着。'}">一座小屋，慢慢搭，慢慢住。每一行代码都还热乎着。</p>
+  </header>
+
+  <section class="section">
+    <div class="hero">
+      <div class="hero-card">
+        <div class="hi">你好呀，很高兴遇见你 👋</div>
+        <h2>我是 <span class="name" th:text="${site.title}">LIGHTBLOG</span></h2>
+        <div class="tags">
+          <span th:each="tag,it : ${tagFinder.listAll()}" th:if="${it.index < 4}" th:text="${tag.spec.displayName}"></span>
+        </div>
+        <p class="bio" th:text="${library?.bio ?: '记录所学，也收藏日常里的微光。'}"></p>
+      </div>
+      <div class="hero-motto">
+        <p class="motto" th:if="${#strings.isEmpty(library?.motto) or library.motto == '把喜欢的事，一件一件，慢慢做到最好。'}">
+          把<span class="ink">喜欢的事</span>，<br>
+          一件一件，<br>
+          慢慢做到<span class="ink">最好</span>。
+        </p>
+        <p class="motto" th:if="${not #strings.isEmpty(library?.motto) and library.motto != '把喜欢的事，一件一件，慢慢做到最好。'}" th:text="${library.motto}"></p>
+        <p>慢一点没关系，错一些没关系——只要还在做。</p>
+      </div>
+    </div>
   </section>
-  <halo:comment th:if="${singlePage != null}" group="content.halo.run" kind="SinglePage" th:attr="name=${singlePage.metadata.name}"/>
-</div></main></body></html>
+
+  <slot name="page-content"></slot>
+  <section class="section">
+    <div class="section-head">
+      <div>
+        <p class="kicker">Showcase</p>
+        <h2 class="section-title">项目<span class="accent">展示集</span></h2>
+      </div>
+      <p class="section-sub">先把已经成形的作品认真摆好，新的灵感会继续补进这一排。</p>
+    </div>
+
+    <div class="projects" th:with="entries=${#strings.isEmpty(library?.projects) ? {} : postFinder.listByCategory(1,6,library.projects).items}, projectCount=${(#lists.isEmpty(entries) ? 1 : #lists.size(entries)) + (library?.showOpenCheck == false ? 0 : 1)}">
+      <a th:each="entry,it : ${entries}" class="project p-real" th:href="@{${entry.status.permalink}}">
+        <div class="project-cover">
+          <img class="cover-img" decoding="async" alt="" th:src="${entry.spec.cover ?: #theme.assets('/covers/0' + (it.index % 4 + 1) + '.webp')}">
+          <span class="project-code" th:text="${#numbers.formatInteger(it.count,2)}"></span>
+          <span class="project-tag"><span class="pulse"></span>ON LINE</span>
+        </div>
+        <div class="project-body"><h3 th:text="${entry.spec.title}"></h3><p th:text="${entry.status.excerpt}"></p>
+          <div class="meta"><span th:each="tag : ${entry.tags}" th:text="${tag.spec.displayName}"></span></div>
+          <span class="arrow"><span>查看详情</span><span class="tail">↗</span></span>
+        </div>
+      </a>
+      <article th:if="${#lists.isEmpty(entries)}" class="project p-coming p-soon-1">
+        <div class="project-cover"><img class="cover-img" alt="" th:src="${#theme.assets('/profile/project-cover-01-c1278fa4f0.svg')}">
+          <span class="project-code">01</span><span class="project-tag is-soon"><span class="pulse"></span>SOON</span></div>
+        <div class="project-body"><h3>敬请期待</h3><p>正在整理本站作品。</p><div class="meta"><span>WIP</span></div>
+          <span class="arrow"><span>Coming Soon</span><span class="tail">·</span></span></div>
+      </article>
+      <a class="project p-real p-opencheck" th:if="${library?.showOpenCheck != false}" th:href="@{${singlePage?.status?.permalink ?: '/'}(channel='profile',project='opencheck')}">
+        <div class="project-cover">
+          <img loading="eager" decoding="async" class="cover-img" alt="OpenCheck 上游仓库首页截图" th:src="${#theme.assets('/showcase/opencheck-home.png')}" width="2530" height="1388"/>
+          <span class="project-code" th:text="${#numbers.formatInteger((#lists.isEmpty(entries) ? 1 : #lists.size(entries)) + 1,2)}">02</span>
+          <span class="project-tag">开源 MVP</span>
+        </div>
+        <div class="project-body">
+          <h3>OpenCheck</h3>
+          <p>开源仓库规范体检：检查文档、协作与 CI，生成评分、建议和 Markdown 报告。纯前端 MVP。</p>
+          <div class="meta"><span>React</span><span>TypeScript</span><span>GPL-3.0</span></div>
+          <p class="project-credit">来源：Bistu-OSSDT-2026 / Team-18</p>
+          <span class="arrow">
+            <span>查看项目</span>
+            <span class="tail">↗</span>
+          </span>
+        </div>
+      </a>
+      <article class="project p-coming" th:each="number : ${projectCount < 4 ? #numbers.sequence(projectCount + 1,4) : {}}"
+               th:classappend="${number < 4 ? 'p-soon-2' : 'p-soon-3'}">
+        <div class="project-cover">
+          <img loading="eager" decoding="async" class="cover-img" alt=""
+               th:src="${#theme.assets(number < 4 ? '/profile/project-cover-03-c5c7effb53.svg' : '/profile/project-cover-04-296b2847d7.svg')}">
+          <span class="project-code" th:text="${#numbers.formatInteger(number,2)}"></span>
+          <span class="project-tag is-soon"><span class="pulse"></span>SOON</span>
+        </div>
+        <div class="project-body">
+          <h3>敬请期待</h3>
+          <p th:text="${number < 4 ? '占位中。也许是一个工具、一个游戏、一份新的创作。' : '愿意等我慢慢做。'}"></p>
+          <div class="meta"><span>WIP</span></div>
+          <span class="arrow"><span>Coming Soon</span><span class="tail">·</span></span>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="section" aria-label="服务器状态">
+    <slot name="server-status"></slot>
+  </section>
+
+  <section class="section">
+    <div class="split-tech">
+
+      <!-- 技术 跑马灯 -->
+      <div class="card">
+        <h3 class="sub-head">技术<span class="accent">说明</span></h3>
+        <p class="sub-desc">让喜欢的工具，一个个慢慢飘过去。</p>
+
+        <div class="marquee-stack" th:unless="${#lists.isEmpty(library?.techRows)}">
+          <div class="marquee marquee-row" th:each="row,it : ${library.techRows}" th:if="${not #lists.isEmpty(row.tools)}"
+               th:classappend="${it.index % 3 == 1 ? 'reverse' : (it.index % 3 == 2 ? 'slow' : '')}">
+            <div class="marquee-track">
+              <span class="tech-pill" th:each="tool : ${row.tools}"><img class="ti" th:if="${tool.icon}" th:src="${tool.icon}" alt="">
+                <span th:text="${tool.label}"></span></span>
+            </div>
+          </div>
+        </div>
+        <div class="marquee-stack" th:if="${#lists.isEmpty(library?.techRows)}">
+          <div class="marquee marquee-row">
+            <div class="marquee-track">
+              <span class="tech-pill"><img loading="eager" decoding="async" class="ti" th:src="${#theme.assets('/profile/simpleicon-react-61dafb-7c601a5c00.svg')}" alt=""/>React</span>
+              <span class="tech-pill"><img loading="eager" decoding="async" class="ti" th:src="${#theme.assets('/profile/simpleicon-vuedotjs-42b883-a0c3103cee.svg')}" alt=""/>Vue 3</span>
+              <span class="tech-pill"><img loading="eager" decoding="async" class="ti" th:src="${#theme.assets('/profile/simpleicon-vite-b734ff-f3317afd9f.svg')}" alt=""/>Vite</span>
+              <span class="tech-pill"><img loading="eager" decoding="async" class="ti" th:src="${#theme.assets('/profile/simpleicon-tailwindcss-38bdf8-e224314c47.svg')}" alt=""/>Tailwind</span>
+              <span class="tech-pill"><img loading="eager" decoding="async" class="ti" th:src="${#theme.assets('/profile/simpleicon-framer-ff0080-b6cd6fe3af.svg')}" alt=""/>Motion</span>
+              <span class="tech-pill"><img loading="eager" decoding="async" class="ti" th:src="${#theme.assets('/profile/simpleicon-shadcnui-241322-77e887feaa.svg')}" alt=""/>shadcn/ui</span>
+              <span class="tech-pill"><img loading="eager" decoding="async" class="ti" th:src="${#theme.assets('/profile/simpleicon-javascript-f7df1e-84a909b4bb.svg')}" alt=""/>JavaScript</span>
+              <span class="tech-pill"><img loading="eager" decoding="async" class="ti" th:src="${#theme.assets('/profile/simpleicon-css-1572b6-690ac86de6.svg')}" alt=""/>CSS3</span>
+              <span class="tech-pill"><img loading="eager" decoding="async" class="ti" th:src="${#theme.assets('/profile/simpleicon-html5-e34f26-74bb8fbb36.svg')}" alt=""/>HTML</span>
+            </div>
+          </div>
+
+          <div class="marquee marquee-row reverse">
+            <div class="marquee-track">
+              <span class="tech-pill"><img loading="eager" decoding="async" class="ti" th:src="${#theme.assets('/profile/simpleicon-go-00add8-47cbc7f56d.svg')}" alt=""/>Go</span>
+              <span class="tech-pill"><img loading="eager" decoding="async" class="ti" th:src="${#theme.assets('/profile/simpleicon-sqlite-003b57-f5b6e36150.svg')}" alt=""/>SQLite</span>
+              <span class="tech-pill"><img loading="eager" decoding="async" class="ti" th:src="${#theme.assets('/profile/simpleicon-nginx-009639-14e77ea88f.svg')}" alt=""/>Nginx</span>
+              <span class="tech-pill"><img loading="eager" decoding="async" class="ti" th:src="${#theme.assets('/profile/simpleicon-docker-2496ed-93fcfddd26.svg')}" alt=""/>Docker</span>
+              <span class="tech-pill"><span class="ti ti-emoji" style="background:#00a4ff;color:#fff;">☁</span>腾讯 COS</span>
+              <span class="tech-pill"><img loading="eager" decoding="async" class="ti" th:src="${#theme.assets('/profile/simpleicon-githubactions-2088ff-23353c3073.svg')}" alt=""/>GH Actions</span>
+              <span class="tech-pill"><img loading="eager" decoding="async" class="ti" th:src="${#theme.assets('/profile/simpleicon-git-f05033-5dcb6a4f5a.svg')}" alt=""/>Git</span>
+              <span class="tech-pill"><img loading="eager" decoding="async" class="ti" th:src="${#theme.assets('/profile/simpleicon-vercel-241322-fdaf080d32.svg')}" alt=""/>Vercel</span>
+            </div>
+          </div>
+
+          <div class="marquee marquee-row slow">
+            <div class="marquee-track">
+              <span class="tech-pill"><img loading="eager" decoding="async" class="ti" th:src="${#theme.assets('/profile/simpleicon-claude-d97757-a94332dc8e.svg')}" alt=""/>Claude Code</span>
+              <span class="tech-pill"><span class="ti ti-emoji" style="background:#10a37f;color:#fff;">∞</span>Codex</span>
+              <span class="tech-pill"><img loading="eager" decoding="async" class="ti" th:src="${#theme.assets('/profile/simpleicon-cursor-241322-da76ef4ef1.svg')}" alt=""/>Cursor</span>
+              <span class="tech-pill"><span class="ti ti-emoji" style="background:#10a37f;color:#fff;">G</span>ChatGPT</span>
+              <span class="tech-pill"><img loading="eager" decoding="async" class="ti" th:src="${#theme.assets('/profile/simpleicon-deepseek-4d6bfe-5b9a5ba0cd.svg')}" alt=""/>DeepSeek</span>
+              <span class="tech-pill"><img loading="eager" decoding="async" class="ti" th:src="${#theme.assets('/profile/simpleicon-figma-f24e1e-e751424d18.svg')}" alt=""/>Figma</span>
+              <span class="tech-pill"><span class="ti ti-emoji" style="background:#001e36;color:#31a8ff;">Ps</span>Photoshop</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+
+        <slot name="comments"></slot>
+      </main></div>
+    </template>
+    <section slot="page-content" th:if="${singlePage != null}" class="section article-body" th:utext="${singlePage.content.content}"></section>
+    <div slot="server-status" data-server-panel th:data-endpoint="${library?.serverInfoEndpoint}"></div>
+    <div slot="comments" th:if="${singlePage != null}"><halo:comment group="content.halo.run" kind="SinglePage" th:attr="name=${singlePage.metadata.name}"/></div>
+  </div>
+  <script type="module" th:src="${#theme.assets('/profile.js')}"></script>
+</section></body></html>

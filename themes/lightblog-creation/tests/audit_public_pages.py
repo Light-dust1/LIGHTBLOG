@@ -14,7 +14,7 @@ BLOG = "https://bistutzyy.github.io/"
 PAGES = [
     ("home", "/", "/", "#explore", ".about-image", ".source-lottery-section"),
     ("profile", "/about", "/?channel=profile", ".page-header", ".hero-card", ".hero-motto", ".projects"),
-    ("showcase-opencheck", "/about/projects/opencheck", None, "main", "h1"),
+    ("showcase-opencheck", "/about/projects/opencheck", "/?channel=profile&project=opencheck", "main", "h1"),
     ("summer-shelf", "/glimmer", "/?channel=glimmer", ".glimmer-page-hero", ".glimmer-albums", ".glimmer-notes"),
     ("album", "/gallery/", "/?channel=album&album=tide-portrait", "header h1", "figcaption"),
     ("gallery-alias", "/gallery", None, ".glimmer-albums"),

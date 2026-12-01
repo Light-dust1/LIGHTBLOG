@@ -38,6 +38,12 @@ Compress-Archive -Path theme.yaml, settings.yaml, templates, ui-plugin -Destinat
 
 在主题目录运行 `npm --prefix frontend ci` 和 `npm --prefix frontend run build` 可以重建随安装包分发的 JS 与 CSS。部署服务器直接安装主题 ZIP。运行时使用包内的 React 和 GSAP。奇想馆单独加载 Three.js，可在展馆与目录之间切换。到「主题设置 → 个人栏目内容」选择项目、相册、碎语和视频分类，选择友链菜单，编辑简介和座右铭，按 BV 号录入可弹窗播放的投稿及追番进度。博客采用 Butterfly 排版和 Halo 的文章、标签与分类。素材说明和许可证位于安装包的 templates/assets/licenses。
 
+## 关于我与作品管理
+
+在「创世内容 → 个人栏目设置」可维护「关于我」的多行简介、座右铭、技术说明和 OpenCheck 展示开关。技术说明按行编排，每个工具可选配图标。选择「项目分类」后，已发布的分类文章会出现在作品展示集。独立页面选用「关于我与项目」模板时，作品详情的返回链接会指向该独立页面。
+
+服务器状态面板可以接入本站公开的 JSON 接口，每 10 秒刷新一次。接口可提供 `status`、`cpuPercent`、`cpuCores`、`memory.usedMB`、`memory.totalMB`、`memory.usedRatio`（0 到 1）、`uptime`、`uptimeSecs`、`os`、`arch`，以及 Java 的 `runtime` 和 `threads` 或 Go 的 `goVersion` 和 `goroutines`。管理员可以将服务部署在同域路径下，并在「关于我 · 公开服务器状态接口」中填写该路径。留空时面板显示配置提示。
+
 ## 测试
 
 ```powershell

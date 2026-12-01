@@ -87,7 +87,7 @@ spec:
           label: 展厅与控制台入口
           addLabel: 添加入口
           help: 按显示顺序排列。未设置时显示站内推荐入口。
-          items:
+          children:
             - $formkit: text
               name: title
               label: 标题
@@ -147,7 +147,7 @@ spec:
           name: social
           label: 页脚社交链接
           addLabel: 添加社交链接
-          items:
+          children:
             - $formkit: text
               name: title
               label: 名称
@@ -206,7 +206,7 @@ spec:
           label: 本地壁纸池（666–998）
           help: 接口不可用时从这里抽取。留空时使用首页封面。
           addLabel: 添加壁纸
-          items:
+          children:
             - $formkit: attachment
               name: url
               label: 壁纸原图
@@ -222,7 +222,7 @@ spec:
     - group: collections
       label: 个人栏目内容
       formSchema:
-        - $formkit: text
+        - $formkit: textarea
           name: bio
           label: 个人简介与博客公告
           value: 记录所学，也收藏日常里的微光。
@@ -230,6 +230,33 @@ spec:
           name: motto
           label: 关于我 · 座右铭
           value: 把喜欢的事，一件一件，慢慢做到最好。
+        - $formkit: text
+          name: serverInfoEndpoint
+          label: 关于我 · 公开服务器状态接口
+          help: 填写已有的同站公开 JSON 接口路径。页面每十秒刷新，展示接口提供的 CPU、内存、运行时和开机时长。
+        - $formkit: checkbox
+          name: showOpenCheck
+          label: 关于我 · 展示 OpenCheck 开源作品
+          value: true
+        - $formkit: repeater
+          name: techRows
+          label: 关于我 · 技术说明
+          help: 每项为一行滚动工具。留空使用主题自带的三行工具。
+          addLabel: 添加工具行
+          children:
+            - $formkit: repeater
+              name: tools
+              label: 工具
+              addLabel: 添加工具
+              children:
+                - $formkit: text
+                  name: label
+                  label: 名称
+                  validation: required
+                - $formkit: attachment
+                  name: icon
+                  label: 图标
+                  accepts: image/*
         - $formkit: text
           name: profilePath
           label: 关于我页面地址
@@ -267,7 +294,7 @@ spec:
           name: biliUploads
           label: B 站投稿
           addLabel: 添加视频
-          items:
+          children:
             - $formkit: text
               name: title
               label: 标题
@@ -293,7 +320,7 @@ spec:
           name: watchlist
           label: 我的追番
           addLabel: 添加追番
-          items:
+          children:
             - $formkit: text
               name: title
               label: 番剧名称
@@ -332,7 +359,7 @@ spec:
           label: 友链卡片
           help: 按展示顺序填写。配置卡片后优先展示卡片，留空时使用上方友链菜单。
           addLabel: 添加友链
-          items:
+          children:
             - $formkit: text
               name: displayName
               label: 站名
