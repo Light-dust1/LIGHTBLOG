@@ -1,5 +1,6 @@
 <!doctype html>
-<html th:lang="${#locale.toLanguageTag()}" lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<html th:lang="${#locale.toLanguageTag()}" lang="zh-CN" xmlns:th="http://www.thymeleaf.org"
+      th:replace="${not #strings.isEmpty(theme.config?.collections?.albums) and not #lists.isEmpty(post.spec.categories) and #lists.contains(post.spec.categories,theme.config.collections.albums)} ? ~{post_album :: albumPage} : _">
 <head th:replace="~{fragments/site :: head(${post.spec.title + ' · ' + site.title})}"></head>
 <body class="butterfly">
   <th:block th:replace="~{fragments/butterfly :: start}"></th:block>

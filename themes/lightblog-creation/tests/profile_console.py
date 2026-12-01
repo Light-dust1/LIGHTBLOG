@@ -1,27 +1,31 @@
 """Exercise profile settings and real published content in the disposable Halo fixture."""
 from playwright.sync_api import expect
+from glimmer_console import verify_glimmer
 
 
 def verify_profile(console, visitor, base):
     api = console.context.request
     content = base + "/apis/api.console.halo.run/v1alpha1/"
     version = "content.halo.run/v1alpha1"
-    category = {"kind": "Category", "apiVersion": version, "metadata": {"name": "profile-qa"},
-                "spec": {"displayName": "作品验收", "slug": "profile-qa", "priority": 0}}
-    response = api.post(base + "/apis/" + version + "/categories", data=category)
-    assert response.ok, response.text()
+    def category(name, display_name):
+        record = {"kind": "Category", "apiVersion": version, "metadata": {"name": name},
+                  "spec": {"displayName": display_name, "slug": name, "priority": 0}}
+        response = api.post(base + "/apis/" + version + "/categories", data=record)
+        assert response.ok, response.text()
 
-    def publish(key, kind, path, name, title, **extra):
+    def publish(key, kind, path, name, title, body=None, **extra):
         spec = {"title": title, "slug": name, "deleted": False, "publish": False,
                 "allowComment": True, "visible": "PUBLIC", "priority": 0, "pinned": False,
                 "htmlMetas": [], "excerpt": {"autoGenerate": True, "raw": ""}, **extra}
         record = {"kind": kind, "apiVersion": version, "metadata": {"name": name}, "spec": spec}
-        body = f"<p>{title}的正文</p>"
+        if body is None:
+            body = f"<p>{title}的正文</p>"
         r = api.post(content + path, data={key: record, "content": {"raw": body, "content": body, "rawType": "HTML"}})
         assert r.ok, r.text()
         r = api.put(content + path + "/" + name + "/publish")
         assert r.ok, r.text()
 
+    category("profile-qa", "作品验收")
     publish("post", "Post", "posts", "profile-qa-work", "验收作品", categories=["profile-qa"], tags=[])
     publish("page", "SinglePage", "singlepages", "profile-qa-page", "独立关于页", template="page_profile.html")
 
@@ -100,3 +104,4 @@ def verify_profile(console, visitor, base):
     visitor.locator(".glimmer-polaroid").first.click()
     expect(visitor.locator("main[data-album-view]")).to_be_visible()
     print("Profile settings, published and withdrawn works, standalone page, uploads, watchlist, friends and gallery passed.", flush=True)
+    verify_glimmer(console, visitor, base, publish, category)

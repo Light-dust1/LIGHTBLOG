@@ -9,7 +9,7 @@ spec:
   description: 带有沉浸式首页和扇面封面选择器的个人博客主题。
   settingName: theme-lightblog-creation-setting
   configMapName: theme-lightblog-creation-config
-  version: 0.12.1
+  version: 0.13.0
   customTemplates:
     post:
       - name: 摄影相册
@@ -28,6 +28,8 @@ spec:
         file: page_profile.html
       - name: 浮光集
         file: page_glimmer.html
+      - name: 浮光集旧入口
+        file: page_glimmer_alias.html
       - name: 留言小纸条
         file: page_guestbook.html
       - name: 友链与留言

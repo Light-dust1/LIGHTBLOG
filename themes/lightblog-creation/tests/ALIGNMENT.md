@@ -9,7 +9,7 @@
 | 抽取机 | Contact、contactLotteryState、wallpaperGiftLoader | 已在 1440 和 390 宽度对照前两抽、转动中重复点击、号码边界、说明书、历史八条与重放、竖图适配和控件样式。已打开原图并核对解码尺寸。壁纸接口超时、异常和 999 专用分支已测。在独立 Halo 安装包上验证创世内容入口、奖品设置保存、刷新和前台抽取。 |
 | 全局导航及访客控制台 | layouts/SiteLayout、Navbar、VisitorNetworkBadge、site-console、Footer | 已在 1440 和 390 宽度对照顶栏滚动隐藏与返回、移动菜单和遮罩、桌面弹窗焦点、换肤与轮换、分享、音乐开关、打开扇面和抽取机。四个个人栏目已测滚动配色、页脚高度和跨栏目续播。已用可控响应对照每 30 秒的网络刷新、脱敏地址和断线显示。已验证自定义社交链接保存并显示于页脚。上线后的真实地区服务仍需复验。 |
 | 关于与作品详情 | pages/AboutSitePage、AboutProjectPage、public/about-preview.html、public/showcase | 已对照四个宽度的个人卡布局、作品卡悬停及键盘进入、三行跑马灯、服务器状态刷新与失败恢复。OpenCheck 详情首屏在 390、599、600、1440 像素宽度下截图逐像素相同。已实测作品发布与撤下、独立页正文、详情返回、无效地址以及管理台开关。预览站尚未接入真实服务器指标。 |
-| 浮光集与相册 | pages/GlimmerPage、GalleryAlbumPage、data/galleryAlbums、data/moments | 已测展架与相册往返，并修复了保存首页设置后访问默认相册时发生的模板错误。仍需多图、碎语照片、图集切换及旧 gallery / moments 入口 |
+| 浮光集与相册 | pages/GlimmerPage、GalleryAlbumPage、data/galleryAlbums、data/moments | 已在 390、800、1440 像素宽度对照首屏标题、前两张相册卡的位置和尺寸、指针移入、键盘进入、相册封面、照片栏数和返回。用 Halo 已发布正文验证四张照片的数量和顺序、三行碎语及配图，验证失效相册回到展架。在独立实例发布旧入口页面后，已验证 /gallery、/moments 跳转。当前预览展示内置相册，碎语由绑定分类供稿。 |
 | 投稿与追番 | BiliHubPage、MyBiliVideos、AcgNavigation、acg-api/owner_videos* | 已对照两个宽度的卡片和海报尺寸、手机展开收起与刷新。七条测试投稿已验证分页和播放器焦点恢复。已在隔离 Halo 管理台保存投稿和追番记录，匿名访客端显示两项内容。真实 B 站投稿更新仍需验证。 |
 | 友链与留言 | FriendsPage、FriendsApplicationBoard、GuestbookPage、EmojiPicker | 普通留言区已对照匿名表单、维护提示和表情。已用测试数据检查分页和失败重试。友链申请板、真实评论数据和账户角色仍需验收。 |
 | 登录与站长入口 | pages/LoginPage、pwa/appAccessGate、AppConsolePage | 公共登录呈现、返回来源，站长操作对应 Halo 管理功能 |

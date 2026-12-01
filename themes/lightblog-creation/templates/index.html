@@ -1,7 +1,10 @@
 <!doctype html>
 <html th:lang="${#locale.toLanguageTag()}" lang="zh-CN" xmlns:th="http://www.thymeleaf.org"
       th:replace="${not #lists.isEmpty(param.channel) and param.channel[0] == 'profile' and not #lists.isEmpty(param.project) and param.project[0] == 'opencheck' and theme.config?.collections?.showOpenCheck != false} ? ~{fragments/opencheck :: document(@{${theme.config?.collections?.profilePath ?: '/?channel=profile'}})} : _"
-      th:with="names=${ {'profile':'关于我','glimmer':'浮光集','album':'相册','videos':'哔哩BILI','friends':'友链','guestbook':'留言小纸条','projects':'奇想馆','blog':'日常博客','growth':'创造纪事'} }, channel=${#lists.isEmpty(param.channel) ? '' : param.channel[0]}, channelTitle=${names.get(channel)}, motionLanding=${channelTitle == null}">
+      th:with="names=${ {'profile':'关于我','glimmer':'浮光集','album':'相册','videos':'哔哩BILI','friends':'友链','guestbook':'留言小纸条','projects':'奇想馆','blog':'日常博客','growth':'创造纪事'} },
+               builtinAlbums=${ {'tide-portrait','festival','atelier','comet'} }, requestedChannel=${#lists.isEmpty(param.channel) ? '' : param.channel[0]},
+               glimmerAlias=${requestedChannel == 'gallery' or requestedChannel == 'moments' or (requestedChannel == 'album' and (#lists.isEmpty(param.album) or not builtinAlbums.contains(param.album[0])))},
+               channel=${glimmerAlias ? 'glimmer' : requestedChannel}, channelTitle=${names.get(channel)}, motionLanding=${channelTitle == null}">
 <head th:replace="~{fragments/site :: head(${channelTitle != null ? channelTitle + ' · ' + site.title : site.title})}"></head>
 <body th:if="${channel == 'projects'}" th:with="projectCategory=${theme.config?.collections?.projects}, projectEntries=${#strings.isEmpty(projectCategory) ? {} : postFinder.listByCategory(1,0,projectCategory).items}"><th:block th:replace="~{fragments/gallery :: gallery(${projectEntries})}"></th:block></body>
 <body th:if="${channel == 'blog'}" class="butterfly" th:insert="~{fragments/butterfly :: blog(${posts.items})}"></body>

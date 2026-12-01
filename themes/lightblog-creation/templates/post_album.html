@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org" th:with="channelTitle='album'">
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org" th:fragment="albumPage" th:with="channelTitle='album'">
 <head th:replace="~{fragments/site :: head(${post.spec.title + ' · ' + site.title})}"></head>
 <body class="personal-page"><header th:replace="~{fragments/site :: personalLayout('album')}"></header>
   <th:block th:replace="~{fragments/album :: album(${post.spec.title},${post.status.excerpt},${post.spec.cover},'',${post.content.content})}"></th:block>

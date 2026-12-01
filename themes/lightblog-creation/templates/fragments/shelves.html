@@ -1,15 +1,33 @@
 <!doctype html>
 <html xmlns:th="http://www.thymeleaf.org"><body>
 <div th:fragment="summer" th:with="library=${theme.config?.collections}, home=${theme.config?.home}">
+  <a hidden data-glimmer-canonical th:if="${glimmerAlias == true}" th:href="@{/(channel='glimmer')}">浮光集</a>
   <section id="glimmer-albums" class="glimmer-albums" aria-label="相册集"><div class="glimmer-section-head"><h2>相册集</h2><span>Album Shelf</span></div>
   <div class="glimmer-album-grid">
-    <th:block th:unless="${#strings.isEmpty(library?.albums)}"><a class="glimmer-polaroid" th:each="entry,it : ${postFinder.listByCategory(1,0,library.albums).items}" th:href="@{${entry.status.permalink}}" th:aria-label="|打开${entry.spec.title}相册|">
+    <th:block th:unless="${#strings.isEmpty(library?.albums)}"><a class="glimmer-polaroid" th:each="entry,it : ${postFinder.listByCategory(1,0,library.albums).items}" th:href="@{${entry.status.permalink}}" th:aria-label="|打开${entry.spec.title}相册|"
+        th:data-post-endpoint="@{/apis/api.content.halo.run/v1alpha1/posts/{name}(name=${entry.metadata.name})}">
       <img loading="lazy" th:alt="${entry.spec.title}" th:src="${entry.spec.cover ?: #theme.assets('/covers/0' + (it.index % 4 + 1) + '.webp')}"><span th:text="${entry.spec.title}"></span></a></th:block>
     <th:block th:if="${#strings.isEmpty(library?.albums)}"><a class="glimmer-polaroid" th:each="asset,it : ${ {'tide-portrait','festival','atelier','comet'} }" th:with="picture=${home?.['cover' + it.count]}, label=${home?.['label' + it.count] ?: {'海岸夜风','山城灯会','晴窗画室','星夜琴声'}[it.index]}" th:href="@{/(channel='album',album=${asset})}" th:aria-label="|打开${label}相册|"><img th:alt="${label}" loading="lazy" th:src="${picture ?: #theme.assets('/covers/' + asset + '-thumb.webp')}"><span th:text="|${label} [1]|"></span></a></th:block>
   </div></section>
   <section id="glimmer-notes" class="glimmer-notes" aria-label="碎语"><div class="glimmer-section-head"><h2>碎语</h2><span>All Notes</span></div>
-    <div class="glimmer-notes-grid" th:unless="${#strings.isEmpty(library?.notes)}"><article class="glimmer-note" th:each="entry : ${postFinder.listByCategory(1,0,library.notes).items}"><div class="glimmer-note-meta"><time th:if="${entry.spec.publishTime != null}" th:text="${#temporals.format(entry.spec.publishTime,'yyyy · MM.dd')}"></time></div><div class="glimmer-note-lines"><a th:href="@{${entry.status.permalink}}" th:text="${entry.spec.title}"></a><p th:text="${entry.status.excerpt}"></p></div></article></div>
-  </section></div>
+    <div class="glimmer-notes-grid" th:unless="${#strings.isEmpty(library?.notes)}">
+      <article class="glimmer-note" th:each="entry,it : ${postFinder.listByCategory(1,0,library.notes).items}"
+               th:classappend="|glimmer-note--${ {'rainbow','aurora','aurora','ticket','watercolor','mist','journal','mint'}[it.index % 8]}|"
+               th:data-post-endpoint="@{/apis/api.content.halo.run/v1alpha1/posts/{name}(name=${entry.metadata.name})}">
+        <div class="glimmer-note-meta">
+          <time th:if="${entry.spec.publishTime != null}" th:datetime="${#temporals.format(entry.spec.publishTime,'yyyy-MM-dd')}"
+                th:text="${#temporals.format(entry.spec.publishTime,'yyyy · M.d')}"></time>
+          <span><a th:href="@{${entry.status.permalink}}" th:text="${#lists.isEmpty(entry.tags) ? entry.spec.title : entry.tags[0].spec.displayName}"></a></span>
+        </div>
+        <div class="glimmer-note-lines"><p th:text="${entry.status.excerpt}"></p></div>
+        <figure class="glimmer-note-photo" th:if="${not #strings.isEmpty(entry.spec.cover)}">
+          <img loading="lazy" th:src="${entry.spec.cover}" th:alt="${entry.spec.title}">
+        </figure>
+      </article>
+    </div>
+  </section>
+  <script type="module" th:src="${#theme.assets('/glimmer.js')}"></script>
+</div>
 <th:block th:fragment="autumn" th:with="category=${theme.config?.collections?.videos}, entries=${#strings.isEmpty(category) ? {} : postFinder.listByCategory(1,0,category).items}">
   <div data-bili-stage th:data-owner-name="${theme.config?.collections?.biliOwnerName ?: site.title}" th:data-owner-url="${theme.config?.collections?.biliOwnerUrl}"><a th:each="video : ${theme.config?.collections?.biliUploads}" th:data-bvid="${video.bvid}" th:data-title="${video.title}" th:data-cover="${video.cover}" th:data-description="${video.description}" th:data-duration="${video.duration}" th:data-published-at="${video.publishedAt}" th:href="|${'https://www.bilibili.com/video/'}${video.bvid}/|" th:text="${video.title}"></a></div>
   <section class="owner-videos" th:unless="${#lists.isEmpty(entries)}"><header class="owner-videos__heading"><div><p class="owner-videos__eyebrow">MY UPLOADS</p><h2>我的视频 <span th:text="|${#lists.size(entries)} 条投稿|"></span></h2></div></header>

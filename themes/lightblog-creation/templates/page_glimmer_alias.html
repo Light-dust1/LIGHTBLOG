@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org" th:with="destination=@{/(channel='glimmer')}">
+<head>
+  <meta charset="utf-8">
+  <title>浮光集</title>
+  <link rel="canonical" th:href="${destination}">
+  <meta http-equiv="refresh" th:content="|0; url=${destination}|">
+</head>
+<body><a th:href="${destination}">前往浮光集</a></body>
+</html>

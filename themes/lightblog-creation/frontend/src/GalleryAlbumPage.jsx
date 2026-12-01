@@ -1,5 +1,6 @@
 import { createRoot } from "react-dom/client";
 import { TiLocationArrow } from "react-icons/ti";
+import { albumPictures } from "./glimmerContent";
 
 const GalleryAlbumPage = ({ album, back }) => {
   return (
@@ -47,14 +48,14 @@ const GalleryAlbumPage = ({ album, back }) => {
       </header>
 
       <section className="container mx-auto columns-1 gap-5 px-5 pb-24 md:columns-2 md:px-10 lg:columns-3">
-        {album.images.map((src, index) => (
+        {album.images.map(({ src, alt }, index) => (
           <figure
             key={`${index}-${src}`}
             className="mb-5 break-inside-avoid overflow-hidden rounded-[1.6rem] border border-white/70 bg-white/55 p-2 shadow-[0_18px_58px_rgba(95,75,82,0.12)]"
           >
             <img
               src={src}
-              alt={`${album.title} ${index + 1}`}
+              alt={alt || `${album.title} ${index + 1}`}
               className="w-full rounded-[1.25rem] object-cover"
               loading={index < 3 ? "eager" : "lazy"}
             />
@@ -72,8 +73,8 @@ const GalleryAlbumPage = ({ album, back }) => {
 const host = document.querySelector("[data-album-view]");
 if (host) {
   const content = host.querySelector("[data-album-original]");
-  const images = Array.from(content.querySelectorAll("img"), image => image.getAttribute("src")).filter(Boolean);
-  const cover = host.dataset.cover || images[0] || host.dataset.placeholder;
+  const images = albumPictures(content, document.baseURI);
+  const cover = host.dataset.cover || images[0]?.src || host.dataset.placeholder;
   const album = {
     title: host.dataset.title,
     description: host.dataset.description,
