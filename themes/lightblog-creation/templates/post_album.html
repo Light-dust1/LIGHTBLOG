@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/site :: head(${post.spec.title + ' · ' + site.title})}"></head>
+<body class="personal-page"><header th:replace="~{fragments/site :: navigation(false)}"></header>
+  <main><header class="personal-cover">
+    <img th:src="${post.spec.cover ?: #theme.assets('/covers/01.webp')}" alt="">
+    <h1 th:text="${post.spec.title}"></h1>
+  </header>
+  <div class="personal-inner">
+    <nav class="reading-tags" aria-label="相册分类"><a th:each="term : ${post.categories}" th:href="@{${term.status.permalink}}" th:text="${term.spec.displayName}"></a></nav>
+    <div class="album-photos article-body" th:utext="${post.content.content}"></div>
+    <halo:comment group="content.halo.run" kind="Post" th:attr="name=${post.metadata.name}" />
+  </div></main><footer th:replace="~{fragments/site :: footer}"></footer>
+</body></html>

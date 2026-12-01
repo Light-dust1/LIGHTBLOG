@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title th:text="${pageTitle}">LIGHTBLOG</title>
   <link rel="stylesheet" th:href="${#theme.assets('/creation.css')}">
+  <link rel="stylesheet" th:href="${#theme.assets('/journal.css')}">
+  <script type="module" th:src="${#theme.assets('/journal.mjs')}"></script>
 </head>
 <body>
   <header th:fragment="navigation(immersive)"
@@ -12,10 +14,12 @@
           th:classappend="${immersive} ? 'site-nav--hero' : ''"
           th:with="menu=${menuFinder.getPrimary()}">
     <a class="site-brand" th:href="@{/}" aria-label="站点首页">
-      <span class="brand-mark" aria-hidden="true">✦</span>
+      <img class="brand-avatar" th:if="${site.logo}" th:src="${site.logo}" alt="">
+      <span class="brand-mark" th:unless="${site.logo}" aria-hidden="true">✦</span>
       <span th:text="${site.title}">LIGHTBLOG</span>
     </a>
     <nav class="site-menu" aria-label="主导航">
+      <button th:if="${immersive}" type="button" data-room-open hidden aria-haspopup="dialog">控制台</button>
       <th:block th:if="${menu != null and not #lists.isEmpty(menu.menuItems)}">
         <a th:each="item : ${menu.menuItems}"
            th:href="@{${item.status.href}}"
@@ -33,10 +37,12 @@
             aria-haspopup="dialog" aria-controls="cover-picker" hidden>
       <span class="cover-icon" aria-hidden="true"></span> 切换封面
     </button>
+    <audio th:if="${immersive and not #strings.isEmpty(theme.config?.home?.music)}" class="home-music" controls preload="none" loop th:src="${theme.config.home.music}" aria-label="背景音乐"></audio>
   </header>
 
   <footer th:fragment="footer" class="site-footer">
     <a th:href="@{/}" th:text="${site.title}">LIGHTBLOG</a>
+    <small th:if="${theme.config?.exhibition?.footerNote}" th:text="${theme.config.exhibition.footerNote}"></small>
     <halo:footer />
   </footer>
 

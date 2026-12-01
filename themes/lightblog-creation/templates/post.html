@@ -7,9 +7,15 @@
     <article>
       <a class="back-link" th:href="@{/archives}">← 文章归档</a>
       <h1 th:text="${post.spec.title}">文章标题</h1>
+      <img class="reading-cover" th:if="${post.spec.cover}" th:src="${post.spec.cover}" alt="">
       <time class="publication-date" th:if="${post.spec.publishTime != null}"
             th:datetime="${post.spec.publishTime}"
             th:text="${#temporals.format(post.spec.publishTime, 'yyyy.MM.dd')}"></time>
+      <nav class="reading-tags" aria-label="文章归类">
+        <a th:each="term : ${post.categories}" th:href="${term.status.permalink}" th:text="${term.spec.displayName}"></a>
+        <a th:each="term : ${post.tags}" th:href="${term.status.permalink}" th:text="|#${term.spec.displayName}|"></a>
+      </nav>
+      <details class="post-toc" hidden><summary>本文目录</summary><ol></ol></details>
       <div class="article-body" th:utext="${post.content.content}"></div>
     </article>
     <halo:comment group="content.halo.run" kind="Post" th:attr="name=${post.metadata.name}" />

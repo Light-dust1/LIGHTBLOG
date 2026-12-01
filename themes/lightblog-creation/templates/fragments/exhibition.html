@@ -1,0 +1,62 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org"><body>
+<th:block th:fragment="journey">
+  <th:block th:each="stage : ${stages}" th:switch="${stage}">
+    <th:block th:case="'postcard'"><th:block th:replace="~{fragments/exhibition :: postcard}"></th:block></th:block>
+    <th:block th:case="'exhibition'"><th:block th:replace="~{fragments/exhibition :: exhibition}"></th:block></th:block>
+    <th:block th:case="'letter'"><th:block th:replace="~{fragments/exhibition :: letter}"></th:block></th:block>
+    <th:block th:case="'draw'"><th:block th:replace="~{fragments/exhibition :: draw}"></th:block></th:block>
+  </th:block>
+  <th:block th:replace="~{fragments/exhibition :: room}"></th:block>
+</th:block>
+  <section th:fragment="postcard" class="postcard" id="postcard">
+    <h2 th:text="${exhibit?.postcardTitle ?: '风景在下一页'}"></h2>
+    <figure><img loading="lazy" th:src="${exhibit?.postcardImage ?: cover3}" alt=""><figcaption th:text="${site.title}"></figcaption></figure>
+  </section>
+  <section th:fragment="exhibition" class="exhibit-section" id="exhibition">
+    <h2>逛逛展厅</h2>
+    <div class="exhibit-grid" th:insert="~{fragments/exhibition :: entrances(true)}"></div>
+  </section>
+  <section th:fragment="letter" id="letter" class="letter-stage">
+    <img loading="lazy" th:src="${cover4}" alt="">
+    <details class="letter"><summary th:text="${exhibit?.letterTitle ?: '写给路过的你'}"></summary>
+      <p th:text="${exhibit?.letterText ?: '在这里，翻开最近写下的一页。'}"></p>
+      <a th:href="@{${exhibit?.letterLink ?: '#articles'}}">打开看看 ↗</a>
+    </details>
+  </section>
+  <section th:fragment="draw" id="draw" class="draw-stage" th:with="chosen=${exhibit?.drawCategory}, batch=${#strings.isEmpty(chosen) ? null : postFinder.listByCategory(1,24,chosen)}, pool=${batch != null ? batch.items : postFinder.random(24)}">
+    <div class="draw-machine"><h2>抽一篇来读</h2><output data-digits aria-hidden="true">0 0 0</output>
+      <button type="button" data-draw hidden>拉动摇杆 ↘</button>
+      <p aria-live="polite" data-draw-result></p>
+      <details><summary>文章池</summary><ul>
+        <li th:each="post : ${pool}"><a data-draw-post th:href="@{${post.status.permalink}}" th:text="${post.spec.title}"></a></li>
+      </ul><p th:if="${#lists.isEmpty(pool)}">还没有公开文章。</p></details>
+    </div>
+  </section>
+  <dialog th:fragment="room" class="visitor-room" id="visitor-room" aria-labelledby="room-title">
+    <form method="dialog"><button aria-label="关闭控制台" autofocus>关闭 ×</button></form>
+    <h2 id="room-title">站点控制台</h2>
+    <div class="room-columns">
+      <section><h3>栏目入口</h3><div class="room-links" th:insert="~{fragments/exhibition :: entrances(false)}"></div></section>
+      <section th:with="recent=${exhibit?.growth != null and exhibit.growth != '' ? postFinder.listByCategory(1, 5, exhibit.growth) : postFinder.list(1, 5)}">
+        <h3 th:text="${#strings.isEmpty(exhibit?.growth) ? '最近发布' : '成长记录'}"></h3>
+        <th:block th:replace="~{fragments/site :: postList(${recent.items})}"></th:block>
+      </section>
+    </div>
+  </dialog>
+<th:block th:fragment="entrances(withMedia)">
+  <th:block th:if="${#lists.isEmpty(exhibit?.cards)}">
+    <a th:replace="~{fragments/exhibition :: entry('日常博客', '阅读文章与生活随笔', '#articles', ${cover2}, null, ${withMedia})}"></a>
+    <a th:replace="~{fragments/exhibition :: entry('时光档案', '循着时间往回走', '/archives', ${cover4}, null, ${withMedia})}"></a>
+    <a th:replace="~{fragments/exhibition :: entry('分类索引', '按主题发现文章', '/categories', ${cover3}, null, ${withMedia})}"></a>
+  </th:block>
+  <th:block th:each="card : ${exhibit?.cards}">
+    <a th:replace="~{fragments/exhibition :: entry(${card.title}, ${card.description}, ${card.href}, ${card.image ?: cover2}, ${card.video}, ${withMedia})}"></a>
+  </th:block>
+</th:block>
+<a th:fragment="entry(title, description, href, image, video, withMedia)" class="portal-card" th:href="@{${href}}">
+  <img th:if="${withMedia}" loading="lazy" th:src="${image}" alt="">
+  <video th:if="${withMedia and video != null and video != ''}" th:attr="data-src=${video}" muted playsinline loop preload="none" aria-hidden="true"></video>
+  <span><strong th:text="${title}"></strong><small th:text="${description}"></small></span><b aria-hidden="true">↗</b>
+</a>
+</body></html>

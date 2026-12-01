@@ -1,7 +1,8 @@
 <!doctype html>
 <html th:lang="${#locale.toLanguageTag()}" lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/site :: head(${site.title})}"></head>
-<body th:with="home=${theme.config?.home},
+<body class="creation-home" th:with="home=${theme.config?.home}, exhibit=${theme.config?.exhibition},
+               stages=${exhibit?.sections != null ? exhibit.sections : {'postcard','exhibition','letter','draw'}},
                cover1=${home?.cover1 ?: #theme.assets('/covers/01.webp')},
                cover2=${home?.cover2 ?: #theme.assets('/covers/02.webp')},
                cover3=${home?.cover3 ?: #theme.assets('/covers/03.webp')},
@@ -17,19 +18,22 @@
     </div>
     <header th:replace="~{fragments/site :: navigation(true)}"></header>
     <div class="hero-content">
-      <h1 id="hero-title" th:text="${site.title}">LIGHTBLOG</h1>
+      <h1 id="hero-title" th:text="${home?.headline ?: 'WELCOME'}">WELCOME</h1>
       <p th:text="${home?.introduction ?: '记录所学，也收藏日常里的微光。'}">记录所学，也收藏日常里的微光。</p>
-      <a class="explore" href="#articles"><span>探索文章</span><span aria-hidden="true">↓</span></a>
+      <a class="explore" th:href="${#lists.isEmpty(stages) ? '#articles' : '#' + stages[0]}"><span>EXPLORE</span><span aria-hidden="true">↓</span></a>
     </div>
+    <span class="hero-signature" th:text="${home?.signature ?: site.title}">Lightblog</span>
+    <strong class="hero-wordmark" th:text="${site.title}">LIGHTBLOG</strong>
     <p class="hero-cover-name"><span class="cover-index" data-hero-number>01</span><span data-hero-label th:text="${label1}">潮汐观测站</span></p>
   </section>
 
+  <th:block th:replace="~{fragments/exhibition :: journey}"></th:block>
   <main id="articles" class="articles">
     <div class="articles-heading">
       <h2>最新文章</h2>
       <a th:href="@{/archives}">全部文章 <span aria-hidden="true">↗</span></a>
     </div>
-    <th:block th:replace="~{fragments/site :: postList(${posts.items})}"></th:block>
+    <th:block th:replace="~{fragments/collection :: cards(${posts.items})}"></th:block>
     <nav th:replace="~{fragments/site :: pagination(${posts}, '#articles')}"></nav>
   </main>
   <footer th:replace="~{fragments/site :: footer}"></footer>

@@ -9,5 +9,27 @@ spec:
   description: 带有沉浸式首页和扇面封面选择器的个人博客主题。
   settingName: theme-lightblog-creation-setting
   configMapName: theme-lightblog-creation-config
-  version: 0.1.0
+  version: 0.2.1
+  customTemplates:
+    post:
+      - name: 摄影相册
+        file: post_album.html
+    category:
+      - name: 项目星空
+        file: category_projects.html
+      - name: 成长时间轴
+        file: category_growth.html
+      - name: 作品与相册展架
+        file: category_collection.html
+    page:
+      - name: 日常博客
+        file: page_blog.html
+      - name: 关于我与项目
+        file: page_profile.html
+      - name: 浮光集
+        file: page_glimmer.html
+      - name: 友链与留言
+        file: page_friends.html
+      - name: 哔哩与追番
+        file: page_videos.html
   requires: ">=2.26.0"

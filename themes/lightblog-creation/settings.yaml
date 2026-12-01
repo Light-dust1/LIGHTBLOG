@@ -39,3 +39,113 @@ spec:
           name: label4
           label: 第四张封面名称
           value: 星落高原
+        - $formkit: text
+          name: headline
+          label: 欢迎标题
+          value: WELCOME
+        - $formkit: text
+          name: signature
+          label: 首页签名
+          help: 留空使用站点标题。
+        - $formkit: attachment
+          name: music
+          label: 背景音乐
+          accepts: audio/*
+    - group: exhibition
+      label: 滚动首页与访客控制台
+      formSchema:
+        - $formkit: select
+          name: sections
+          label: 首页展示区段
+          multiple: true
+          sortable: true
+          help: 拖动调整先后顺序，移除即可隐藏。
+          value: [postcard, exhibition, letter, draw]
+          options:
+            - { label: 滚动明信片, value: postcard }
+            - { label: 作品展厅, value: exhibition }
+            - { label: 互动信封, value: letter }
+            - { label: 文章抽取机, value: draw }
+        - $formkit: text
+          name: postcardTitle
+          label: 明信片标题
+          value: 风景在下一页
+        - $formkit: attachment
+          name: postcardImage
+          label: 明信片图片
+          accepts: image/*
+        - $formkit: repeater
+          name: cards
+          label: 展厅与控制台入口
+          addLabel: 添加入口
+          help: 按显示顺序排列。未设置时显示站内推荐入口。
+          items:
+            - $formkit: text
+              name: title
+              label: 标题
+              validation: required
+            - $formkit: text
+              name: description
+              label: 简介
+            - $formkit: text
+              name: href
+              label: 站内路径或 HTTPS 链接
+              validation: required
+            - $formkit: attachment
+              name: image
+              label: 封面图
+              accepts: image/*
+            - $formkit: attachment
+              name: video
+              label: 预览视频
+              accepts: video/*
+        - $formkit: categorySelect
+          name: growth
+          label: 控制台更新日志分类
+          help: 选定后仅展示此分类的最新公开文章。
+        - $formkit: text
+          name: letterTitle
+          label: 信封标题
+          value: 写给路过的你
+        - $formkit: text
+          name: letterText
+          label: 信件内容
+          value: 在这里，翻开最近写下的一页。
+        - $formkit: text
+          name: letterLink
+          label: 信封目的地
+          help: 填写站内路径，例如 /about。留空时前往首页文章区。
+        - $formkit: categorySelect
+          name: drawCategory
+          label: 抽取机候选分类
+          help: 选择后从分类最近的 24 篇公开文章中抽取。留空时从全站随机取样。
+        - $formkit: text
+          name: footerNote
+          label: 页脚签名
+    - group: collections
+      label: 个人栏目内容
+      formSchema:
+        - $formkit: text
+          name: bio
+          label: 博客侧栏简介
+          value: 记录所学，也收藏日常里的微光。
+        - $formkit: categorySelect
+          name: projects
+          label: 项目分类
+        - $formkit: categorySelect
+          name: albums
+          label: 相册分类
+          help: 每篇文章为一本相册，正文中插入并排列照片。
+        - $formkit: categorySelect
+          name: notes
+          label: 碎语分类
+        - $formkit: categorySelect
+          name: videos
+          label: 视频与追番分类
+          help: 在文章编辑器中插入视频或外部播放链接。
+        - $formkit: menuSelect
+          name: friends
+          label: 友链菜单
+          clearable: true
+          autoSelect: false
+          help: 到「菜单」维护友链名称、顺序和目标地址。

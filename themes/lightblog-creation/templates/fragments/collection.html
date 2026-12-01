@@ -1,0 +1,22 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org"><body>
+<div th:fragment="cards(entries)" class="journal-grid">
+  <p class="empty-list" th:if="${#lists.isEmpty(entries)}">这里还没有公开的内容。</p>
+  <article class="journal-card" th:each="entry, iter : ${entries}">
+    <a th:href="@{${entry.status.permalink}}">
+      <img loading="lazy" th:src="${entry.spec.cover ?: #theme.assets('/covers/0' + (iter.index % 4 + 1) + '-thumb.webp')}" alt="">
+      <div><time th:if="${entry.spec.publishTime != null}" th:text="${#temporals.format(entry.spec.publishTime, 'yyyy.MM.dd')}"></time>
+        <h3 th:text="${entry.spec.title}"></h3><p th:text="${entry.status.excerpt}"></p>
+      </div>
+    </a>
+  </article>
+</div>
+<section th:fragment="shelf(title, categoryName)" th:if="${categoryName != null and categoryName != ''}" class="collection-shelf">
+  <th:block th:with="term=${categoryFinder.getByName(categoryName)}" th:if="${categoryName}">
+    <div th:if="${term != null}" th:with="result=${postFinder.listByCategory(1, 6, categoryName)}">
+      <header><h2 th:text="${title}"></h2><a th:href="@{${term.status.permalink}}">查看全部 ↗</a></header>
+      <th:block th:replace="~{fragments/collection :: cards(${result.items})}"></th:block>
+    </div>
+  </th:block>
+</section>
+</body></html>

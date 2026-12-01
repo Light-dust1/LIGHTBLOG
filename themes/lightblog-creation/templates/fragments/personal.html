@@ -1,0 +1,26 @@
+<!doctype html>
+<html th:fragment="page(kind)" lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/site :: head(${singlePage.spec.title + ' · ' + site.title})}"></head>
+<body class="personal-page" th:with="collections=${theme.config?.collections}">
+  <header th:replace="~{fragments/site :: navigation(false)}"></header>
+  <main class="personal-content">
+    <header class="personal-cover">
+      <img th:src="${singlePage.spec.cover ?: #theme.assets('/covers/' + (kind == 'profile' ? '02' : (kind == 'glimmer' ? '01' : (kind == 'videos' ? '04' : '03'))) + '.webp')}" alt="">
+      <h1 th:text="${singlePage.spec.title}"></h1>
+    </header>
+    <div class="personal-inner">
+      <div class="article-body" th:utext="${singlePage.content.content}"></div>
+      <th:block th:if="${kind == 'profile'}"><th:block th:replace="~{fragments/collection :: shelf('项目展架', ${collections?.projects})}"></th:block></th:block>
+      <th:block th:if="${kind == 'glimmer'}">
+        <th:block th:replace="~{fragments/collection :: shelf('相册集', ${collections?.albums})}"></th:block>
+        <th:block th:replace="~{fragments/collection :: shelf('碎语', ${collections?.notes})}"></th:block>
+      </th:block>
+      <th:block th:if="${kind == 'videos'}"><th:block th:replace="~{fragments/collection :: shelf('影像手记', ${collections?.videos})}"></th:block></th:block>
+      <section th:if="${kind == 'friends' and not #strings.isEmpty(collections?.friends)}">
+        <nav th:each="friends : ${menuFinder.getByNames({collections.friends})}" class="friend-grid" aria-label="友链"><a th:each="item : ${friends.menuItems}" th:href="@{${item.status.href}}" th:target="${item.spec.target?.value}" rel="noopener" th:text="${item.status.displayName}"></a></nav>
+      </section>
+      <halo:comment group="content.halo.run" kind="SinglePage" th:attr="name=${singlePage.metadata.name}" />
+    </div>
+  </main>
+  <footer th:replace="~{fragments/site :: footer}"></footer>
+</body></html>
