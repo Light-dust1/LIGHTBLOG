@@ -39,11 +39,19 @@
       <a th:href="@{${exhibit?.letterLink ?: '/?channel=blog'}}">打开看看 ↗</a>
     </details>
   </section>
-  <section th:fragment="draw" id="draw" class="draw-stage" th:with="chosen=${exhibit?.drawCategory}, batch=${#strings.isEmpty(chosen) ? null : postFinder.listByCategory(1,24,chosen)}, pool=${batch != null ? batch.items : postFinder.random(24)}">
+  <section th:fragment="draw" id="draw" class="draw-stage" th:with="lottery=${theme.config?.lottery}, chosen=${exhibit?.drawCategory}, batch=${#strings.isEmpty(chosen) ? null : postFinder.listByCategory(1,24,chosen)}, pool=${batch != null ? batch.items : (lottery?.randomPosts == true ? postFinder.random(24) : {})}"
+           th:data-wallpaper-endpoint="${lottery?.wallpaperEndpoint}">
+    <template data-draw-config>
+      <span th:each="name : ${ {'homeSource','blogSource'} }" th:with="item=${name == 'homeSource' ? lottery?.homeSource : lottery?.blogSource}"
+            th:data-prize="${name}" th:data-title="${item?.title}" th:data-description="${item?.description}"
+            th:data-href="${item?.href}" th:data-action="${item?.action}"></span>
+      <span th:each="wall : ${lottery?.wallpapers}" th:if="${not #strings.isEmpty(wall.url)}" data-wallpaper
+            th:data-url="${wall.url}" th:data-preview-url="${wall.previewUrl}" th:data-label="${wall.label}"></span>
+    </template>
     <div class="draw-machine"><header><small>LIGHTBLOG ARCADE</small><h2>SOURCE SLOT</h2></header><output data-digits aria-hidden="true"><b>0</b><b>0</b><b>0</b></output>
       <div class="machine-controls"><button type="button" class="lever" data-draw aria-label="拉动摇杆" hidden><i></i></button><button type="button" data-draw hidden>START</button></div>
       <p aria-live="polite" data-draw-result></p>
-      <details><summary>玩法说明</summary><p>拉动摇杆，抽取本站文章、展厅入口或一张封面。也可以输入三位数字选取结果。</p><ul>
+      <details><summary>玩法说明</summary><p>拉动摇杆，抽取首页来源、博客来源或壁纸。也可以输入三位数字查看对应结果。</p><ul>
         <li th:each="post : ${pool}"><a data-draw-post th:href="@{${post.status.permalink}}" th:text="${post.spec.title}"></a></li>
       </ul><p th:if="${#lists.isEmpty(pool)}">还没有公开文章。</p></details>
       <details><summary>抽取记录 <span data-history-count>0</span></summary><ol data-history></ol></details>

@@ -1,7 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 
-
-
 import {
   createSettledDrawState,
   getDrawDigits,
@@ -10,7 +8,7 @@ import {
   DEFAULT_WALLPAPER_ASPECT_RATIO,
   getWallpaperCardStyle,
 } from "./wallpaperFrameLayout";
-import { pickWallpaperPosterImage } from "./wallpaperGiftLoader";
+import { loadWallpaperGift, pickWallpaperPosterImage } from "./wallpaperGiftLoader";
 const wallpaperLoadingText = "高清壁纸正在路上…";
 const getRandomInt = (min, max) =>
   Math.floor(Math.random() * (max - min + 1)) + min;
@@ -40,7 +38,7 @@ const getPrizeForAutoDraw = (prizes, completedDraws) => {
   return getWeightedPrize(prizes);
 };
 
-const Contact = ({ prizes, wallpapers }) => {
+const Contact = ({ prizes, wallpapers, wallpaperEndpoint }) => {
   useEffect(() => {
     if (window.location.hash !== "#end") return;
     const frame = requestAnimationFrame(() => {
@@ -71,13 +69,18 @@ const Contact = ({ prizes, wallpapers }) => {
   const [wallpaperAspectRatio, setWallpaperAspectRatio] = useState(
     DEFAULT_WALLPAPER_ASPECT_RATIO
   );
+  const lifetime = useRef(null);
+  const displayedRecord = useRef(null);
+  const fallbackTried = useRef(false);
   const drawingRef = useRef(false);
   const drawRunIdRef = useRef(0);
   const spinTimerRef = useRef(null);
   const settleTimerRef = useRef(null);
 
   useEffect(() => {
+    lifetime.current = new AbortController();
     return () => {
+      lifetime.current.abort();
       drawRunIdRef.current += 1;
       drawingRef.current = false;
       if (spinTimerRef.current) window.clearInterval(spinTimerRef.current);
@@ -88,6 +91,8 @@ const Contact = ({ prizes, wallpapers }) => {
   const drawPrize = (forcedNumber) => {
     if (drawingRef.current) return;
     drawingRef.current = true;
+    displayedRecord.current = null;
+    fallbackTried.current = false;
     const drawRunId = drawRunIdRef.current + 1;
     drawRunIdRef.current = drawRunId;
     if (spinTimerRef.current) window.clearInterval(spinTimerRef.current);
@@ -123,6 +128,7 @@ const Contact = ({ prizes, wallpapers }) => {
         number: nextNumber,
       });
 
+      displayedRecord.current = recordId;
       setDrawNumber(settledState.drawNumber);
       setSlotDigits(settledState.slotDigits);
       setActivePrize(nextPrize);
@@ -153,16 +159,17 @@ const Contact = ({ prizes, wallpapers }) => {
       setResultOpen(settledState.resultOpen);
 
       if (settledState.shouldLoadWallpaper) {
-          const nextWallpaper = pickWallpaperGift();
-          setActiveWallpaper(nextWallpaper);
-          setWallpaperLoadStatus(nextWallpaper?.url ? "loading" : "unavailable");
-          setDrawHistory((history) =>
-            history.map((record) =>
-              record.id === recordId
-                ? { ...record, wallpaper: nextWallpaper }
-                : record
-            )
-          );
+        const signal = lifetime.current.signal;
+        loadWallpaperGift({ endpoint: wallpaperEndpoint, base: document.baseURI,
+          apiOnly: nextNumber === 999, pickFallback: pickWallpaperGift, signal }).then(wallpaper => {
+          if (signal.aborted) return;
+          setDrawHistory(history => history.map(record =>
+            record.id === recordId ? { ...record, wallpaper } : record));
+          if (displayedRecord.current === recordId) {
+            setActiveWallpaper(wallpaper);
+            setWallpaperLoadStatus(wallpaper?.url ? "loading" : "unavailable");
+          }
+        });
       }
     }, 1100);
   };
@@ -176,6 +183,8 @@ const Contact = ({ prizes, wallpapers }) => {
   };
 
   const openHistoryResult = (record) => {
+    displayedRecord.current = record.id;
+    fallbackTried.current = false;
     setDrawNumber(record.number);
     setSlotDigits(getDrawDigits(record.number));
     setActivePrize(record.prize);
@@ -183,7 +192,7 @@ const Contact = ({ prizes, wallpapers }) => {
       setActiveWallpaper(record.wallpaper || null);
       setWallpaperOrientation("landscape");
       setWallpaperAspectRatio(DEFAULT_WALLPAPER_ASPECT_RATIO);
-      setWallpaperLoadStatus(record.wallpaper?.url ? "loading" : "unavailable");
+      setWallpaperLoadStatus(record.wallpaper && !record.wallpaper.url ? "unavailable" : "loading");
     } else {
       setWallpaperOrientation("landscape");
       setWallpaperAspectRatio(DEFAULT_WALLPAPER_ASPECT_RATIO);
@@ -206,23 +215,7 @@ const Contact = ({ prizes, wallpapers }) => {
           meta: activePrize.title,
         };
 
-  useEffect(() => {
-    if (resultOpen && activePrize.id === "wallpaper" && resultPoster.image) {
-      setWallpaperOrientation("landscape");
-      setWallpaperAspectRatio(DEFAULT_WALLPAPER_ASPECT_RATIO);
-      setWallpaperLoadStatus("loading");
-    }
-  }, [activePrize.id, resultOpen, resultPoster.image]);
-
   const openPrize = () => {
-    if (activePrize.id === "wallpaper") {
-      window.open(
-        activeWallpaper?.sourceUrl || activeWallpaper?.url || fallbackWallpaper.url,
-        "_blank",
-        "noopener,noreferrer"
-      );
-      return;
-    }
     window.open(activePrize.href, "_blank", "noopener,noreferrer");
   };
 
@@ -383,9 +376,9 @@ const Contact = ({ prizes, wallpapers }) => {
               <p>使用说明</p>
               <h3>抽奖魔法书</h3>
               <span>点击拉杆或开始按钮会抽出一个三位数，并打开对应奖品卡片。</span>
-              <span>第一次会抽到栏目入口，第二次会抽到本站文章。</span>
+              <span>第一次固定获得首页学习来源，第二次获得{prizes[1].items?.length ? "本站文章" : "博客主题来源"}。</span>
               <span>从第三次开始进入概率池：前两种文字奖品各占 0.5 份，壁纸奖品占 9 份。</span>
-              <span>壁纸奖品取自本站的四幅首页封面。</span>
+              <span>壁纸优先从配置的接口抽取，普通号码在接口不可用时使用本地壁纸。999 单独检查接口。</span>
               <span>历史记录会保留最近八次抽奖，测试模式可输入三位数检查指定结果。</span>
             </div>
           </div>
@@ -512,6 +505,8 @@ const Contact = ({ prizes, wallpapers }) => {
                   </div>
                 )}
                 {resultPoster.image && (
+                  <a href={activeWallpaper.url} target="_blank" rel="noopener noreferrer"
+                     className="wallpaper-original" aria-label="打开壁纸原图" title="打开原图">
                   <img
                     key={resultPoster.image}
                     src={resultPoster.image}
@@ -537,17 +532,22 @@ const Contact = ({ prizes, wallpapers }) => {
                       setWallpaperLoadStatus("loaded");
                     }}
                     onError={() => {
-                      const fallback = pickWallpaperGift();
-                      if (fallback?.url && resultPoster.image !== fallback.url) {
-                        setActiveWallpaper(fallback);
-                        setWallpaperOrientation("landscape");
-                        setWallpaperAspectRatio(DEFAULT_WALLPAPER_ASPECT_RATIO);
-                        setWallpaperLoadStatus("loading");
-                        return;
+                      let replacement;
+                      if (activeWallpaper?.url && resultPoster.image !== activeWallpaper.url) {
+                        replacement = { ...activeWallpaper, previewUrl: activeWallpaper.url };
+                      } else if (drawNumber !== 999 && !fallbackTried.current) {
+                        fallbackTried.current = true;
+                        replacement = wallpapers.find(w => w.url !== activeWallpaper?.url);
                       }
-                      setWallpaperLoadStatus("unavailable");
+                      const next = replacement || { url: "", licenseNote: "图片暂时无法加载。" };
+                      setActiveWallpaper(next);
+                      setWallpaperLoadStatus(next.url ? "loading" : "unavailable");
+                      const id = displayedRecord.current;
+                      setDrawHistory(history => history.map(record =>
+                        record.id === id ? { ...record, wallpaper: next } : record));
                     }}
                   />
+                  </a>
                 )}
               </div>
             ) : (

@@ -8,6 +8,7 @@ import About from "./About";
 import Features from "./Features";
 import Story from "./Story";
 import Contact from "./Contact";
+import { httpUrl } from "./wallpaperGiftLoader";
 
 gsap.registerPlugin(ScrollTrigger);
 function replaceStage(id, component) {
@@ -57,12 +58,33 @@ function mountHomepage() {
   const draw = document.getElementById("draw");
   if (draw) {
     const posts = [...draw.querySelectorAll("[data-draw-post]")].map(link => ({title: link.textContent, href: link.href}));
-    const prizes = [
-      { id: "homepage", icon: "HP", label: "展厅入口", title: cards[0]?.title ?? site, description: cards[0]?.description ?? site, href: cards[0]?.linkUrl ?? data.dataset.blog, visual: covers[0].src, action: "进入栏目" },
-      { id: "blog", icon: "BG", label: "博客文章", title: "文章归档", href: data.dataset.blog, items: posts, visual: covers[1].src, action: "阅读文章" },
-      { id: "wallpaper", icon: "WP", label: "壁纸", title: "封面画集", action: "打开原图" }
+    const config = draw.querySelector("[data-draw-config]").content;
+    const sources = [
+      { id: "homepage", key: "homeSource", icon: "HP", label: "Homepage Source",
+        title: "Homepage Learning Reference", action: "Open reference",
+        description: "The reference homepage grew out of Adrian Hajdin's award-winning website tutorial. Explore the original project and the techniques behind its visual design.",
+        href: "https://github.com/adrianhajdin/award-winning-website#introduction", visual: covers[0].src },
+      { id: "blog", key: "blogSource", icon: "BG", label: "Blog Source",
+        title: "Blog Subpage Source", action: "Visit Butterfly",
+        description: "This Halo blog uses the Butterfly reading layout. The original Butterfly documentation covers the theme design, configuration and attribution.",
+        href: "https://butterfly.js.org/", visual: covers[1].src },
     ];
-    replaceStage("draw", <Contact prizes={prizes} wallpapers={covers.map(c => ({url:c.src,label:c.label,album:site}))} />);
+    const prizes = sources.map(prize => {
+      const fields = config.querySelector(`[data-prize="${prize.key}"]`).dataset;
+      return { ...prize, title: fields.title || prize.title, description: fields.description || prize.description,
+        action: fields.action || prize.action, href: httpUrl(fields.href, document.baseURI) || prize.href };
+    });
+    if (posts.length) {
+      Object.assign(prizes[1], { label: "博客文章", items: posts, action: "阅读文章", description: "" });
+    }
+    prizes.push({ id: "wallpaper", icon: "WP", label: "Wallpaper Gift", title: "A Gallery Wallpaper Gift" });
+    const wallpapers = [...config.querySelectorAll("[data-wallpaper]")].map(({ dataset }) => ({
+      url: httpUrl(dataset.url, document.baseURI), previewUrl: httpUrl(dataset.previewUrl, document.baseURI),
+      label: dataset.label || "Gallery Gift", album: site,
+    })).filter(wall => wall.url);
+    const fallback = covers.map(c => ({url: c.src, label: c.label, album: site}));
+    replaceStage("draw", <Contact prizes={prizes} wallpapers={wallpapers.length ? wallpapers : fallback}
+      wallpaperEndpoint={draw.dataset.wallpaperEndpoint} />);
   }
 
   window.addEventListener("load", () => ScrollTrigger.refresh(), {once:true});

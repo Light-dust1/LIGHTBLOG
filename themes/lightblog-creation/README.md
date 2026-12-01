@@ -34,7 +34,7 @@ Compress-Archive -Path theme.yaml, settings.yaml, templates, ui-plugin -Destinat
 
 ## 首页动效与构建
 
-创世主题的换景、访客控制台和滚动区段适配自提供的 `taozhiyy-master/main/src/components`。设计与交互来源见[参考站](https://taozhiyy.top/)和其说明列出的[原始首页项目](https://github.com/adrianhajdin/award-winning-website)。五段默认展厅短片来自参考站公开提供的 `main/videos/feature-1.mp4` 至 `feature-5.mp4`，已随包保存。自定义展厅卡片使用管理台选择的图片和视频。发布方可根据自己的素材授权替换默认短片。签名字形来自参考源码内的 Pacifico Regular。站名、导航、文章与分类从 Halo 获取。抽取机的奖品指向当前站点的栏目、文章和封面。
+创世主题的换景、访客控制台和滚动区段适配自提供的 `taozhiyy-master/main/src/components`。设计与交互来源见[参考站](https://taozhiyy.top/)和其说明列出的[原始首页项目](https://github.com/adrianhajdin/award-winning-website)。五段默认展厅短片来自参考站公开提供的 `main/videos/feature-1.mp4` 至 `feature-5.mp4`，已随包保存。自定义展厅卡片使用管理台选择的图片和视频。发布方可根据自己的素材授权替换默认短片。签名字形来自参考源码内的 Pacifico Regular。站名、导航、文章与分类从 Halo 获取。抽取机默认展示首页教程、Butterfly 文档和壁纸。在「创世内容 → 首页抽取机」可替换前两档奖品、启用随机文章，并分别设置壁纸原图和预览图。普通壁纸号码 666–998 优先请求配置的接口，失败时使用本地壁纸池或首页封面。999 只检查接口，会附加查询参数 source=api。接口以 JSON 返回 item.url 和可选的 item.previewUrl，跨域接口需允许站点读取。点击奖品图片可打开原图并通过浏览器保存。
 
 在主题目录运行 `npm --prefix frontend ci` 和 `npm --prefix frontend run build` 可以重建随安装包分发的 JS 与 CSS。部署服务器直接安装主题 ZIP。运行时使用包内的 React 和 GSAP。奇想馆单独加载 Three.js，可在展馆与目录之间切换。到「主题设置 → 个人栏目内容」选择项目、相册、碎语和视频分类，选择友链菜单，编辑简介和座右铭，按 BV 号录入可弹窗播放的投稿及追番进度。博客采用 Butterfly 排版和 Halo 的文章、标签与分类。素材说明和许可证位于安装包的 templates/assets/licenses。
 

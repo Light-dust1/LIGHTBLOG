@@ -135,7 +135,7 @@ spec:
         - $formkit: categorySelect
           name: drawCategory
           label: 抽取机候选分类
-          help: 选择后从分类最近的 24 篇公开文章中抽取。留空时从全站随机取样。
+          help: 选择后，第二档奖品从分类最近的 24 篇公开文章中抽取。留空时使用「首页抽取机」里的第二档设置。
         - $formkit: text
           name: footerNote
           label: 页脚签名
@@ -152,6 +152,69 @@ spec:
               name: href
               label: 地址
               validation: required
+    - group: lottery
+      label: 首页抽取机
+      formSchema:
+        - $formkit: group
+          name: homeSource
+          label: 首页来源（000–332）
+          children:
+            - $formkit: text
+              name: title
+              label: 奖品标题
+            - $formkit: textarea
+              name: description
+              label: 奖品说明
+            - $formkit: text
+              name: href
+              label: 打开地址
+              help: 可填写站内路径或完整网址。
+            - $formkit: text
+              name: action
+              label: 按钮文字
+        - $formkit: group
+          name: blogSource
+          label: 博客来源（333–665）
+          children:
+            - $formkit: text
+              name: title
+              label: 奖品标题
+            - $formkit: textarea
+              name: description
+              label: 奖品说明
+            - $formkit: text
+              name: href
+              label: 打开地址
+              help: 可填写站内路径或完整网址。
+            - $formkit: text
+              name: action
+              label: 按钮文字
+        - $formkit: checkbox
+          name: randomPosts
+          label: 第二档随机抽取本站文章
+          help: 在「滚动首页与访客控制台」选定候选分类后，将优先使用该分类。
+        - $formkit: text
+          name: wallpaperEndpoint
+          label: 壁纸接口地址
+          help: 可填写同站路径或支持跨域的 HTTPS 接口。接口返回 item.url，可附带 previewUrl。999 会附加 source=api，留空时显示接口未配置。
+        - $formkit: repeater
+          name: wallpapers
+          label: 本地壁纸池（666–998）
+          help: 接口不可用时从这里抽取。留空时使用首页封面。
+          addLabel: 添加壁纸
+          items:
+            - $formkit: attachment
+              name: url
+              label: 壁纸原图
+              accepts: image/*
+              validation: required
+            - $formkit: attachment
+              name: previewUrl
+              label: 预览图
+              accepts: image/*
+            - $formkit: text
+              name: label
+              label: 图片名称
     - group: collections
       label: 个人栏目内容
       formSchema:

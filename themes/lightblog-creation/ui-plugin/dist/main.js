@@ -55,7 +55,8 @@
           h("h1", { class: "text-xl font-semibold" }, "创世内容"),
           section("首页外观", [
             link("首屏与换景", settings("home")),
-            link("展厅、信封与抽取机", settings("exhibition")),
+            link("展厅与信封", settings("exhibition")),
+            link("首页抽取机", settings("lottery")),
             link("个人栏目设置", settings("collections")),
             h("a", { href: "/?preview-theme=" + name, target: "_blank", rel: "noopener", class: "text-sm underline" }, "预览网站 ↗"),
           ]),
