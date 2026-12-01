@@ -1,0 +1,91 @@
+"""Exercise the public friend application form against a fresh Halo with real moderation."""
+from datetime import datetime, timezone
+from playwright.sync_api import expect
+
+
+def verify_friends(console, visitor, base, publish):
+    admin = console.context.request
+    slug = "friends-qa"
+    address = base + "/" + slug
+    comment_api = base + "/apis/api.halo.run/v1alpha1/comments"
+    query = "?group=content.halo.run&version=v1alpha1&kind=SinglePage&name=" + slug
+    settings = base + "/apis/console.api.halo.run/v1alpha1/systemconfigs/comment"
+    publish("page", "SinglePage", "singlepages", slug, "友链验收", template="page_friends.html")
+    original = admin.get(settings).json()
+    assert admin.put(settings, data={**original, "enable": True, "systemUserOnly": False, "requireReviewForNew": True}).ok
+    assert visitor.goto(address).ok
+    board = visitor.locator("#friends-guestbook")
+    message = "QA 申请 <你好> & 一行"
+    email = "friends-fixture@example.invalid"
+    form = board.locator("form").first
+    form.get_by_placeholder("怎么称呼你").fill("测试友邻")
+    form.get_by_placeholder("you@example.com").fill(email)
+    form.locator("textarea").fill(message)
+    with visitor.expect_response(lambda r: r.url == comment_api and r.request.method == "POST") as created:
+        form.get_by_role("button", name="评论", exact=True).click()
+    assert created.value.ok, created.value.text()
+    expect(form).to_contain_text("等待审核")
+    name = created.value.json()["metadata"]["name"]
+    public = visitor.context.request
+    assert not public.get(comment_api + query).json()["items"]
+    resource = base + "/apis/content.halo.run/v1alpha1/comments/" + name
+    assert admin.get(resource).json()["spec"]["owner"]["name"] == email
+    approval = [{"op": "add", "path": "/spec/approved", "value": True},
+                {"op": "add", "path": "/spec/approvedTime", "value": datetime.now(timezone.utc).isoformat()}]
+    assert admin.patch(resource, data=approval, headers={"Content-Type": "application/json-patch+json"}).ok
+    visitor.reload()
+    card = board.locator(".friends-comment-card")
+    expect(card).to_contain_text(message)
+    expect(card).to_contain_text("测试友邻")
+    assert email not in public.get(comment_api + query).text()
+    assert email not in card.inner_text()
+    card.get_by_role("button", name="回复这条留言").click()
+    expect(card.get_by_role("link", name="去登录")).to_have_attribute("href", "/login?redirect_uri=%2Ffriends-qa%23friends-guestbook")
+    console.goto(address)
+    panel = console.locator("#friends-guestbook")
+    expect(panel.locator("form").first).to_contain_text("身份登录")
+    for depth, text in enumerate(("已收到申请", "第二层跟进")):
+        parent = panel.locator(".friends-comment-reply-card" if depth else ".friends-comment-card").last
+        parent.get_by_role("button", name="回复这条留言").click()
+        editor = panel.get_by_placeholder("接着这条回复往下说..." if depth else "在这条申请下面回复...")
+        editor.fill(text)
+        with console.expect_response(lambda r: r.url == comment_api + "/" + name + "/reply" and r.request.method == "POST") as reply:
+            panel.get_by_role("button", name="提交回复", exact=True).click()
+        assert reply.value.ok, reply.value.text()
+        expect(panel.locator(".friends-comment-reply-card").last).to_contain_text(text)
+    visitor.reload()
+    expect(board.locator(".friends-comment-reply-card")).to_have_count(2)
+    expect(board.locator(".friends-comment-reply-card").last).to_contain_text("第二层跟进")
+    board.get_by_role("button", name="收起", exact=True).click()
+    expect(board.locator(".friends-comment-reply-card")).to_have_count(0)
+    board.get_by_role("button", name="回复 2", exact=True).click()
+    expect(board.locator(".friends-comment-reply-card")).to_have_count(2)
+    console.goto(base + "/console/creation-content")
+    console.get_by_role("link", name="个人栏目设置").click()
+    field = console.locator(".formkit-outer").filter(has=console.get_by_text("友链留言内容来源", exact=True))
+    search = field.locator("input").first
+    search.click()
+    search.fill("友链验收")
+    console.get_by_text("友链验收", exact=True).last.click()
+    with console.expect_response(lambda r: r.request.method == "PUT" and "/themes/" in r.url) as saved:
+        console.get_by_role("button", name="保存", exact=True).click()
+    assert saved.value.ok
+    assert visitor.goto(base + "/?channel=friends").ok
+    expect(visitor.locator("[data-friends-board]")).to_have_attribute("data-subject", slug)
+    expect(visitor.locator("#friends-guestbook .friends-comment-card")).to_contain_text(message)
+    expect(visitor.locator("#friends-guestbook .friends-comment-reply-card")).to_have_count(2)
+    assert admin.put(settings, data={**original, "enable": True, "systemUserOnly": True}).ok
+    visitor.reload()
+    expect(board.locator("form").first.get_by_role("link", name="去登录")).to_be_visible()
+    console.goto(base + "/?channel=friends")
+    signed_form = console.locator("#friends-guestbook form").first
+    expect(signed_form.get_by_placeholder("you@example.com")).to_have_value("lottery@example.invalid")
+    signed_form.locator("textarea").fill("账户友链申请")
+    with console.expect_response(lambda r: r.url == comment_api and r.request.method == "POST") as signed:
+        signed_form.get_by_role("button", name="评论", exact=True).click()
+    assert signed.value.ok, signed.value.text()
+    assert signed.value.json()["spec"]["owner"]["kind"] == "User"
+    visitor.reload()
+    expect(visitor.locator(".friends-comment-card").filter(has_text="账户友链申请")).to_contain_text("已登录")
+    assert admin.put(settings, data=original).ok
+    print("Friends: visitor submission, private email, moderation, anonymous login prompt, signed nested replies and collapse passed.", flush=True)

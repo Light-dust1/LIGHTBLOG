@@ -348,6 +348,11 @@ spec:
           label: 留言小纸条内容来源
           clearable: true
           help: 选择独立页面，在「评论」维护该页的公开留言。使用「留言小纸条」模板的独立页面直接展示自己的留言。
+        - $formkit: singlePageSelect
+          name: friendsCommentsPage
+          label: 友链留言内容来源
+          clearable: true
+          help: 选择已发布且允许评论的独立页面。在「评论」审核申请和回复。使用「友链」模板的独立页面直接展示自己的留言。
         - $formkit: menuSelect
           name: friends
           label: 友链菜单

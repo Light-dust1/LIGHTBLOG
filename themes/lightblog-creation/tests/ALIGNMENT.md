@@ -11,7 +11,7 @@
 | 关于与作品详情 | pages/AboutSitePage、AboutProjectPage、public/about-preview.html、public/showcase | 已对照四个宽度的个人卡布局、作品卡悬停及键盘进入、三行跑马灯、服务器状态刷新与失败恢复。OpenCheck 详情首屏在 390、599、600、1440 像素宽度下截图逐像素相同。已实测作品发布与撤下、独立页正文、详情返回、无效地址以及管理台开关。预览站尚未接入真实服务器指标。 |
 | 浮光集与相册 | pages/GlimmerPage、GalleryAlbumPage、data/galleryAlbums、data/moments | 已在 390、800、1440 像素宽度对照首屏标题、前两张相册卡的位置和尺寸、指针移入、键盘进入、相册封面、照片栏数和返回。用 Halo 已发布正文验证四张照片的数量和顺序、三行碎语及配图，验证失效相册回到展架。在独立实例发布旧入口页面后，已验证 /gallery、/moments 跳转。当前预览展示内置相册，碎语由绑定分类供稿。 |
 | 投稿与追番 | BiliHubPage、MyBiliVideos、AcgNavigation、acg-api/owner_videos* | 已对照两个宽度的卡片和海报尺寸、手机展开收起与刷新。七条测试投稿已验证分页和播放器焦点恢复。已在隔离 Halo 管理台保存投稿和追番记录，匿名访客端显示两项内容。真实 B 站投稿更新仍需验证。 |
-| 友链与留言 | FriendsPage、FriendsApplicationBoard、GuestbookPage、EmojiPicker | 普通留言区已对照匿名表单、维护提示和表情。已用测试数据检查分页和失败重试。友链申请板、真实评论数据和账户角色仍需验收。 |
+| 友链与留言 | FriendsPage、FriendsApplicationBoard、GuestbookPage、EmojiPicker | 普通留言区已对照匿名表单、维护提示和表情。已用测试数据检查分页和失败重试。友链申请板在 390、800、1440 宽度对照表单、表情选择器、七条留言分批显示、楼中楼折叠和登录提示。独立 Halo 实测匿名申请、审核前后可见性、邮箱脱敏、登录者两级回复和管理台绑定。Halo 公共评论仅提供作者类型，独立的站长徽标和留言所在地仍待对齐。 |
 | 登录与站长入口 | pages/LoginPage、pwa/appAccessGate、AppConsolePage | 公共登录呈现、返回来源，站长操作对应 Halo 管理功能 |
 | 奇想馆 | previews/project-gallery/src | 星空交互、目录筛选、移动端、作品详情、阅读器、主题、返回 |
 | 创造纪事 | build/src/App、Layout、HomePage、ArchivesPage、ArticlesPage、PostPage | 时间轴、检索、排序、目录、按年归档、双语、文章详情及代码复制 |

@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { FiCopy, FiExternalLink } from "react-icons/fi";
 
+import FriendsApplicationBoard from "./FriendsApplicationBoard";
 import { createRoot } from "react-dom/client";
 const winterSnowflakes = Array.from({ length: 42 }, (_, index) => {
   const left = (index * 17 + 5) % 100;
@@ -190,7 +191,11 @@ const FriendsPage = ({ friendCards, copyBlock, title, board }) => {
           </div>
         </section>
 
-        <div ref={boardSlot} id="friends-board-slot" className="mt-12" />
+        <div id="friends-board-slot" className="mt-12">
+          <div ref={boardSlot} />
+          <FriendsApplicationBoard subject={board.dataset.subject} canComment={board.dataset.enabled === "true"}
+            accountOnly={board.dataset.accountOnly === "true"} guestbookUrl={board.dataset.guestbook} siteTitle={board.dataset.siteTitle} />
+        </div>
       </div>
     </section>
   );

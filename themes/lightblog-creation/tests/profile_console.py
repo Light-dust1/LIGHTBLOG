@@ -1,6 +1,7 @@
 """Exercise profile settings and real published content in the disposable Halo fixture."""
 from playwright.sync_api import expect
 from glimmer_console import verify_glimmer
+from friends_console import verify_friends
 
 
 def verify_profile(console, visitor, base):
@@ -105,3 +106,4 @@ def verify_profile(console, visitor, base):
     expect(visitor.locator("main[data-album-view]")).to_be_visible()
     print("Profile settings, published and withdrawn works, standalone page, uploads, watchlist, friends and gallery passed.", flush=True)
     verify_glimmer(console, visitor, base, publish, category)
+    verify_friends(console, visitor, base, publish)

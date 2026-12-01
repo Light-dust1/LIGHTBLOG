@@ -19,10 +19,12 @@ desc: ${library?.bio ?: site.subtitle ?: ''}
 url: ${site.url}
 avatar: ${site.logo ?: #theme.assets('/covers/tide-avatar.webp')}|"></pre>
   </main>
-  <div data-friends-board>
-    <a th:href="@{/(channel='guestbook')}">留言区</a>
+  <link rel="stylesheet" th:href="${#theme.assets('/friends.css')}">
+  <div data-friends-board th:with="target=${singlePage ?: (#strings.isEmpty(library?.friendsCommentsPage) ? null : singlePageFinder.getByName(library.friendsCommentsPage))}"
+       th:data-subject="${target?.metadata?.name}"
+       th:data-enabled="${site.comment.enable and target?.spec?.allowComment == true}"
+       th:data-account-only="${site.comment.systemUserOnly}" th:data-site-title="${site.title}" th:data-guestbook="@{/(channel='guestbook')}">
     <div th:if="${singlePage != null}" class="article-body" th:utext="${singlePage.content.content}"></div>
-    <halo:comment th:if="${singlePage != null}" group="content.halo.run" kind="SinglePage" th:attr="name=${singlePage.metadata.name}" />
   </div>
   <script type="module" th:src="${#theme.assets('/friends.js')}"></script>
 </th:block>

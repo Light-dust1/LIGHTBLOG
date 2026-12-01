@@ -1,0 +1,427 @@
+/* Reference pages use Tailwind preflight for button backgrounds. */
+:where(#friends-guestbook button) {
+  background-color: transparent;
+}
+
+.friends-comments-timeline,
+.friends-comments-more {
+  width: min(100%, 82rem);
+  margin-inline: auto;
+}
+
+.friends-comments-timeline {
+  display: grid;
+  gap: clamp(1.15rem, 2.4vw, 1.9rem);
+}
+
+.friends-comment-form-panel {
+  position: relative;
+  overflow: visible;
+  border-color: rgba(137, 188, 225, 0.42) !important;
+  background:
+    radial-gradient(circle at 12% 0%, rgba(255, 255, 255, 0.96), transparent 30%),
+    radial-gradient(circle at 92% 22%, rgba(187, 225, 252, 0.32), transparent 28%),
+    linear-gradient(135deg, rgba(250, 253, 255, 0.9), rgba(232, 245, 253, 0.7)) !important;
+  box-shadow:
+    0 1.15rem 2.8rem rgba(83, 128, 171, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92) !important;
+}
+
+.friends-comment-form-panel::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    linear-gradient(115deg, transparent 0 32%, rgba(255, 255, 255, 0.36) 32% 33%, transparent 33% 66%, rgba(142, 191, 226, 0.13) 66% 67%, transparent 67%),
+    repeating-linear-gradient(0deg, rgba(121, 174, 213, 0.08) 0 1px, transparent 1px 2.15rem);
+  opacity: 0.8;
+}
+
+.friends-comment-form-panel > * {
+  position: relative;
+  z-index: 1;
+}
+
+.friends-comment-form-note {
+  border-color: rgba(143, 191, 226, 0.42) !important;
+  background:
+    linear-gradient(90deg, rgba(255, 255, 255, 0.74), rgba(235, 248, 255, 0.52)) !important;
+  color: rgba(62, 84, 111, 0.86);
+}
+
+.friends-comment-thread {
+  display: grid;
+  grid-template-columns: clamp(3.3rem, 5vw, 4.7rem) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(0.85rem, 1.8vw, 1.35rem);
+  isolation: isolate;
+}
+
+.friends-comment-thread--active {
+  position: relative;
+  z-index: 40;
+}
+
+.friends-comment-avatar {
+  position: sticky;
+  top: 5.6rem;
+  z-index: 2;
+  display: grid;
+  width: clamp(3.15rem, 5vw, 4.25rem);
+  height: clamp(3.15rem, 5vw, 4.25rem);
+  place-items: center;
+  border-radius: 999px;
+  background:
+    radial-gradient(circle at 28% 24%, rgba(255, 255, 255, 0.96), rgba(234, 247, 255, 0.82) 58%, rgba(164, 207, 238, 0.72));
+  box-shadow:
+    0 0.8rem 2.2rem rgba(56, 91, 132, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.friends-comment-avatar--reply {
+  position: relative;
+  top: auto;
+  width: clamp(2.45rem, 4vw, 3rem);
+  height: clamp(2.45rem, 4vw, 3rem);
+}
+
+.friends-comment-avatar__image,
+.friends-comment-avatar__fallback {
+  width: calc(100% - 0.42rem);
+  height: calc(100% - 0.42rem);
+  border: 2px solid rgba(255, 255, 255, 0.92);
+  border-radius: inherit;
+  box-shadow: 0 0.5rem 1.25rem rgba(36, 51, 78, 0.16);
+}
+
+.friends-comment-avatar__image {
+  object-fit: cover;
+}
+
+.friends-comment-avatar__fallback {
+  display: grid;
+  place-items: center;
+  background:
+    linear-gradient(135deg, rgba(218, 242, 255, 0.96), rgba(195, 236, 212, 0.9)),
+    repeating-linear-gradient(90deg, rgba(89, 178, 139, 0.34) 0 0.45rem, transparent 0.45rem 1.18rem);
+  color: rgba(77, 128, 96, 0.9);
+  font-weight: 900;
+}
+
+.friends-comment-card,
+.friends-comment-reply-card {
+  --friend-comment-accent: 116, 192, 252;
+  --friend-comment-paper: rgba(246, 252, 255, 0.78);
+  --friend-comment-ice: rgba(134, 190, 229, 0.34);
+  position: relative;
+  min-width: 0;
+  overflow: visible;
+  border: 1px solid var(--friend-comment-ice);
+  background:
+    radial-gradient(circle at 92% 14%, rgba(var(--friend-comment-accent), 0.18), transparent 24%),
+    linear-gradient(135deg, var(--friend-comment-paper), rgba(229, 244, 253, 0.54));
+  color: rgba(44, 66, 92, 0.94);
+  box-shadow:
+    0 1.15rem 2.9rem rgba(64, 111, 154, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(14px);
+}
+
+.friends-comment-card {
+  --friend-comment-paper: rgba(246, 252, 255, 0.78);
+  --friend-comment-ice: rgba(134, 190, 229, 0.34);
+  border-radius: 24px;
+  padding: clamp(1rem, 2vw, 1.45rem);
+}
+
+.friends-comment-card::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(115deg, rgba(255, 255, 255, 0.52), transparent 34%),
+    repeating-linear-gradient(0deg, rgba(129, 178, 215, 0.08) 0 1px, transparent 1px 2rem);
+}
+
+.friends-comment-card::after {
+  content: "❄";
+  pointer-events: none;
+  position: absolute;
+  right: 1rem;
+  bottom: 0.75rem;
+  z-index: 1;
+  color: rgba(80, 149, 201, 0.24);
+  font-size: 1.15rem;
+  text-shadow: 0 0 0.85rem rgba(255, 255, 255, 0.95);
+}
+
+.friends-comment-card > * {
+  position: relative;
+  z-index: 2;
+}
+
+.friends-comment-card p,
+.friends-comment-card span,
+.friends-comment-card textarea {
+  color: rgba(54, 76, 102, 0.9);
+}
+
+.friends-comment-card p.mt-1,
+.friends-comment-card .text-\[\#9AA4B2\] {
+  color: rgba(91, 122, 150, 0.62);
+}
+
+.friends-comment-card .font-bold,
+.friends-comment-card .text-\[\#5F4B52\] {
+  color: rgba(53, 116, 165, 0.96);
+}
+
+.friends-comment-card .rounded-full {
+  border-color: rgba(137, 188, 225, 0.34);
+  background-color: rgba(255, 255, 255, 0.42);
+}
+
+.friends-comment-card--blue {
+  --friend-comment-accent: 116, 192, 252;
+}
+
+.friends-comment-card--violet {
+  --friend-comment-accent: 177, 151, 255;
+}
+
+.friends-comment-card--mint {
+  --friend-comment-accent: 142, 224, 190;
+}
+
+.friends-comment-card--rose {
+  --friend-comment-accent: 255, 171, 202;
+}
+
+.friends-comment-card--gold {
+  --friend-comment-accent: 255, 211, 113;
+}
+
+.friends-comment-replies {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.15rem;
+  padding-left: clamp(0.9rem, 2vw, 1.4rem);
+  border-left: 4px solid rgba(137, 188, 225, 0.42);
+}
+
+.friends-comment-reply {
+  display: grid;
+  grid-template-columns: clamp(2.35rem, 4vw, 3rem) minmax(0, 1fr);
+  gap: 0.85rem;
+  margin-left: var(--reply-indent, 0);
+}
+
+.friends-comment-reply--active {
+  position: relative;
+  z-index: 30;
+}
+
+.friends-comment-reply-card {
+  --friend-comment-paper: rgba(255, 255, 255, 0.58);
+  border-radius: 18px;
+  padding: clamp(0.85rem, 1.6vw, 1rem);
+  background:
+    radial-gradient(circle at 92% 20%, rgba(var(--friend-comment-accent), 0.16), transparent 24%),
+    linear-gradient(135deg, var(--friend-comment-paper), rgba(229, 244, 253, 0.38));
+}
+
+.friends-comment-reply-card p,
+.friends-comment-reply-card span {
+  color: rgba(63, 87, 113, 0.82);
+}
+
+.friends-comment-reply-form {
+  grid-column: 2;
+}
+
+@media (max-width: 767px) {
+  .friends-verse-panel__chrome {
+    flex-wrap: wrap;
+  }
+
+  .friends-comment-thread {
+    grid-template-columns: 3rem minmax(0, 1fr);
+    gap: 0.75rem;
+  }
+
+  .friends-comment-avatar {
+    position: relative;
+    top: auto;
+    width: 3rem;
+    height: 3rem;
+  }
+
+  .friends-comment-card {
+    border-radius: 18px;
+    padding: 0.9rem;
+  }
+
+  .friends-comment-replies {
+    padding-left: 0.75rem;
+  }
+
+  .friends-comment-reply {
+    margin-left: 0 !important;
+    grid-template-columns: 2.25rem minmax(0, 1fr);
+  }
+}
+
+/* Keep reply pickers above the reply list's own stacking context. */
+#friends-guestbook .friends-comment-card > .friends-comment-reply-editor,
+#friends-guestbook .friends-comment-compose-footer {
+  z-index: 5;
+}
+
+#friends-guestbook > form:has([aria-expanded="true"]) {
+  z-index: 50;
+}
+
+@media (max-width: 767px) {
+  #friends-guestbook .friends-comment-thread,
+  #friends-guestbook .friends-comment-reply {
+    position: relative;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+    min-width: 0;
+  }
+
+  #friends-guestbook .friends-comment-avatar {
+    position: absolute;
+    top: 0.75rem;
+    left: 0.75rem;
+    width: 2.25rem;
+    height: 2.25rem;
+    z-index: 3;
+  }
+
+  #friends-guestbook .friends-comment-avatar--reply {
+    top: 0.625rem;
+    left: 0.625rem;
+    width: 1.875rem;
+    height: 1.875rem;
+  }
+
+  #friends-guestbook .friends-comment-card {
+    padding: 0.75rem;
+  }
+
+  #friends-guestbook .friends-comment-reply-card {
+    padding: 0.625rem;
+  }
+
+  #friends-guestbook .friends-comment-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+  }
+
+  #friends-guestbook .friends-comment-identity {
+    min-height: 2.25rem;
+    padding-left: 2.75rem;
+  }
+
+  #friends-guestbook .friends-comment-reply-card .friends-comment-meta {
+    min-height: 1.875rem;
+    padding-left: 2.375rem;
+  }
+
+  #friends-guestbook .friends-comment-meta {
+    min-width: 0;
+    line-height: 1.5;
+  }
+
+  #friends-guestbook .friends-comment-name {
+    flex-basis: 100%;
+    min-width: 0;
+  }
+
+  #friends-guestbook .friends-comment-time {
+    max-width: 100%;
+  }
+
+  #friends-guestbook .friends-comment-actions {
+    justify-self: end;
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+
+  #friends-guestbook .friends-comment-actions button,
+  #friends-guestbook button.friends-comment-actions {
+    min-height: 2.25rem;
+  }
+
+  #friends-guestbook .friends-comment-content,
+  #friends-guestbook .friends-comment-meta > span,
+  #friends-guestbook .friends-comment-identity > p,
+  #friends-guestbook .friends-comment-form-note {
+    overflow-wrap: anywhere;
+  }
+
+  #friends-guestbook .friends-comment-content {
+    margin-top: 0.75rem;
+    line-height: 1.75;
+  }
+
+  #friends-guestbook .friends-comment-replies {
+    min-width: 0;
+    margin-top: 1rem;
+    padding-left: 0.5rem;
+    border-left-width: 2px;
+    gap: 0.75rem;
+  }
+
+  #friends-guestbook .friends-comment-reply {
+    /* Override the shared mobile reset without changing desktop indentation. */
+    margin-left: min(var(--reply-indent, 0px), 12px) !important;
+  }
+
+  #friends-guestbook .friends-comment-reply-form {
+    grid-column: 1 / -1;
+  }
+
+  #friends-guestbook .friends-comment-reply-editor,
+  #friends-guestbook .friends-comment-reply-form {
+    min-width: 0;
+    padding: 0.625rem;
+  }
+
+  #friends-guestbook .friends-comment-editor-toolbar {
+    position: relative;
+    width: 100%;
+    min-width: 0;
+    gap: 0.5rem;
+  }
+
+  #friends-guestbook .friends-comment-editor-toolbar > button {
+    flex-shrink: 0;
+  }
+
+  #friends-guestbook .friends-comment-emoji,
+  #friends-guestbook .friends-comment-emoji > div {
+    position: static;
+  }
+
+  #friends-guestbook .friends-comment-emoji [id] {
+    left: 0;
+    width: min(100%, 320px);
+    max-width: 100%;
+  }
+
+  #friends-guestbook .friends-comment-emoji [id] > .grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  #friends-guestbook .friends-comment-emoji [id] button {
+    width: 100%;
+    min-width: 0;
+    height: 2.25rem;
+  }
+}
