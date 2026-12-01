@@ -283,3 +283,19 @@ spec:
             - $formkit: textarea
               name: description
               label: 简介
+    - group: reader
+      label: 博客阅读
+      formSchema:
+        - $formkit: text
+          name: authorName
+          label: 博客侧栏署名
+        - $formkit: url
+          name: followUrl
+          label: 关注作者链接
+        - $formkit: text
+          name: licenseName
+          label: 文章许可协议名称
+          help: 填写后在博客文章底部展示版权声明。请使用你为本站文章选择的许可协议。
+        - $formkit: url
+          name: licenseUrl
+          label: 许可协议链接

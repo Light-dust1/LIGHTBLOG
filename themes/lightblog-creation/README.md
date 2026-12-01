@@ -44,9 +44,9 @@ Compress-Archive -Path theme.yaml, settings.yaml, templates, ui-plugin -Destinat
 node --test tests/*.test.mjs
 ```
 
-## 封面生成提示词
+## 首页与栏目封面
 
-首页使用四张原创人物插画。海岸夜风、山城灯会、晴窗画室和星夜琴声分别对应 `tide-portrait`、`festival`、`atelier` 和 `comet`。构图以人物近景为中心，在左上保留深色空间容纳标题。内置背景音为原创钟声音序。
+首页与扇面使用参考站的四张 WebP 原图，打包在 `templates/assets/immersive/hero-1.webp` 至 `hero-4.webp`。管理台「沉浸式首页」可以逐张替换。栏目备用插画使用另一组素材。海岸夜风、山城灯会、晴窗画室和星夜琴声分别对应 `tide-portrait`、`festival`、`atelier` 和 `comet`。构图以人物近景为中心，在左上保留深色空间容纳标题。内置背景音为原创钟声音序。
 
 文章卡片的四幅风景插画使用内置 ImageGen 生成。大图和缩略图位于 `templates/assets/covers/`。
 
