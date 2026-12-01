@@ -8,3 +8,5 @@ html[data-theme="dark"]:has(.butterfly) { color-scheme: dark; }
 .butterfly #toggle-menu button { background: transparent; color: inherit; border: 0; padding: 0; cursor: pointer; }
 
 .butterfly.read-mode .blog-header-cover { display: none; }
+
+.card-archives:not(:has([data-more="true"])) .card-more-btn { display: none; }

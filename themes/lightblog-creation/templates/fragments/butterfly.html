@@ -9,6 +9,7 @@
 <link rel="stylesheet" th:href="${#theme.assets('/butterfly/node-snackbar/dist/snackbar.min.css')}">
 <script defer th:src="${#theme.assets('/butterfly/preferences.js')}"></script>
 <script defer th:src="${#theme.assets('/butterfly/reader.js')}"></script>
+<script type="module" th:src="${#theme.assets('/butterfly/indexes.js')}"></script>
 <script defer th:src="${#theme.assets('/butterfly/utils.js')}"></script>
 <script defer th:src="${#theme.assets('/butterfly/medium-zoom/dist/medium-zoom.min.js')}"></script>
 <script defer th:src="${#theme.assets('/butterfly/node-snackbar/dist/snackbar.min.js')}"></script>
@@ -16,12 +17,13 @@
 <script defer th:src="${#theme.assets('/butterfly/tw_cn.js')}"></script>
 <div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus">
   <div class="avatar-img text-center"><img th:src="${site.logo ?: #theme.assets('/covers/tide-avatar.webp')}" alt=""></div>
+  <div th:replace="~{fragments/butterfly :: siteData(true)}"></div>
   <div th:replace="~{fragments/butterfly :: menus}"></div>
 </div></div>
 <header id="page-header" th:class="${post != null and not #strings.isEmpty(post.spec.cover) ? 'post-bg' : 'not-top-img'}">
   <img class="blog-header-cover" th:if="${post != null and not #strings.isEmpty(post.spec.cover)}" th:src="${post.spec.cover}" alt="">
   <nav id="nav"><span id="blog-info"><a class="nav-site-title" th:href="@{/(channel='blog')}"><span class="site-name" th:text="${site.title}"></span></a>
-    <a class="nav-page-title" th:href="@{/(channel='blog')}"><span class="site-name" th:text="${post?.spec?.title ?: site.title}"></span><span class="site-name"><i class="fa-solid fa-circle-arrow-left"></i> 返回首页</span></a></span>
+    <a th:if="${post != null}" class="nav-page-title" th:href="@{/(channel='blog')}"><span class="site-name" th:text="${post?.spec?.title ?: site.title}"></span><span class="site-name"><i class="fa-solid fa-circle-arrow-left"></i> 返回首页</span></a></span>
     <div id="menus"><button th:if="${pluginFinder.available('PluginSearchWidget')}" data-search hidden type="button" aria-label="搜索文章">搜索</button>
       <div th:replace="~{fragments/butterfly :: menus}"></div><div id="toggle-menu"><button type="button" class="site-page" aria-label="菜单"><i class="fas fa-bars fa-fw"></i></button></div></div>
   </nav>
@@ -41,9 +43,9 @@
 </th:block>
 <div th:fragment="menus" class="menus_items">
   <div class="menus_item"><a class="site-page" th:href="@{/(channel='blog')}"><i class="fa-fw fas fa-home"></i><span> Home</span></a></div>
-  <div class="menus_item"><a class="site-page" th:href="@{/archives}"><i class="fa-fw fas fa-archive"></i><span> Archives</span></a></div>
-  <div class="menus_item"><a class="site-page" th:href="@{/tags}"><i class="fa-fw fas fa-tags"></i><span> Tags</span></a></div>
-  <div class="menus_item"><a class="site-page" th:href="@{/categories}"><i class="fa-fw fas fa-folder-open"></i><span> Categories</span></a></div>
+  <div class="menus_item"><a class="site-page" th:href="@{${site.routes.archivesUri}}"><i class="fa-fw fas fa-archive"></i><span> Archives</span></a></div>
+  <div class="menus_item"><a class="site-page" th:href="@{${site.routes.tagsUri}}"><i class="fa-fw fas fa-tags"></i><span> Tags</span></a></div>
+  <div class="menus_item"><a class="site-page" th:href="@{${site.routes.categoriesUri}}"><i class="fa-fw fas fa-folder-open"></i><span> Categories</span></a></div>
   <div class="menus_item"><a class="site-page" th:href="@{/(channel='friends')}"><i class="fa-fw fas fa-link"></i><span> Link</span></a></div>
   <div class="menus_item"><a class="site-page" th:href="@{/(channel='glimmer')} + '#glimmer-notes'"><i class="fa-fw fas fa-pen-nib"></i><span> Moments</span></a></div>
   <div class="menus_item"><a class="site-page" th:href="@{/(channel='videos')}"><i class="fa-fw fas fa-play-circle"></i><span> 追番</span></a></div>
@@ -63,12 +65,13 @@
       <span class="post-meta-separator">|</span><span class="post-meta-pv-cv"><i class="far fa-eye fa-fw post-meta-icon"></i><span class="post-meta-label">浏览量:</span> <span th:text="${post.stats?.visit ?: 0}"></span></span>
     </div>
   </div></div>
+<div th:fragment="siteData(center)" class="site-data" th:classappend="${center ? 'text-center' : ''}"><a th:href="@{${site.routes.archivesUri}}"><div class="headline">文章</div><div class="length-num" th:text="${postFinder.list(1,1).total}"></div></a>
+      <a th:href="@{${site.routes.tagsUri}}"><div class="headline">标签</div><div class="length-num" th:text="${#lists.size(tagFinder.listAll())}"></div></a>
+      <a th:href="@{${site.routes.categoriesUri}}"><div class="headline">分类</div><div class="length-num" th:text="${#lists.size(categoryFinder.listAll())}"></div></a></div>
 <aside th:fragment="blogSidebar" class="aside-content" id="aside-content">
   <div class="card-widget card-info text-center"><div class="avatar-img"><img th:src="${site.logo ?: #theme.assets('/covers/tide-avatar.webp')}" alt=""></div><div class="author-info-name" th:text="${theme.config?.reader?.authorName ?: site.title}"></div>
     <div class="author-info-description" th:text="${site.subtitle}"></div>
-    <div class="site-data"><a th:href="@{/archives}"><div class="headline">文章</div><div class="length-num" th:text="${postFinder.list(1,1).total}"></div></a>
-      <a th:href="@{/tags}"><div class="headline">标签</div><div class="length-num" th:text="${#lists.size(tagFinder.listAll())}"></div></a>
-      <a th:href="@{/categories}"><div class="headline">分类</div><div class="length-num" th:text="${#lists.size(categoryFinder.listAll())}"></div></a></div>
+    <div th:replace="~{fragments/butterfly :: siteData(false)}"></div>
     <a th:if="${theme.config?.reader?.followUrl}" id="card-info-btn" target="_blank" rel="noopener" th:href="${theme.config.reader.followUrl}"><i class="fas fa-link"></i><span>Follow Me</span></a>
     <div class="card-info-social-icons"><a class="social-icon" th:each="item : ${theme.config?.exhibition?.social}" th:href="${item.href}" th:title="${item.title}" th:aria-label="${item.title}" target="_blank" rel="me noopener"><i class="fas fa-link"></i></a></div>
   </div>
@@ -79,9 +82,23 @@
       <div class="toc-content"><ol class="toc"></ol></div>
     </div><div class="card-widget card-recent-post"><div class="item-headline"><i class="fas fa-history"></i><span>最新文章</span></div>
     <div class="aside-list"><div class="aside-list-item" th:each="item : ${postFinder.list(1,5).items}" th:classappend="${#strings.isEmpty(item.spec.cover) ? 'no-cover' : ''}">
-      <a class="thumbnail" th:if="${item.spec.cover}" th:href="@{${item.status.permalink}}" th:title="${item.spec.title}"><img loading="lazy" th:src="${item.spec.cover}" th:alt="${item.spec.title}"></a><div class="content"><a class="title" th:href="@{${item.status.permalink}}" th:text="${item.spec.title}"></a><time th:if="${item.spec.publishTime != null}" th:text="${#temporals.format(item.spec.publishTime,'yyyy-MM-dd')}"></time></div></div></div></div>
-    <div th:if="${post == null}" class="card-widget card-categories"><div class="item-headline"><a th:href="@{/categories}">分类</a></div><ul class="card-category-list"><li class="card-category-list-item" th:each="term,it : ${categoryFinder.listAll()}" th:if="${it.index < 8}"><a class="card-category-list-link" th:href="@{${term.status.permalink}}" th:text="${term.spec.displayName}"></a></li></ul></div>
-    <div th:if="${post == null}" class="card-widget card-tags"><div class="item-headline"><a th:href="@{/tags}">标签</a></div><div class="card-tag-cloud"><a th:each="tag,it : ${tagFinder.listAll()}" th:if="${it.index < 40}" th:href="@{${tag.status.permalink}}" th:text="${tag.spec.displayName}"></a></div></div>
+      <a class="thumbnail" th:if="${not #strings.isEmpty(item.spec.cover)}" th:href="@{${item.status.permalink}}" th:title="${item.spec.title}"><img loading="lazy" th:src="${item.spec.cover}" th:alt="${item.spec.title}"></a><div class="content"><a class="title" th:href="@{${item.status.permalink}}" th:text="${item.spec.title}"></a><time th:if="${item.spec.publishTime != null}" th:text="${#temporals.format(item.spec.publishTime,'yyyy-MM-dd')}"></time></div></div></div></div>
+    <th:block th:if="${post == null}">
+      <th:block th:with="terms=${categoryFinder.listAsTree()}">
+        <div class="card-widget card-categories" th:unless="${#lists.isEmpty(terms)}">
+          <div class="item-headline"><i class="fas fa-folder-open"></i><span>分类</span><a class="card-more-btn" th:href="@{${site.routes.categoriesUri}}" title="查看更多"><i class="fas fa-angle-right"></i></a></div>
+          <ul class="card-category-list" id="aside-cat-list" data-category-tree="aside"><th:block th:replace="~{fragments/blog-index :: categoryNodes(${terms}, true)}"></th:block></ul>
+        </div>
+      </th:block>
+      <th:block th:with="terms=${tagFinder.listAll()}">
+        <div class="card-widget card-tags" th:unless="${#lists.isEmpty(terms)}"><div class="item-headline"><i class="fas fa-tags"></i><span>标签</span></div>
+          <div class="card-tag-cloud" data-tag-cloud><a th:each="tag,it : ${terms}" th:if="${it.index < 40}" th:href="@{${tag.status.permalink}}" th:data-key="${tag.metadata.name}" th:data-count="${tag.postCount}" th:text="${tag.spec.displayName}"></a></div></div>
+      </th:block>
+      <div class="card-widget card-archives">
+        <div class="item-headline"><i class="fas fa-archive"></i><span>归档</span><a class="card-more-btn" th:href="@{${site.routes.archivesUri}}" title="查看更多"><i class="fas fa-angle-right"></i></a></div>
+        <ul class="card-archive-list"><th:block th:replace="~{fragments/blog-index :: archiveMonths(1, 8)}"></th:block></ul>
+      </div>
+    </th:block>
   </div>
 </aside>
 <th:block th:fragment="blog(entries)">
@@ -89,14 +106,26 @@
   <main class="layout" id="content-inner"><div class="recent-posts nc" id="recent-posts">
     <div th:if="${singlePage != null}" th:utext="${singlePage.content.content}"></div>
     <div class="recent-post-items"><div class="recent-post-item" th:each="entry,it : ${entries}">
-      <div class="post_cover" th:classappend="${it.index % 2 == 0 ? 'left' : 'right'}"><a th:href="@{${entry.status.permalink}}"><img class="post-bg" loading="lazy" alt="" th:src="${entry.spec.cover ?: #theme.assets('/covers/0' + (it.index % 4 + 1) + '.webp')}"></a></div>
-      <div class="recent-post-info"><a class="article-title" th:href="@{${entry.status.permalink}}" th:text="${entry.spec.title}"></a>
-      <div class="article-meta-wrap"><span class="post-meta-date" th:if="${entry.spec.publishTime != null}">发表于 <time th:text="${#temporals.format(entry.spec.publishTime, 'yyyy-MM-dd')}"></time></span>
-        <a th:each="term : ${entry.categories}" th:href="@{${term.status.permalink}}" th:text="| · ${term.spec.displayName}|"></a><a th:each="tag : ${entry.tags}" th:href="@{${tag.status.permalink}}" th:text="| · ${tag.spec.displayName}|"></a></div>
-      <div class="content" th:text="${entry.status.excerpt}"></div></div>
+      <div class="post_cover" th:if="${not #strings.isEmpty(entry.spec.cover)}" th:classappend="${it.index % 2 == 0 ? 'left' : 'right'}">
+        <a th:href="@{${entry.status.permalink}}" th:title="${entry.spec.title}"><img class="post-bg" loading="lazy" th:alt="${entry.spec.title}" th:src="${entry.spec.cover}" th:data-error-cover="${#theme.assets('/butterfly/404.jpg')}"></a>
+      </div>
+      <div class="recent-post-info" th:classappend="${#strings.isEmpty(entry.spec.cover) ? 'no-cover' : ''}">
+        <a class="article-title" th:href="@{${entry.status.permalink}}" th:title="${entry.spec.title}"><i th:if="${entry.spec.pinned}" class="fas fa-thumbtack sticky" aria-label="置顶"></i><th:block th:text="${entry.spec.title}"></th:block></a>
+        <div class="article-meta-wrap">
+          <span class="post-meta-date"><i class="far fa-calendar-alt"></i><span class="article-meta-label">发表于</span>
+            <time th:datetime="${entry.spec.publishTime}" th:title="|发表于 ${#temporals.format(entry.spec.publishTime,'yyyy-MM-dd HH:mm:ss')}|" th:text="${#temporals.format(entry.spec.publishTime,'yyyy-MM-dd')}"></time></span>
+          <span class="article-meta" th:unless="${#lists.isEmpty(entry.categories)}"><span class="article-meta-separator">|</span>
+            <th:block th:each="term,pos : ${entry.categories}"><i class="fas fa-inbox"></i><a class="article-meta__categories" th:href="@{${term.status.permalink}}" th:text="${term.spec.displayName}"></a><i th:unless="${pos.last}" class="fas fa-angle-right article-meta-link"></i></th:block>
+          </span>
+          <span class="article-meta tags" th:unless="${#lists.isEmpty(entry.tags)}"><span class="article-meta-separator">|</span>
+            <th:block th:each="tag,pos : ${entry.tags}"><i class="fas fa-tag"></i><a class="article-meta__tags" th:href="@{${tag.status.permalink}}" th:text="${tag.spec.displayName}"></a><span th:unless="${pos.last}" class="article-meta-link">•</span></th:block>
+          </span>
+        </div>
+        <div class="content" th:text="${entry.status.excerpt}"></div>
+      </div>
     </div></div><p th:if="${#lists.isEmpty(entries)}">这里还没有公开的文章。</p>
-    <nav id="pagination" th:if="${posts != null and (posts.hasPrevious() or posts.hasNext())}"><div class="pagination"><a th:if="${posts.hasPrevious()}" th:href="@{${posts.prevUrl}(channel='blog')}">上一页</a><a th:if="${posts.hasNext()}" th:href="@{${posts.nextUrl}(channel='blog')}">下一页</a></div></nav>
-    <a th:if="${singlePage != null}" th:href="@{/archives}">全部文章 ↗</a></div>
+    <th:block th:if="${posts != null}"><nav th:replace="~{fragments/blog-index :: pagination(${posts}, ${posts}, '?channel=blog#content-inner')}"></nav></th:block>
+    <a th:if="${singlePage != null}" th:href="@{${site.routes.archivesUri}}">全部文章 ↗</a></div>
     <aside th:replace="~{fragments/butterfly :: blogSidebar}"></aside>
   </main><footer th:replace="~{fragments/butterfly :: blogFooter}"></footer>
 </th:block>
@@ -106,8 +135,15 @@
     <div class="footer_custom_text" th:text="${theme.config?.exhibition?.footerNote ?: 'Hello,welcome to my blog!'}"></div></div>
   <halo:footer />
 </footer>
-<th:block th:fragment="sortedEntries(records)"><div class="article-sort-item" th:each="entry : ${records}" th:classappend="${#strings.isEmpty(entry.spec.cover) ? 'no-article-cover' : ''}">
-  <a class="article-sort-item-img" th:if="${entry.spec.cover}" th:href="@{${entry.status.permalink}}"><img loading="lazy" alt="" th:src="${entry.spec.cover}"></a>
-  <div class="article-sort-item-info"><div class="article-sort-item-time"><time th:if="${entry.spec.publishTime != null}" th:text="${#temporals.format(entry.spec.publishTime,'yyyy-MM-dd')}"></time></div>
-    <a class="article-sort-item-title" th:href="@{${entry.status.permalink}}" th:text="${entry.spec.title}"></a></div>
-</div></th:block></body></html>
+<div th:fragment="sortedEntry(entry)" class="article-sort-item" th:classappend="${#strings.isEmpty(entry.spec.cover) ? 'no-article-cover' : ''}">
+  <a class="article-sort-item-img" th:if="${not #strings.isEmpty(entry.spec.cover)}" th:href="@{${entry.status.permalink}}" th:title="${entry.spec.title}">
+    <img loading="lazy" th:alt="${entry.spec.title}" th:src="${entry.spec.cover}" th:data-error-cover="${#theme.assets('/butterfly/404.jpg')}">
+  </a>
+  <div class="article-sort-item-info">
+    <div class="article-sort-item-time"><i class="far fa-calendar-alt"></i><time class="post-meta-date-created"
+      th:datetime="${entry.spec.publishTime}" th:title="|发表于 ${#temporals.format(entry.spec.publishTime,'yyyy-MM-dd HH:mm:ss')}|"
+      th:text="${#temporals.format(entry.spec.publishTime,'yyyy-MM-dd')}"></time></div>
+    <a class="article-sort-item-title" th:href="@{${entry.status.permalink}}" th:title="${entry.spec.title}" th:text="${entry.spec.title}"></a>
+  </div>
+</div>
+</body></html>

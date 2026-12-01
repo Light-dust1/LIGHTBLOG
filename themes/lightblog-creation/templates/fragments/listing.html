@@ -1,14 +1,21 @@
 <!doctype html>
 <html th:fragment="listing(title, entries)" th:lang="${#locale.toLanguageTag()}" lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/site :: head(${title + ' · ' + site.title})}"></head>
+<head th:replace="~{fragments/site :: head(${(category != null ? '分类: ' : (tag != null ? '标签: ' : '')) + title + ' | ' + site.title})}"></head>
 <body class="butterfly">
   <th:block th:replace="~{fragments/butterfly :: start}"></th:block>
   <main class="layout" id="content-inner">
-    <section id="archive">
-    <h1 th:text="${title}">文章</h1>
-    <div class="article-sort"><th:block th:replace="~{fragments/butterfly :: sortedEntries(${entries.items})}"></th:block></div>
-    <nav th:replace="~{fragments/site :: pagination(${entries}, '')}"></nav>
-    </section>
+    <div th:id="${category != null ? 'category' : (tag != null ? 'tag' : 'archive')}"
+         th:with="chronological=${category != null or tag != null ? postFinder.list({'page':entries.page,'size':entries.size,'categoryName':category?.metadata?.name,'tagName':tag?.metadata?.name,'sort':{'spec.publishTime,desc','metadata.name,desc'}}) : entries}">
+      <div class="article-sort-title" th:text="${category != null ? '分类 - ' + title : (tag != null ? '标签 - ' + title : title)}"></div>
+      <div class="article-sort">
+        <th:block th:each="entry,it : ${chronological.items}" th:with="year=${#temporals.format(entry.spec.publishTime,'yyyy')}">
+          <div class="article-sort-item year" th:if="${it.first or year != #temporals.format(chronological.items[it.index - 1].spec.publishTime,'yyyy')}" th:text="${year}"></div>
+          <div th:replace="~{fragments/butterfly :: sortedEntry(${entry})}"></div>
+        </th:block>
+      </div>
+      <p class="empty-list" th:if="${chronological.total == 0}">这里还没有文章。</p>
+      <nav th:replace="~{fragments/blog-index :: pagination(${chronological}, ${entries}, '')}"></nav>
+    </div>
     <aside th:replace="~{fragments/butterfly :: blogSidebar}"></aside>
   </main>
   <footer th:replace="~{fragments/butterfly :: blogFooter}"></footer>

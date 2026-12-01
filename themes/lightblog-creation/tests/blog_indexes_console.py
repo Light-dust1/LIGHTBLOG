@@ -1,0 +1,114 @@
+"""Verify Halo's published data, archive periods, nested categories and numbered pagination."""
+import os
+from playwright.sync_api import expect
+from compare_related import compare
+
+
+def verify_blog_indexes(console, visitor, base, publish, category):
+    api = console.context.request
+    content = base + "/apis/content.halo.run/v1alpha1/"
+    settings = base + "/apis/console.api.halo.run/v1alpha1/systemconfigs/post"
+    original = api.get(settings).json()
+    assert api.put(settings, data={**original, "archivePageSize": 2, "categoryPageSize": 2,
+                                   "tagPageSize": 2, "postPageSize": 2}).ok
+    category("index-empty", "空分类")
+    parent = {"apiVersion": "content.halo.run/v1alpha1", "kind": "Category", "metadata": {"name": "index-parent"},
+              "spec": {"slug": "index-parent", "displayName": "索引父分类", "priority": 0}}
+    assert api.post(content + "categories", data=parent).ok
+    child = {"apiVersion": parent["apiVersion"], "kind": "Category", "metadata": {"name": "index-child"},
+             "spec": {"slug": "index-child", "displayName": "索引子分类", "parent": "index-parent", "priority": 0}}
+    assert api.post(content + "categories", data=child).ok
+    for key, label in [("index-all", "常用标签"), ("index-one", "低频标签"), ("index-pair", "专题标签")]:
+        tag = {"apiVersion": "content.halo.run/v1alpha1", "kind": "Tag", "metadata": {"name": key},
+               "spec": {"slug": key, "displayName": label}}
+        assert api.post(content + "tags", data=tag).ok
+    dates = ["2019-09-15", "2020-01-20", "2020-07-10", "2021-08-12", "2022-01-08", "2022-11-01", "2022-11-22"]
+    titles = []
+    for i, date in enumerate(dates):
+        title = "索引文章" + str(i + 1)
+        titles.append(title)
+        publish("post", "Post", "posts", "index-test-" + str(i), title,
+                tags=["index-all"] + (["index-one"] if i == 0 else []) + (["index-pair"] if i in (1, 6) else []),
+                categories=["index-child"],
+                cover="/themes/theme-lightblog-creation/assets/covers/01.webp" if i % 2 == 0 else "",
+                publishTime=date + "T08:00:00Z")
+    assert visitor.goto(base + "/categories").ok
+    parent_link = visitor.locator(".category-lists").get_by_role("link", name="索引父分类", exact=True)
+    branch = parent_link.locator("xpath=..")
+    child = branch.locator(".category-list-child .category-list-link")
+    expect(child).to_have_text("索引子分类")
+    expect(branch.locator(".category-list-child .category-list-count")).to_have_text("7")
+    child.click()
+    timeline = visitor.locator("#category")
+    expect(timeline.locator(".article-sort-title")).to_have_text("分类 - 索引子分类")
+    expect(timeline.locator(".article-sort-item.year")).to_have_text(["2022"])
+    expect(timeline.locator(".article-sort-item-title")).to_have_text(titles[-2:][::-1])
+    nav = visitor.locator("#pagination")
+    expect(nav.locator(".page-number")).to_have_text(["1", "2", "4"])
+    expect(nav.locator(".space")).to_have_text("…")
+    nav.get_by_role("link", name="下一页").click()
+    expect(nav.locator(".current")).to_have_text("2")
+    expect(timeline.locator(".article-sort-item.year")).to_have_text(["2022", "2021"])
+    nav.get_by_role("link", name="4", exact=True).click()
+    expect(timeline.locator(".article-sort-item-title")).to_have_text([titles[0]])
+    expect(nav.get_by_role("link", name="下一页")).to_have_count(0)
+    nav.get_by_role("link", name="1", exact=True).click()
+    expect(nav.locator(".current")).to_have_text("1")
+    link = timeline.locator(".article-sort-item-title").first
+    link.click()
+    expect(visitor.locator("h1.post-title")).to_have_text(titles[-1])
+    neighbors = visitor.locator("#pagination.pagination-post")
+    expect(neighbors.locator("a").filter(has_text="下一篇")).to_contain_text(titles[-2])
+    recommended = visitor.locator(".relatedPosts-list a")
+    expect(recommended).to_have_count(6)
+    expect(recommended.first.locator(".info-item-2")).to_have_text(titles[1])
+    expect(recommended.first.locator("time")).to_have_text(dates[1])
+    assert titles[-1] not in recommended.locator(".info-item-2").all_text_contents()
+    if reference := os.getenv("LIGHTBLOG_COMPARE_BLOG_REFERENCE"):
+        compare(visitor, reference)
+    recommended.first.click()
+    expect(visitor.locator("h1.post-title")).to_have_text(titles[1])
+    expect(neighbors.locator("a").filter(has_text="上一篇")).to_contain_text(titles[2])
+    expect(neighbors.locator("a").filter(has_text="下一篇")).to_contain_text(titles[0])
+    visitor.goto(base + "/tags")
+    cloud = visitor.locator(".tag-cloud-list")
+    common = cloud.get_by_text("常用标签", exact=True)
+    scarce = cloud.get_by_text("低频标签", exact=True)
+    assert common.evaluate("e=>parseFloat(e.style.fontSize)") > scarce.evaluate("e=>parseFloat(e.style.fontSize)")
+    states = cloud.locator("a").evaluate_all("links=>links.map(e=>[e.textContent,e.style.cssText])")
+    visitor.reload()
+    expect(cloud.locator("a").first).to_be_visible()
+    assert cloud.locator("a").evaluate_all("links=>links.map(e=>[e.textContent,e.style.cssText])") == states
+    common.click()
+    expect(visitor.locator("#tag .article-sort-title")).to_have_text("标签 - 常用标签")
+    visitor.goto(base + "/archives/2022")
+    expect(visitor.locator("#archive .article-sort-title")).to_have_text("全部文章 - 3")
+    visitor.locator("#pagination .next").click()
+    expect(visitor.locator("#archive .article-sort-item-title")).to_have_text([titles[4]])
+    month = visitor.locator(".card-archive-list-link").filter(has_text="十一月 2022")
+    expect(month.locator(".card-archive-list-count")).to_have_text("2")
+    month.click()
+    expect(visitor.locator("#archive .article-sort-title")).to_have_text("全部文章 - 2")
+    expect(visitor.locator(".article-sort-item-title")).to_have_text(titles[-2:][::-1])
+    expect(visitor.locator("#pagination")).to_have_count(0)
+    visitor.goto(base + "/categories/index-empty")
+    expect(visitor.locator("#category .empty-list")).to_be_visible()
+    pinned = api.patch(content + "posts/index-test-1", headers={"Content-Type": "application/json-patch+json"},
+                       data=[{"op": "add", "path": "/spec/pinned", "value": True}])
+    assert pinned.ok, pinned.text()
+    visitor.goto(base + "/?channel=blog")
+    first_card = visitor.locator(".recent-post-item").first
+    expect(first_card.locator(".sticky")).to_have_count(1)
+    expect(first_card.locator(".article-title")).to_have_text(titles[1])
+    expect(first_card.locator(".post_cover")).to_have_count(0)
+    expect(first_card.locator(".article-meta__categories")).to_have_text("索引子分类")
+    expect(first_card.locator(".article-meta__tags")).to_have_count(2)
+    visitor.locator("#pagination .next").click()
+    expect(visitor.locator("#recent-posts")).to_be_visible()
+    expect(visitor.locator("#pagination .current")).to_have_text("2")
+    assert "channel=blog" in visitor.url and visitor.url.endswith("#content-inner")
+    for detail in ("/tags/index-all", "/categories/index-child"):
+        visitor.goto(base + detail)
+        expect(visitor.locator(".article-sort-item-title")).to_have_text(titles[-2:][::-1])
+    assert api.put(settings, data=original).ok
+    print("Blog indexes: published posts, filtered totals, monthly links, nested categories, tag weights and paginated navigation passed.", flush=True)

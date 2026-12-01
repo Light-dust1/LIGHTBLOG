@@ -1,5 +1,6 @@
 """Exercise the public friend application form against a fresh Halo with real moderation."""
 from datetime import datetime, timezone
+from time import monotonic
 from playwright.sync_api import expect
 
 
@@ -11,9 +12,21 @@ def verify_friends(console, visitor, base, publish):
     query = "?group=content.halo.run&version=v1alpha1&kind=SinglePage&name=" + slug
     settings = base + "/apis/console.api.halo.run/v1alpha1/systemconfigs/comment"
     publish("page", "SinglePage", "singlepages", slug, "友链验收", template="page_friends.html")
+    def visit_with_policy(url, account_only):
+        # Config updates are reconciled asynchronously before Thymeleaf sees them.
+        expected = str(account_only).lower()
+        deadline = monotonic() + 15
+        while monotonic() < deadline:
+            assert visitor.goto(url).ok
+            board = visitor.locator("[data-friends-board]")
+            if board.get_attribute("data-account-only") == expected and board.get_attribute("data-subject") == slug:
+                return
+        expect(board).to_have_attribute("data-account-only", expected)
+        expect(board).to_have_attribute("data-subject", slug)
+
     original = admin.get(settings).json()
     assert admin.put(settings, data={**original, "enable": True, "systemUserOnly": False, "requireReviewForNew": True}).ok
-    assert visitor.goto(address).ok
+    visit_with_policy(address, False)
     board = visitor.locator("#friends-guestbook")
     message = "QA 申请 <你好> & 一行"
     email = "friends-fixture@example.invalid"
@@ -75,7 +88,7 @@ def verify_friends(console, visitor, base, publish):
     expect(visitor.locator("#friends-guestbook .friends-comment-card")).to_contain_text(message)
     expect(visitor.locator("#friends-guestbook .friends-comment-reply-card")).to_have_count(2)
     assert admin.put(settings, data={**original, "enable": True, "systemUserOnly": True}).ok
-    visitor.reload()
+    visit_with_policy(base + "/?channel=friends", True)
     expect(board.locator("form").first.get_by_role("link", name="去登录")).to_be_visible()
     console.goto(base + "/?channel=friends")
     signed_form = console.locator("#friends-guestbook form").first

@@ -1,7 +1,7 @@
 <!doctype html>
 <html th:lang="${#locale.toLanguageTag()}" lang="zh-CN" xmlns:th="http://www.thymeleaf.org"
       th:replace="${not #strings.isEmpty(theme.config?.collections?.albums) and not #lists.isEmpty(post.spec.categories) and #lists.contains(post.spec.categories,theme.config.collections.albums)} ? ~{post_album :: albumPage} : _">
-<head th:replace="~{fragments/site :: head(${post.spec.title + ' · ' + site.title})}"></head>
+<head th:replace="~{fragments/site :: head(${post.spec.title + ' | ' + site.title})}"></head>
 <body class="butterfly">
   <th:block th:replace="~{fragments/butterfly :: start}"></th:block>
   <main id="content-inner" class="layout"><div id="post" th:with="settings=${theme.config?.reader}">
@@ -20,14 +20,26 @@
     </div>
     <th:block th:with="cursor=${postFinder.cursor(post.metadata.name)}">
       <nav id="pagination" class="pagination-post" th:if="${cursor.hasPrevious() or cursor.hasNext()}">
-        <th:block th:each="direction : ${ {'previous','next'} }" th:with="entry=${direction == 'previous' ? cursor.previous : cursor.next}">
+        <th:block th:each="direction : ${ {'previous','next'} }" th:with="entry=${direction == 'previous' ? cursor.next : cursor.previous}">
           <a th:if="${entry != null}" class="pagination-related" th:classappend="${(!cursor.hasPrevious() or !cursor.hasNext() ? 'full-width ' : '') + (#strings.isEmpty(entry.status.excerpt) ? 'no-desc' : '')}" th:href="@{${entry.status.permalink}}" th:title="${entry.spec.title}">
-            <img class="cover" th:if="${entry.spec.cover}" th:src="${entry.spec.cover}" alt=""><div th:unless="${entry.spec.cover}" class="cover" style="background:var(--default-bg-color)"></div>
+            <img class="cover" th:if="${not #strings.isEmpty(entry.spec.cover)}" th:src="${entry.spec.cover}" th:alt="${entry.spec.title}" th:data-error-cover="${#theme.assets('/butterfly/404.jpg')}"><div th:unless="${#strings.isEmpty(entry.spec.cover)}" class="cover" style="background:var(--default-bg-color)"></div>
             <div class="info" th:classappend="${direction == 'next' ? 'text-right' : ''}"><div class="info-1"><div class="info-item-1" th:text="${direction == 'previous' ? '上一篇' : '下一篇'}"></div><div class="info-item-2" th:text="${entry.spec.title}"></div></div>
-              <div class="info-2" th:if="${entry.status.excerpt}"><div class="info-item-1" th:text="${entry.status.excerpt}"></div></div></div>
+              <div class="info-2" th:if="${not #strings.isEmpty(entry.status.excerpt)}"><div class="info-item-1" th:text="${entry.status.excerpt}"></div></div></div>
           </a>
         </th:block>
       </nav>
+    </th:block>
+    <th:block th:unless="${#lists.isEmpty(post.tags)}">
+      <div class="relatedPosts" data-related-posts hidden th:data-current="${post.metadata.name}"
+           th:data-posts-api="@{/apis/api.content.halo.run/v1alpha1/tags/}" th:data-error-cover="${#theme.assets('/butterfly/404.jpg')}">
+        <th:block th:each="tag : ${post.tags}"><span hidden th:data-related-tag="${tag.metadata.name}"></span></th:block>
+        <div class="headline"><i class="fas fa-thumbs-up fa-fw"></i><span>相关推荐</span></div>
+        <div class="relatedPosts-list"></div>
+        <template><a class="pagination-related"><div class="cover" style="background:var(--default-bg-color)"></div>
+          <div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> <time></time></div>
+            <div class="info-item-2"></div></div><div class="info-2"><div class="info-item-1"></div></div></div></a></template>
+      </div>
+      <script type="module" th:src="${#theme.assets('/butterfly/related-posts.mjs')}"></script>
     </th:block>
     <div id="post-comment" th:if="${haloCommentEnabled == true and post.spec.allowComment != false}">
       <div class="comment-head"><i class="fas fa-comments fa-fw"></i><span> 评论</span></div>

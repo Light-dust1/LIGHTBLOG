@@ -82,20 +82,5 @@
     </ul>
   </th:block>
 
-  <nav th:fragment="pagination(result, suffix)" class="pagination"
-       aria-label="文章分页" th:if="${result.hasPrevious() or result.hasNext()}">
-    <a th:if="${result.hasPrevious()}" th:href="@{${result.prevUrl + suffix}}" rel="prev">← 上一页</a>
-    <a th:if="${result.hasNext()}" th:href="@{${result.nextUrl + suffix}}" rel="next">下一页 →</a>
-  </nav>
-
-  <th:block th:fragment="terms(items, emptyMessage)">
-    <p class="empty-list" th:if="${#lists.isEmpty(items)}" th:text="${emptyMessage}"></p>
-    <ul class="term-list" th:unless="${#lists.isEmpty(items)}">
-      <li th:each="item : ${items}">
-        <a th:href="@{${item.status.permalink}}" th:text="${item.spec.displayName}">分类</a>
-      </li>
-    </ul>
-  </th:block>
-
 </body>
 </html>

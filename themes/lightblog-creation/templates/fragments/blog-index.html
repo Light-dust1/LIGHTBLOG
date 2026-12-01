@@ -1,0 +1,40 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org"><body>
+<th:block th:fragment="categoryNodes(nodes, aside)">
+  <li th:class="${aside ? 'card-category-list-item' : 'category-list-item'}" th:each="node : ${nodes}" th:data-count="${node.postCount}">
+    <a th:class="${aside ? 'card-category-list-link' : 'category-list-link'}" th:href="@{${node.status.permalink}}">
+      <th:block th:unless="${aside}" th:text="${node.spec.displayName}"></th:block>
+      <th:block th:if="${aside}"><span class="card-category-list-name" th:text="${node.spec.displayName}"></span><span class="card-category-list-count" th:text="${node.postCount}"></span></th:block>
+    </a><span th:unless="${aside}" class="category-list-count" th:text="${node.postCount}"></span>
+    <ul th:class="${aside ? 'card-category-list child' : 'category-list-child'}" th:unless="${#lists.isEmpty(node.children)}">
+      <th:block th:replace="~{fragments/blog-index :: categoryNodes(${node.children}, ${aside})}"></th:block>
+    </ul>
+  </li>
+</th:block>
+<!-- Skip directly to the next distinct month using Halo's indexed archive count. -->
+<th:block th:fragment="archiveMonths(offset, remaining)" th:with="batch=${postFinder.archives(offset,1)}">
+  <th:block th:unless="${#lists.isEmpty(batch.items)}" th:with="year=${batch.items[0].year},month=${batch.items[0].months[0].month},count=${postFinder.archives(1,1,year,month).total},next=${offset + count},more=${next <= batch.total}">
+    <li class="card-archive-list-item" th:data-more="${remaining == 1 and more}">
+      <a class="card-archive-list-link" th:href="@{${site.routes.archivesUri + '/' + year + '/' + month}}">
+        <span class="card-archive-list-date" th:text="|${ {'一','二','三','四','五','六','七','八','九','十','十一','十二'}[#conversions.convert(month, 'Integer') - 1] }月 ${year}|"></span>
+        <span class="card-archive-list-count" th:text="${count}"></span>
+      </a>
+    </li>
+    <th:block th:if="${remaining > 1 and more and count > 0}"><th:block th:replace="~{fragments/blog-index :: archiveMonths(${next}, ${remaining - 1})}"></th:block></th:block>
+  </th:block>
+</th:block>
+<nav id="pagination" th:fragment="pagination(result, urls, suffix)" aria-label="文章分页" th:if="${result.totalPages > 1}">
+  <div class="pagination" th:with="current=${result.page},last=${result.totalPages},base=${urls.nextUrl.substring(0,urls.nextUrl.lastIndexOf('/page/'))},start=${current > 1 ? current - 1 : 1},end=${current < last ? current + 1 : last}">
+    <a class="extend prev" rel="prev" aria-label="上一页" th:if="${result.hasPrevious()}" th:href="@{${urls.prevUrl + suffix}}"><i class="fas fa-chevron-left fa-fw"></i></a>
+    <a class="page-number" th:if="${start > 1}" th:href="@{${(#strings.isEmpty(base) ? '/' : base) + suffix}}">1</a>
+    <span class="space" th:if="${start > 2}">…</span>
+    <th:block th:if="${start <= end}" th:each="number : ${#numbers.sequence(start,end)}">
+      <span class="page-number current" aria-current="page" th:if="${number == current}" th:text="${number}"></span>
+      <a class="page-number" th:unless="${number == current}" th:href="@{${(number == 1 ? (#strings.isEmpty(base) ? '/' : base) : base + '/page/' + number) + suffix}}" th:text="${number}"></a>
+    </th:block>
+    <span class="space" th:if="${end < last - 1}">…</span>
+    <a class="page-number" th:if="${end < last}" th:href="@{${base + '/page/' + last + suffix}}" th:text="${last}"></a>
+    <a class="extend next" rel="next" aria-label="下一页" th:if="${result.hasNext()}" th:href="@{${urls.nextUrl + suffix}}"><i class="fas fa-chevron-right fa-fw"></i></a>
+  </div>
+</nav>
+</body></html>

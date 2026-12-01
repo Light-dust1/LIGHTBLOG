@@ -1,18 +1,25 @@
 <!doctype html>
-<html th:lang="${#locale.toLanguageTag()}" lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/site :: head(${'文章归档 · ' + site.title})}"></head>
+<html th:lang="${#locale.toLanguageTag()}" lang="zh-CN" xmlns:th="http://www.thymeleaf.org"
+      th:with="archivePath=${archives.nextUrl.substring(0,archives.nextUrl.lastIndexOf('/page/'))},period=${#strings.arraySplit(#strings.substringAfter(archivePath,site.routes.archivesUri),'/')},
+               monthNumber=${period.length == 2 ? #conversions.convert(period[1], 'Integer') : 0},
+               archiveTitle=${period.length == 0 ? 'Archives' : (period.length == 1 ? period[0] : (monthNumber < 1 or monthNumber > 12 ? period[0] + ' / ' + period[1] : {'一','二','三','四','五','六','七','八','九','十','十一','十二'}[monthNumber - 1] + '月 ' + period[0]))}">
+<head th:replace="~{fragments/site :: head(${archiveTitle + ' | ' + site.title})}"></head>
 <body class="butterfly">
   <th:block th:replace="~{fragments/butterfly :: start}"></th:block>
   <main id="content-inner" class="layout"><div id="archive">
-    <h1>文章归档</h1>
+    <div class="article-sort-title" th:text="|全部文章 - ${archives.total}|"></div>
+    <div class="article-sort">
+      <th:block th:each="archive : ${archives.items}">
+        <div class="article-sort-item year" th:text="${archive.year}"></div>
+        <th:block th:each="month : ${archive.months}">
+          <th:block th:each="entry : ${month.posts}">
+            <div th:replace="~{fragments/butterfly :: sortedEntry(${entry})}"></div>
+          </th:block>
+        </th:block>
+      </th:block>
+    </div>
     <p class="empty-list" th:if="${archives.total == 0}">这里还没有文章。</p>
-    <th:block th:each="archive : ${archives.items}">
-      <section class="article-sort" th:each="month : ${archive.months}">
-        <h2 class="article-sort-item year" th:text="|${archive.year} / ${month.month}|">2026 / 12</h2>
-        <th:block th:replace="~{fragments/butterfly :: sortedEntries(${month.posts})}"></th:block>
-      </section>
-    </th:block>
-    <nav th:replace="~{fragments/site :: pagination(${archives}, '')}"></nav>
+    <nav th:replace="~{fragments/blog-index :: pagination(${archives}, ${archives}, '')}"></nav>
   </div><aside th:replace="~{fragments/butterfly :: blogSidebar}"></aside></main>
   <footer th:replace="~{fragments/butterfly :: blogFooter}"></footer>
 </body>
