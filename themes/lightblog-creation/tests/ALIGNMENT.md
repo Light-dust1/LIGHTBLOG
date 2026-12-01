@@ -5,13 +5,13 @@
 | 范围 | 参考源码入口 | 尚需覆盖或补验的行为 |
 | --- | --- | --- |
 | 首页首屏与换景 | main/src/components/Hero、HeroWordmark、cover-picker | 已核对原始四图、四个视口布局、键盘、取消、重试。仍需对齐展开过程中间帧、滚动裁切和签名笔画 |
-| 首页滚动与展厅 | About、Features、Story | 明信片固定与释放、卡片倾斜、视频进入视口和离开、档案翻页、信封悬浮和触屏 |
+| 首页滚动与展厅 | About、Features、Story | 已测默认五页档案翻页、循环和跳转。明信片固定与释放、卡片倾斜、视频进入视口和离开、信封悬浮和触屏仍需对照。 |
 | 抽取机 | Contact、contactLotteryState、wallpaperGiftLoader | 奖品、动效、说明、指定号码、历史、壁纸大图和下载 |
 | 全局导航及访客控制台 | layouts/SiteLayout、Navbar、VisitorNetworkBadge、site-console、Footer | 滚动隐藏、移动菜单、主题配色、音乐、访客网络信息、快捷访问和外链 |
 | 关于与作品详情 | pages/AboutSitePage、AboutProjectPage、public/about-preview.html、public/showcase | 个人卡、兴趣、项目详情、站点信息、有效与失效地址 |
 | 浮光集与相册 | pages/GlimmerPage、GalleryAlbumPage、data/galleryAlbums、data/moments | 已测展架与相册往返。仍需多图、碎语照片、图集切换及旧 gallery / moments 入口 |
-| 投稿与追番 | BiliHubPage、MyBiliVideos、AcgNavigation、acg-api/owner_videos* | 空列表与有数据、播放和退出、分页、手机展开与刷新、公开投稿更新 |
-| 友链与留言 | FriendsPage、FriendsApplicationBoard、GuestbookPage、EmojiPicker | 友链卡片与复制、访客和登录用户、提交、回复、分页、普通留言区维护状态 |
+| 投稿与追番 | BiliHubPage、MyBiliVideos、AcgNavigation、acg-api/owner_videos* | 已对照两个宽度的卡片和海报尺寸、手机展开收起与刷新。七条测试投稿已验证分页和播放器焦点恢复。真实 B 站投稿更新及管理台保存仍需验证。 |
+| 友链与留言 | FriendsPage、FriendsApplicationBoard、GuestbookPage、EmojiPicker | 普通留言区已对照匿名表单、维护提示和表情。已用测试数据检查分页和失败重试。友链申请板、真实评论数据和账户角色仍需验收。 |
 | 登录与站长入口 | pages/LoginPage、pwa/appAccessGate、AppConsolePage | 公共登录呈现、返回来源，站长操作对应 Halo 管理功能 |
 | 奇想馆 | previews/project-gallery/src | 星空交互、目录筛选、移动端、作品详情、阅读器、主题、返回 |
 | 创造纪事 | build/src/App、Layout、HomePage、ArchivesPage、ArticlesPage、PostPage | 时间轴、检索、排序、目录、按年归档、双语、文章详情及代码复制 |

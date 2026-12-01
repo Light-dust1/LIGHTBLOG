@@ -1,3 +1,5 @@
+import AcgNavigation from "./AcgNavigation";
+import { readWatchlist } from "./watchlist";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -151,7 +153,7 @@ function VideoCard({ video, onPlay }) {
   );
 }
 
-function MyBiliVideos({ videos }) {
+function MyBiliVideos({ videos, ownerName, ownerUrl }) {
   const [playingVideo, setPlayingVideo] = useState(null);
   const [visibleCount, setVisibleCount] = useState(6);
   const gridRef = useRef(null);
@@ -189,6 +191,9 @@ function MyBiliVideos({ videos }) {
             我的视频 <span>{publicVideos.length} 条投稿</span>
           </h2>
         </div>
+        {ownerUrl && <a className="owner-videos__profile" href={ownerUrl} target="_blank" rel="noopener noreferrer">
+          {ownerName}<LuArrowUpRight aria-hidden="true" />
+        </a>}
       </header>
       <div
         ref={gridRef}
@@ -223,13 +228,9 @@ function MyBiliVideos({ videos }) {
 const mount = document.querySelector("[data-bili-stage]");
 if (mount) {
   const videos = Array.from(mount.querySelectorAll("[data-bvid]"), node => ({ ...node.dataset }));
-  if (videos.length) createRoot(mount).render(<MyBiliVideos videos={videos} />);
+  createRoot(mount).render(<MyBiliVideos videos={videos} ownerName={mount.dataset.ownerName} ownerUrl={mount.dataset.ownerUrl} />);
 }
 const watchlist = document.querySelector("[data-watchlist]");
-const toggle = watchlist?.querySelector("button");
-toggle?.addEventListener("click", () => {
-  const open = toggle.getAttribute("aria-expanded") !== "true";
-  toggle.setAttribute("aria-expanded", String(open));
-  watchlist.classList.toggle("is-open", open);
-  toggle.textContent = open ? "收起" : "展开更多";
-});
+if (watchlist) {
+  createRoot(watchlist).render(<AcgNavigation initialItems={readWatchlist(watchlist)} />);
+}

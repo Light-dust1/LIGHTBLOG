@@ -37,8 +37,8 @@ function mountHomepage() {
   const gallery = document.querySelector(".gallery-invite")?.href;
   const cards = [...document.querySelectorAll(".exhibit-grid .portal-card")].map((a, i) => ({
     index: String(i + 1).padStart(2,"0"), title: a.querySelector("strong").textContent,
-    description: a.querySelector("small").textContent, note: a.querySelector("small").textContent,
-    linkUrl: a.getAttribute("href"), linkText: "进入栏目", subtitle: a.querySelector("strong").textContent,
+    description: a.querySelector("small").textContent, note: a.dataset.note,
+    linkUrl: a.getAttribute("href"), linkText: a.dataset.action, subtitle: a.dataset.subtitle,
     poster: a.querySelector("img").src, src: a.querySelector("video")?.dataset.src
   }));
   mountSiteLayout();

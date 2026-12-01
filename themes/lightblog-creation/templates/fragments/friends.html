@@ -19,9 +19,10 @@ desc: ${library?.bio ?: site.subtitle ?: ''}
 url: ${site.url}
 avatar: ${site.logo ?: #theme.assets('/covers/tide-avatar.webp')}|"></pre>
   </main>
-  <div th:if="${singlePage != null}" data-friends-board>
-    <div class="article-body" th:utext="${singlePage.content.content}"></div>
-    <halo:comment group="content.halo.run" kind="SinglePage" th:attr="name=${singlePage.metadata.name}" />
+  <div data-friends-board>
+    <a th:href="@{/(channel='guestbook')}">留言区</a>
+    <div th:if="${singlePage != null}" class="article-body" th:utext="${singlePage.content.content}"></div>
+    <halo:comment th:if="${singlePage != null}" group="content.halo.run" kind="SinglePage" th:attr="name=${singlePage.metadata.name}" />
   </div>
   <script type="module" th:src="${#theme.assets('/friends.js')}"></script>
 </th:block>

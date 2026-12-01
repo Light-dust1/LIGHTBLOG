@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/site :: head(${singlePage.spec.title + ' · ' + site.title})}"></head>
+<body class="personal-page">
+  <header th:replace="~{fragments/site :: personalLayout('guestbook')}"></header>
+  <th:block th:replace="~{fragments/guestbook :: notes(${singlePage.metadata.name})}"></th:block>
+  <footer th:replace="~{fragments/site :: footer}"></footer>
+</body>
+</html>

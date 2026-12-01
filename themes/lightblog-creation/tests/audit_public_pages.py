@@ -21,7 +21,7 @@ PAGES = [
     ("moments-alias", "/moments", None, ".glimmer-notes"),
     ("videos", "/bili", "/?channel=videos", ".owner-videos", ".autumn-wave", ".bangumi-mini-card"),
     ("friends", "/friends", "/?channel=friends", ".friends-winter-hero--frameless", ".friends-winter-link-panel", "#friends-guestbook"),
-    ("guestbook", "/guestbook", None, "h1", "form"),
+    ("guestbook", "/guestbook", "/?channel=guestbook", "h1", "form"),
     ("login", "/login", "/login", "h1", "form"),
     ("exhibition", "/projects/", "/?channel=projects", "canvas", "main"),
     ("chronicle", "/build/", "/?channel=growth", "header", "nav", "main"),

@@ -64,15 +64,15 @@
   </dialog>
 <th:block th:fragment="entrances(withMedia)">
   <th:block th:if="${#lists.isEmpty(exhibit?.cards)}">
-    <a th:replace="~{fragments/exhibition :: entry('奇想馆', '探索项目与作品', '/?channel=projects', ${cover4}, ${#theme.assets('/exhibits/feature-1.mp4')}, ${withMedia})}"></a>
-    <a th:replace="~{fragments/exhibition :: entry('碎片独处', '阅读文章与生活随笔', '/?channel=blog', ${cover2}, ${#theme.assets('/exhibits/feature-2.mp4')}, ${withMedia})}"></a>
-    <a th:replace="~{fragments/exhibition :: entry('创造纪事', '回看站点的成长记录', '/?channel=growth', ${cover3}, ${#theme.assets('/exhibits/feature-3.mp4')}, ${withMedia})}"></a>
+    <a th:replace="~{fragments/exhibition :: entry('奇想馆', '沿着星光，收集项目、工具与创作灵感，把值得尝试的想法慢慢收进来。', '项目星空', '沿着星光，收集项目、工具与创作灵感。', '进入奇想馆', '/?channel=projects', ${cover4}, ${#theme.assets('/exhibits/feature-1.mp4')}, ${withMedia})}"></a>
+    <a th:replace="~{fragments/exhibition :: entry('碎片独处', '一个收纳日常念头、随手灵感与短暂心绪的温柔角落，把路过的故事轻轻写下来。', '进入花园', '一个收纳日常念头、随手灵感与短暂心绪的温柔角落。', '进入花园', '/?channel=blog', ${cover2}, ${#theme.assets('/exhibits/feature-2.mp4')}, ${withMedia})}"></a>
+    <a th:replace="~{fragments/exhibition :: entry('创造纪事', '这里收着这个网站一路搭起来的过程，页面怎么改、交互怎么调、细节怎么慢慢磨出来，都会安静记在这里。', '进入实验室', '记录这个网站从想法到落地的搭建过程，也把一路上的调整与打磨慢慢收进来。', '进入实验室', '/?channel=growth', ${cover3}, ${#theme.assets('/exhibits/feature-3.mp4')}, ${withMedia})}"></a>
   </th:block>
   <th:block th:each="card : ${exhibit?.cards}">
-    <a th:replace="~{fragments/exhibition :: entry(${card.title}, ${card.description}, ${card.href}, ${card.image ?: cover2}, ${card.video}, ${withMedia})}"></a>
+    <a th:replace="~{fragments/exhibition :: entry(${card.title}, ${card.description}, ${card.subtitle ?: card.title}, ${card.note ?: card.description}, ${card.action ?: '进入栏目'}, ${card.href}, ${card.image ?: cover2}, ${card.video}, ${withMedia})}"></a>
   </th:block>
 </th:block>
-<a th:fragment="entry(title, description, href, image, video, withMedia)" class="portal-card" th:href="@{${href}}">
+<a th:fragment="entry(title, description, subtitle, note, action, href, image, video, withMedia)" th:data-subtitle="${subtitle}" th:data-note="${note}" th:data-action="${action}" class="portal-card" th:href="@{${href}}">
   <img th:if="${withMedia}" loading="lazy" th:src="${image}" alt="">
   <video th:if="${withMedia and video != null and video != ''}" th:attr="data-src=${video}" muted playsinline loop preload="none" aria-hidden="true"></video>
   <span><strong th:text="${title}"></strong><small th:text="${description}"></small></span><b aria-hidden="true">↗</b>

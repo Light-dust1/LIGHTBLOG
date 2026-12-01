@@ -39,7 +39,7 @@ await build({
 
 const pages = await build({
   write: false,
-  entryPoints: { chronicle: "src/Chronicle.tsx", videos: "src/Videos.jsx", album: "src/GalleryAlbumPage.jsx", friends: "src/FriendsPage.jsx", personal: "src/personal-entry.jsx" },
+  entryPoints: { chronicle: "src/Chronicle.tsx", videos: "src/Videos.jsx", album: "src/GalleryAlbumPage.jsx", friends: "src/FriendsPage.jsx", guestbook: "src/GuestbookPage.jsx", personal: "src/personal-entry.jsx" },
   outdir: output,
   bundle: true,
   format: "esm",

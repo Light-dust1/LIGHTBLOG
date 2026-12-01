@@ -10,14 +10,17 @@
   <section class="glimmer-notes" aria-label="碎语"><div class="glimmer-section-head"><h2>碎语</h2><span>All Notes</span></div>
     <div class="glimmer-notes-grid" th:unless="${#strings.isEmpty(library?.notes)}"><article class="glimmer-note" th:each="entry : ${postFinder.listByCategory(1,0,library.notes).items}"><div class="glimmer-note-meta"><time th:if="${entry.spec.publishTime != null}" th:text="${#temporals.format(entry.spec.publishTime,'yyyy · MM.dd')}"></time></div><div class="glimmer-note-lines"><a th:href="@{${entry.status.permalink}}" th:text="${entry.spec.title}"></a><p th:text="${entry.status.excerpt}"></p></div></article></div>
   </section></div>
-<section th:fragment="autumn" class="owner-videos" th:with="category=${theme.config?.collections?.videos}, entries=${#strings.isEmpty(category) ? {} : postFinder.listByCategory(1,0,category).items}">
-  <div data-bili-stage><a th:each="video : ${theme.config?.collections?.biliUploads}" th:data-bvid="${video.bvid}" th:data-title="${video.title}" th:data-cover="${video.cover}" th:data-description="${video.description}" th:data-duration="${video.duration}" th:data-published-at="${video.publishedAt}" th:href="|${'https://www.bilibili.com/video/'}${video.bvid}/|" th:text="${video.title}"></a></div>
-  <header th:if="${#lists.isEmpty(theme.config?.collections?.biliUploads) or not #lists.isEmpty(entries)}" class="owner-videos__heading"><div><p class="owner-videos__eyebrow">MY UPLOADS</p><h2>我的视频 <span th:text="|${#lists.size(entries)} 条投稿|"></span></h2></div></header>
+<th:block th:fragment="autumn" th:with="category=${theme.config?.collections?.videos}, entries=${#strings.isEmpty(category) ? {} : postFinder.listByCategory(1,0,category).items}">
+  <div data-bili-stage th:data-owner-name="${theme.config?.collections?.biliOwnerName ?: site.title}" th:data-owner-url="${theme.config?.collections?.biliOwnerUrl}"><a th:each="video : ${theme.config?.collections?.biliUploads}" th:data-bvid="${video.bvid}" th:data-title="${video.title}" th:data-cover="${video.cover}" th:data-description="${video.description}" th:data-duration="${video.duration}" th:data-published-at="${video.publishedAt}" th:href="|${'https://www.bilibili.com/video/'}${video.bvid}/|" th:text="${video.title}"></a></div>
+  <section class="owner-videos" th:unless="${#lists.isEmpty(entries)}"><header class="owner-videos__heading"><div><p class="owner-videos__eyebrow">MY UPLOADS</p><h2>我的视频 <span th:text="|${#lists.size(entries)} 条投稿|"></span></h2></div></header>
   <div class="owner-videos__grid"><article class="owner-video-card" th:each="entry,it : ${entries}"><a class="owner-video-card__cover" th:href="@{${entry.status.permalink}}"><img loading="lazy" alt="" th:src="${entry.spec.cover ?: #theme.assets('/covers/0' + (it.index % 4 + 1) + '.webp')}"></a><div class="owner-video-card__body"><h3><a th:href="@{${entry.status.permalink}}" th:text="${entry.spec.title}"></a></h3><p th:text="${entry.status.excerpt}"></p></div></article></div>
-  <p class="owner-videos__empty" th:if="${#lists.isEmpty(entries) and #lists.isEmpty(theme.config?.collections?.biliUploads)}">还没有公开的视频</p>
-  <section data-watchlist class="bangumi-shelf" th:with="list=${theme.config?.collections?.watchlist}">
-    <h2>我的追番</h2><div class="bangumi-mini-grid">
-      <article class="bangumi-mini-card autumn-recipe-card" th:each="item : ${list}"><img loading="lazy" alt="" th:src="${item.cover ?: #theme.assets('/covers/atelier-thumb.webp')}"><h3 th:text="${item.title}"></h3><p th:text="|${item.watched ?: 0} / ${item.total ?: '—'} eps|"></p><a th:if="${item.url}" th:href="@{${item.url}}" target="_blank" rel="noopener">Let's watch ↗</a></article></div>
-    <p th:if="${#lists.isEmpty(list)}">还没有收录追番。</p><button th:if="${list != null and #lists.size(list) > 3}" type="button" aria-expanded="false">展开更多</button>
-  </section><script type="module" th:src="${#theme.assets('/videos.js')}"></script></section>
-</body></html>
+  </section>
+  <div data-watchlist>
+    <article data-watch-entry th:each="item : ${theme.config?.collections?.watchlist}"
+             th:data-cover="${item.cover}" th:data-total="${item.total}" th:data-watched="${item.watched}"
+             th:data-latest="${item.latestEpisode}" th:data-url="${item.url}">
+      <h3 th:text="${item.title}"></h3>
+    </article>
+  </div>
+  <script type="module" th:src="${#theme.assets('/videos.js')}"></script>
+</th:block></body></html>

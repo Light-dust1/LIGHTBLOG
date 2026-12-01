@@ -58,3 +58,5 @@ node --test tests/*.test.mjs
 - `02` Late autumn in a mountaintop city of tiered terracotta roofs and narrow bridges. One tiny traveler pauses at a stone balcony overlooking amber lanterns and glowing clouds. Deep muted plum shadows, burnished orange horizon, old stone and saffron trees. Golden-hour graphic composition, evocative animated-film landscape.
 - `03` A luminous jade greenhouse garden after rain, a winding stone path, layers of feathery ferns, ancient glass arches and a tiny traveler far away where a ray of light pierces the fog. Misty malachite, deep pine shadows and pale green morning light. Painterly, intimate yet monumental environmental art.
 - `04` A violet blue highland under a clear meteor sky. A tiny traveler sits beside a warm camp light near a glacial tarn, with a far peach dawn on the right and a lilac Milky Way above. Deep ultramarine and indigo in the foreground, restrained violet glow and stars. Cinematic animated-film landscape.
+
+在「主题设置 → 个人栏目内容」可维护 B 站空间名称、空间地址与番剧的最新播出集数。独立页面可选用「留言小纸条」模板展示该页已公开的评论与回复。默认栏目入口使用同组设置中的「留言小纸条内容来源」。普通留言区延续参考站的暂停提交状态，留言管理在 Halo 的「评论」中进行。

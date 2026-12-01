@@ -95,6 +95,15 @@ spec:
               name: href
               label: 站内路径或 HTTPS 链接
               validation: required
+            - $formkit: text
+              name: action
+              label: 入口按钮文字
+            - $formkit: text
+              name: subtitle
+              label: 影像档案副标题
+            - $formkit: textarea
+              name: note
+              label: 影像档案说明
             - $formkit: attachment
               name: image
               label: 封面图
@@ -181,6 +190,12 @@ spec:
           name: videos
           label: 视频与追番分类
           help: 在文章编辑器中插入视频或外部播放链接。
+        - $formkit: text
+          name: biliOwnerName
+          label: B 站空间名称
+        - $formkit: url
+          name: biliOwnerUrl
+          label: B 站个人空间地址
         - $formkit: repeater
           name: biliUploads
           label: B 站投稿
@@ -223,6 +238,10 @@ spec:
               name: url
               label: 播放页面地址
             - $formkit: number
+              name: latestEpisode
+              label: 最新播出集数
+              min: 0
+            - $formkit: number
               name: watched
               label: 已看集数
               min: 0
@@ -230,6 +249,11 @@ spec:
               name: total
               label: 总集数
               min: 0
+        - $formkit: singlePageSelect
+          name: guestbookPage
+          label: 留言小纸条内容来源
+          clearable: true
+          help: 选择独立页面，在「评论」维护该页的公开留言。使用「留言小纸条」模板的独立页面直接展示自己的留言。
         - $formkit: menuSelect
           name: friends
           label: 友链菜单

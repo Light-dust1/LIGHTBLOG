@@ -1718,23 +1718,22 @@
   }
 }
 
-[data-channel=videos] .personal-inner { padding-top:6rem; }
-
-.bangumi-shelf {margin-top:3rem}
-.bangumi-mini-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,180px));gap:1.25rem}
-.bangumi-mini-card {border-radius:1rem;overflow:hidden;border:1px solid #c9b4a2;background:#fff9}
-.bangumi-mini-card img {width:100%;aspect-ratio:3/4;object-fit:cover}
-.bangumi-mini-card :is(h3,p,a) {margin:.6rem;display:block}
-.bangumi-shelf button {display:none}
-@media(max-width:767px){.bangumi-shelf:not(.is-open) .bangumi-mini-card:nth-child(n+4){display:none}.bangumi-shelf button{display:block;margin:1.5rem auto}}
-
 html:has(.personal-page) {scrollbar-gutter:auto;color-scheme:light}
 .personal-page {margin:0;font-family:system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei","Helvetica Neue",Arial,sans-serif;line-height:1.5}
 .glimmer-content, .glimmer-content > div {display:contents}
 .glimmer-page :where(p) {margin:0}
 .glimmer-page :where(a) {text-decoration:none}
 .glimmer-page :where(img) {display:block}
-.autumn-recipes-shell {position:relative;z-index:1;max-width:80rem;margin:auto;padding-top:6rem}
+.autumn-recipes-shell {
+  position: relative;
+  z-index: 3;
+  width: min(100%, 84rem);
+  margin: 0 auto;
+  overflow: visible;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
 
 [data-friends-stage] {color:#2b2b2b}
 [data-friends-stage] :where(h1,h2,p,pre) {margin:0}
@@ -1742,3 +1741,59 @@ html:has(.personal-page) {scrollbar-gutter:auto;color-scheme:light}
 [data-friends-stage] :where(button) {font:inherit;cursor:pointer}
 [data-friends-stage] :where(img,svg) {display:block;max-width:100%}
 [data-friends-stage] :where(*,::before,::after) {border-style:solid;border-width:0}
+
+@keyframes bangumiReveal {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (max-width: 767px) {
+  .bili-hub-page .bangumi-mini-grid {
+    grid-template-columns: repeat(2, minmax(0, 180px));
+    gap: 12px;
+  }
+
+  .bili-hub-page .bangumi-mini-grid > div {
+    position: relative;
+    min-width: 0;
+  }
+
+  /* Keep the expanded-item badge out of the equal-height card flow. */
+  .bili-hub-page .bangumi-mini-grid > div > span {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    z-index: 3;
+    margin-bottom: 0;
+  }
+
+  .bili-hub-page .bangumi-mini-card > div:last-child {
+    min-width: 0;
+    padding: 10px;
+  }
+
+  .bili-hub-page .bangumi-mini-card h3,
+  .bili-hub-page .bangumi-mini-card p {
+    overflow-wrap: anywhere;
+  }
+
+  .bili-hub-page .bangumi-mini-card a,
+  .bili-hub-page .bangumi-mini-card button {
+    max-width: 100%;
+  }
+}
+
+.bili-hub-page :where(h2,h3,p) {margin:0}
+.bili-hub-page :where(a) {text-decoration:inherit;color:inherit}
+.bili-hub-page :where(img,svg) {display:block;max-width:100%}
+.bili-hub-page :where(*,::before,::after) {border-width:0;border-style:solid}
+
+@media (max-width:760px) { .autumn-recipes-shell {border-radius:16px} }
+[data-guestbook] :where(h1,p) {margin:0}
+[data-guestbook] :where(button,input,textarea) {font:inherit;color:inherit}
+[data-guestbook] :where(*,::before,::after) {border-style:solid;border-width:0}

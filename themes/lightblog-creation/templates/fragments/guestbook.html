@@ -1,0 +1,10 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org"><body>
+<th:block th:fragment="notes(subject)">
+  <main data-guestbook th:data-subject="${subject}">
+    <h1>✦ 留言小纸条</h1>
+    <p>留言区暂时维护中，已暂停提交。</p>
+  </main>
+  <script type="module" th:src="${#theme.assets('/guestbook.js')}"></script>
+</th:block>
+</body></html>

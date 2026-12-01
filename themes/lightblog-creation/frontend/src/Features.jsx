@@ -309,10 +309,17 @@ const ArchiveBook = ({ open, onClose, items }) => {
 
 const Features = ({ cards, gallery, stills, stillVideos }) => {
   const [archiveOpen, setArchiveOpen] = useState(false);
+  const archiveItems = [
+    ...cards,
+    { index: String(cards.length + 1).padStart(2, "0"), title: "安静影像", subtitle: "片段四",
+      note: "一枚适合停下来多看一会儿的安静影像碎片。", src: stillVideos[0], poster: stills[0] },
+    { index: String(cards.length + 2).padStart(2, "0"), title: "More coming soon.", subtitle: "Feature Five",
+      note: "More coming soon.", src: stillVideos[1], poster: stills[1] }
+  ];
 
   return (
     <section className="bg-[linear-gradient(180deg,#fff8f1_0%,#ffeef5_46%,#f6fbff_100%)] pb-16 md:pb-52">
-      <ArchiveBook items={cards} open={archiveOpen} onClose={() => setArchiveOpen(false)} />
+      <ArchiveBook items={archiveItems} open={archiveOpen} onClose={() => setArchiveOpen(false)} />
 
       <div className="container mx-auto px-3 md:px-10">
         <div className="flex flex-col gap-10 px-5 py-32 text-[#241322] md:flex-row md:items-center md:justify-between">
