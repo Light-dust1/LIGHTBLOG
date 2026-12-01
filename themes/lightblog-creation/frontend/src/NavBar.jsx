@@ -4,19 +4,14 @@ import { createPortal } from "react-dom";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { LuCommand, LuImages } from "react-icons/lu";
 import SiteConsole from "./site-console/SiteConsole";
+import VisitorNetworkBadge from "./VisitorNetworkBadge";
 import "./cover-picker/cover-entry.css";
 
 const DRAWER_MS = 220;
-
-function VisitorNetworkBadge({ className }) {
-  const nav = performance.getEntriesByType("navigation")[0];
-  if (!nav?.requestStart) return null;
-  const local = ["localhost","127.0.0.1","[::1]"].includes(location.hostname);
-  return <span className={className + " visitor-network-badge"} title="页面首字节用时">
-    <span className="visitor-network-chip"><span className="visitor-network-dot" />{local ? "本地" : "本站"}</span>
-    <span className="visitor-network-chip visitor-network-chip--latency">{Math.max(0,Math.round(nav.responseStart - nav.requestStart))}ms</span>
-  </span>;
-}
+const floatingClasses = {
+  dark:"floating-nav", about:"floating-nav-about", moments:"floating-nav-moments", gallery:"floating-nav-gallery",
+  bili:"floating-nav-bili", friends:"floating-nav-friends", guestbook:"floating-nav-guestbook",
+};
 
 const NavBar = ({ navLinks, logoSrc, loopAudioSrc, content }) => {
   const [isAudioPlaying, setIsAudioPlaying] = useState(false);
@@ -31,6 +26,34 @@ const NavBar = ({ navLinks, logoSrc, loopAudioSrc, content }) => {
   const menuBtnRef = useRef(null);
   const closeBtnRef = useRef(null);
   const consoleTriggerRef = useRef(null);
+
+  // Halo renders a new document for each personal column. Carry the current track across that navigation.
+  useEffect(() => {
+    const audio = audioElementRef.current;
+    const key = "lightblog.navigation.audio";
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(key));
+      sessionStorage.removeItem(key);
+      if (saved && saved.from === document.referrer && saved.src === audio.src &&
+          performance.getEntriesByType("navigation")[0]?.type === "navigate") {
+        audio.currentTime = saved.time;
+        setIsAudioPlaying(true);
+        setIsIndicatorActive(true);
+      }
+    } catch { /* Storage can be disabled by the browser. */ }
+    const remember = () => {
+      try {
+        if (audio.paused) sessionStorage.removeItem(key);
+        else {
+          const page = new URL(location.href);
+          page.hash = "";
+          sessionStorage.setItem(key, JSON.stringify({from:page.href, src:audio.src, time:audio.currentTime}));
+        }
+      } catch { /* Playback still works within this page. */ }
+    };
+    window.addEventListener("pagehide", remember);
+    return () => window.removeEventListener("pagehide", remember);
+  }, [loopAudioSrc]);
 
   const closeConsole = useCallback(() => {
     setConsoleOpen(false);
@@ -137,7 +160,6 @@ const NavBar = ({ navLinks, logoSrc, loopAudioSrc, content }) => {
 
   useEffect(() => {
     if (isAudioPlaying) {
-      if (audioElementRef.current) audioElementRef.current.volume = .28;
       audioElementRef.current?.play()?.catch(() => {
         setIsAudioPlaying(false);
         setIsIndicatorActive(false);
@@ -150,8 +172,7 @@ const NavBar = ({ navLinks, logoSrc, loopAudioSrc, content }) => {
   useEffect(() => {
     if (!navContainerRef.current) return;
 
-    const floatingClass = isLightNav ? "floating-nav-" + navTheme : "floating-nav";
-    navContainerRef.current.classList.toggle(floatingClass, isLightNav || currentScrollY > 0);
+    navContainerRef.current.classList.toggle(floatingClasses[navTheme], currentScrollY > 0);
     if (currentScrollY !== lastScrollY || currentScrollY === 0) setIsNavVisible(currentScrollY === 0 || currentScrollY < lastScrollY);
     setLastScrollY(currentScrollY);
   }, [currentScrollY, lastScrollY, navTheme]);
@@ -181,8 +202,13 @@ const NavBar = ({ navLinks, logoSrc, loopAudioSrc, content }) => {
   const isLinkActive = item => item.channel
     ? item.channel === content.channel || (item.channel === "glimmer" && content.channel === "album")
     : item.to && new URL(item.to, location.href).href === location.href;
-  const handleNavClick = item => {
-    if (isLinkActive(item)) window.scrollTo({ top: 0, behavior: "smooth" });
+  const handleNavClick = (event, item) => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || item.target === "_blank") return;
+    const destination = new URL(item.to, location.href);
+    if (destination.href === location.href) {
+      event.preventDefault();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
   };
 
   const renderDesktopLink = (item) => {
@@ -207,8 +233,10 @@ const NavBar = ({ navLinks, logoSrc, loopAudioSrc, content }) => {
       <a
         key={item.label}
         href={item.to}
+        target={item.target}
+        rel={item.target === "_blank" ? "noopener" : undefined}
         className={desktopLinkClass(isLinkActive(item))}
-        onClick={() => handleNavClick(item)}
+        onClick={event => handleNavClick(event,item)}
       >
         {item.label}
       </a>
@@ -222,13 +250,15 @@ const NavBar = ({ navLinks, logoSrc, loopAudioSrc, content }) => {
       <a
         key={item.label}
         href={item.to}
+        target={item.target}
+        rel={item.target === "_blank" ? "noopener" : undefined}
         className={clsx(
           "nav-mobile-link",
           `nav-mobile-link--${navTheme}`,
           active && `nav-mobile-link--active-${navTheme}`
         )}
-        onClick={() => {
-          handleNavClick(item);
+        onClick={event => {
+          handleNavClick(event,item);
           closeMobile();
         }}
       >
@@ -289,7 +319,7 @@ const NavBar = ({ navLinks, logoSrc, loopAudioSrc, content }) => {
         className={clsx(
           "fixed inset-x-0 top-2 z-50 h-14 border-none transition-all duration-700 sm:inset-x-4 sm:top-4 sm:h-16 md:inset-x-6",
           !isLightNav && currentScrollY === 0 && "hero-nav-at-top",
-          isLightNav && currentScrollY === 0 && "floating-nav-" + navTheme
+          isLightNav && currentScrollY === 0 && floatingClasses[navTheme]
         )}
       >
         <header className="absolute top-1/2 w-full -translate-y-1/2">
@@ -299,7 +329,7 @@ const NavBar = ({ navLinks, logoSrc, loopAudioSrc, content }) => {
                 href={content.homepage}
                 className="block shrink-0"
                 aria-label="Home"
-                onClick={() => handleNavClick({ to: content.homepage })}
+                onClick={event => handleNavClick(event,{ to: content.homepage })}
               >
                 <img
                   src={logoSrc}
@@ -318,7 +348,7 @@ const NavBar = ({ navLinks, logoSrc, loopAudioSrc, content }) => {
                   >
                     <LuImages aria-hidden="true" /><span>SWITCH COVER</span>
                   </button>
-                  <VisitorNetworkBadge className="nav-left-network" />
+                  <VisitorNetworkBadge className="nav-left-network" endpoint={content.networkEndpoint} />
                 </>
               )}
             </div>

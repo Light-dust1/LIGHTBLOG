@@ -84,7 +84,7 @@ const Footer = ({ channel, site, links, note }) => {
   const theme = footerThemes[variant];
 
   return (
-    <footer className={clsx("w-full py-4 md:py-5", theme.shell)}>
+    <footer className={clsx("personal-footer w-full py-4 md:py-5", theme.shell)}>
       <div className="container mx-auto grid grid-cols-1 justify-items-center gap-4 px-4 md:grid-cols-3 md:items-center">
         <p className={clsx("text-center text-sm font-light md:justify-self-start md:text-left", theme.copy)}>
           {site}

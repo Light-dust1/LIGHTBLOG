@@ -29,8 +29,18 @@
 html:has(.creation-home) { scrollbar-gutter:auto; }
 .fan-leaf { pointer-events:none; }
 .fan-leaf__button,.fan-leaf .cover-picker__retry { pointer-events:auto; }
-.motion-navigation :where(a), .nav-mobile-root a { text-decoration:none; color:inherit; }
-.motion-navigation :where(button), .nav-mobile-root button { background-color:transparent; border:0; color:inherit; }
+:where(.motion-navigation, .nav-mobile-root, .site-console-layer) { line-height:1.5; }
+:where(.motion-navigation *, .motion-navigation *::after, .nav-mobile-root *, .site-console-layer *) {
+  border:0 solid #e5e7eb;
+}
+:where(.motion-navigation,.nav-mobile-root,.site-console-layer) a { text-decoration:inherit; color:inherit; }
+:where(.motion-navigation,.nav-mobile-root,.site-console-layer) button {
+  font:inherit; padding:0; background-color:transparent; color:inherit;
+}
+.nav-mobile-root { color:#000; }
+.personal-footer { border-top-style:solid; line-height:1.5; }
+.personal-footer p { margin:0; }
+:where(.personal-footer *) { border:0 solid #e5e7eb; }
 .motion-navigation { color:white; }
 .motion-navigation .floating-nav { color:white; }
 .motion-navigation img { display:block; }

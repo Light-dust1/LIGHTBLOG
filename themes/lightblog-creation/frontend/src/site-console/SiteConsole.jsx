@@ -105,9 +105,11 @@ export default function SiteConsole({
     if (!open) return undefined;
     returnFocusRef.current = document.activeElement;
     const previousOverflow = document.body.style.overflow;
-    const background = document.getElementById("root");
-    const previousInert = background?.inert;
-    if (background) background.inert = true;
+    const layer = dialogRef.current.closest(".site-console-layer");
+    const background = Array.from(document.body.children).filter(
+      el => el !== layer && el instanceof HTMLElement && !el.inert && !el.matches("script,link,style,template"),
+    );
+    background.forEach(el => { el.inert = true; });
     document.body.style.overflow = "hidden";
     if (feedRef.current) feedRef.current.scrollTop = 0;
     closeRef.current?.focus({ preventScroll: true });
@@ -141,7 +143,7 @@ export default function SiteConsole({
     return () => {
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = previousOverflow;
-      if (background) background.inert = previousInert;
+      background.forEach(el => { el.inert = false; });
       if (returnFocusRef.current?.isConnected)
         returnFocusRef.current.focus({ preventScroll: true });
     };
@@ -266,7 +268,7 @@ export default function SiteConsole({
               <div className="console-fragment-grid">
                 {fragments.map((fragment, index) => {
                   const Icon = fragmentIcons[index % fragmentIcons.length];
-                  const external = fragment.href.startsWith("https:");
+                  const external = new URL(fragment.href, document.baseURI).origin !== location.origin;
                   return (
                     <article
                       key={fragment.id}
@@ -327,7 +329,7 @@ export default function SiteConsole({
                     机位预留
                   </span>
                   <a href={drawHref} onClick={onClose}>
-                    {drawHref.includes("#end") ? "前往抽奖机" : "查看文章"}
+                    {drawHref.includes("#end") ? "前往现有抽奖机" : "查看文章"}
                     <LuArrowRight aria-hidden="true" />
                   </a>
                 </div>

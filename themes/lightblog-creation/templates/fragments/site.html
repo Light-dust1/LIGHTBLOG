@@ -13,6 +13,7 @@
 <body>
   <header th:fragment="navigation(immersive)"
           class="site-nav" th:data-avatar="${#theme.assets('/immersive/logo.png')}"
+          th:data-network-endpoint="${#strings.isEmpty(theme.config?.home?.networkEndpoint) ? #theme.assets('/network.json') : theme.config.home.networkEndpoint}"
           th:classappend="${immersive} ? 'site-nav--hero' : ''"
           th:with="menu=${menuFinder.getPrimary()}, personalNav=${immersive and theme.config?.home?.usePrimary != true}, links=${theme.config?.collections}">
     <a class="site-brand" th:href="@{/}" aria-label="站点首页">

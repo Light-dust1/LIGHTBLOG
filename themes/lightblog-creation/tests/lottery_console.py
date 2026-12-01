@@ -52,6 +52,19 @@ def verify(port, package):
         assert visitor.goto(base + "/").ok
         visitor.locator(".source-arcade-lever button").click()
         expect(visitor.locator(".wallpaper-prize-card h3")).to_have_text(custom_title)
+
+        console.goto(base + "/console/creation-content")
+        console.get_by_role("link", name="首屏与换景").click()
+        probe = console.locator("input[name=networkEndpoint]")
+        probe.fill("/qa-visitor-network")
+        with console.expect_response(lambda r: r.request.method == "PUT" and "/themes/" in r.url) as saved:
+            console.get_by_role("button", name="保存", exact=True).click()
+        assert saved.value.ok
+        console.reload()
+        expect(probe).to_have_value("/qa-visitor-network")
+        visitor.route("**/qa-visitor-network?*", lambda r: r.fulfill(json={"regionLabel":"测试地区"}))
+        assert visitor.goto(base + "/").ok
+        expect(visitor.locator(".visitor-network-chip--address")).to_have_text("测试地区")
         browser.close()
 
 

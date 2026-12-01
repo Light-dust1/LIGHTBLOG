@@ -7,7 +7,7 @@
 | 首页首屏与换景 | main/src/components/Hero、HeroWordmark、cover-picker | 已核对四张原图、四个视口布局、键盘、取消和重试。桌面核对扇叶高亮、穗摆、投影九个时刻、花瓣及选中后换景；手机已验证触屏换景。两端核对封面滚动裁切与反向滚动，同字签名逐笔采样。 |
 | 首页滚动与展厅 | About、Features、Story | 已测默认五页档案翻页、循环和跳转，桌面与手机的明信片固定、铺满、释放、反向滚动、卡片布局、视频进入与离开及信封显现，桌面已测倾斜与复位。触屏操作信封、非默认展厅配置仍待验收。 |
 | 抽取机 | Contact、contactLotteryState、wallpaperGiftLoader | 已在 1440 和 390 宽度对照前两抽、转动中重复点击、号码边界、说明书、历史八条与重放、竖图适配和控件样式。已打开原图并核对解码尺寸。壁纸接口超时、异常和 999 专用分支已测。在独立 Halo 安装包上验证创世内容入口、奖品设置保存、刷新和前台抽取。 |
-| 全局导航及访客控制台 | layouts/SiteLayout、Navbar、VisitorNetworkBadge、site-console、Footer | 滚动隐藏、移动菜单、主题配色、音乐、访客网络信息、快捷访问和外链 |
+| 全局导航及访客控制台 | layouts/SiteLayout、Navbar、VisitorNetworkBadge、site-console、Footer | 已在 1440 和 390 宽度对照顶栏滚动隐藏与返回、移动菜单和遮罩、桌面弹窗焦点、换肤与轮换、分享、音乐开关、打开扇面和抽取机。四个个人栏目已测滚动配色、页脚高度和跨栏目续播。已用可控响应对照每 30 秒的网络刷新、脱敏地址和断线显示。上线后的真实地区服务及自定义社交链接仍需复验。 |
 | 关于与作品详情 | pages/AboutSitePage、AboutProjectPage、public/about-preview.html、public/showcase | 个人卡、兴趣、项目详情、站点信息、有效与失效地址 |
 | 浮光集与相册 | pages/GlimmerPage、GalleryAlbumPage、data/galleryAlbums、data/moments | 已测展架与相册往返。仍需多图、碎语照片、图集切换及旧 gallery / moments 入口 |
 | 投稿与追番 | BiliHubPage、MyBiliVideos、AcgNavigation、acg-api/owner_videos* | 已对照两个宽度的卡片和海报尺寸、手机展开收起与刷新。七条测试投稿已验证分页和播放器焦点恢复。真实 B 站投稿更新及管理台保存仍需验证。 |

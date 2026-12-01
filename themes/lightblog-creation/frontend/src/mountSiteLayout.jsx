@@ -7,7 +7,7 @@ export function mountSiteLayout() {
   const channel = document.querySelector("[data-layout-channel]")?.dataset.layoutChannel || "home";
   const nav = document.querySelector(".site-nav--hero");
   const navLinks = [...nav.querySelector(".site-menu").children].map(el => ({
-    channel: el.dataset.channel, label: el.textContent.trim(), to: el.getAttribute("href"), action: el.matches("button") ? "console" : undefined
+    channel: el.dataset.channel, label: el.textContent.trim(), to: el.getAttribute("href"), target:el.getAttribute("target"), action: el.matches("button") ? "console" : undefined
   }));
   const room = document.getElementById("visitor-room");
   const fragments = [...room.querySelectorAll(".room-links a")].map((a,i) => ({
@@ -15,15 +15,14 @@ export function mountSiteLayout() {
     href:a.getAttribute("href"), action:a.dataset.action, english:["PROJECT COSMOS","THE GARDEN","TIME ARCHIVE"][i%3],cover:["projects","blog","build"][i%3]
   }));
   const updates = [...room.querySelectorAll(".post-row")].map(a => ({
-    id:a.href,title:a.querySelector(".post-row-title").textContent,tag:"文章",date:a.querySelector("time")?.textContent,
+    id:a.href,title:a.querySelector(".post-row-title").textContent,tag:a.dataset.tag,text:a.querySelector("p")?.textContent,date:a.querySelector("time")?.textContent,
     href:a.getAttribute("href"),action:"阅读文章"
   }));
-  const shortcuts = [["glimmer","浮光集"],["friends","FRIENDS"],["about","关于我"]].flatMap(([id,label]) => {
-    const item=navLinks.find(link=>link.label===label);
-    return item ? [{id,label,href:item.to,note:"进入栏目"}] : [];
-  });
+  const shortcuts = Array.from(room.querySelectorAll("[data-shortcut]"), a => ({
+    id:a.dataset.shortcut, label:a.textContent, href:a.getAttribute("href"), note:a.dataset.note
+  }));
   const siteNav = <NavBar navLinks={navLinks} logoSrc={nav.querySelector(".brand-avatar")?.src || nav.dataset.avatar}
-    loopAudioSrc={nav.querySelector("audio").src} content={{channel,site,homepage:nav.querySelector(".site-brand").getAttribute("href"),drawHref:room.querySelector(".room-shortcuts a").getAttribute("href"),fragments,updates,shortcuts}} />;
+    loopAudioSrc={nav.querySelector("audio").src} content={{channel,site,networkEndpoint:nav.dataset.networkEndpoint,homepage:nav.querySelector(".site-brand").getAttribute("href"),drawHref:room.querySelector(".room-shortcuts a").getAttribute("href"),fragments,updates,shortcuts}} />;
   const headerRoot = document.createElement("div");
   headerRoot.className = "motion-navigation";
   nav.replaceWith(headerRoot);

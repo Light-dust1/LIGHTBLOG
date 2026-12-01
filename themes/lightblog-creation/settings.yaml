@@ -55,6 +55,10 @@ spec:
           name: usePrimary
           label: 首页顶栏使用 Halo 主菜单
           help: 默认显示个人栏目。启用后，使用「菜单」中维护的主菜单。
+        - $formkit: text
+          name: networkEndpoint
+          label: 访客网络信息接口
+          help: 可填写已部署的同站路径，如 /api/client/network。接口返回地区 regionLabel 和已脱敏的 ipMasked。留空时只测量本站往返时间。
     - group: exhibition
       label: 滚动首页与访客控制台
       formSchema:

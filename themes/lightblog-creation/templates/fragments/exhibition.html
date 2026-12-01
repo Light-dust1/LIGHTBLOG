@@ -63,18 +63,28 @@
     <p class="edition" th:text="|${site.title} / CONTROL ROOM|"></p><h2 id="room-title">控制台.</h2>
     <div class="room-columns">
       <section><h3>栏目入口</h3><div class="room-links" th:insert="~{fragments/exhibition :: entrances(false)}"></div></section>
-      <section th:with="recent=${exhibit?.growth != null and exhibit.growth != '' ? postFinder.listByCategory(1, 5, exhibit.growth) : postFinder.list(1, 5)}">
+      <section th:with="recent=${#strings.isEmpty(exhibit?.growth) ? postFinder.list(1,10) : postFinder.listByCategory(1,10,exhibit.growth)}">
         <h3 th:text="${#strings.isEmpty(exhibit?.growth) ? '最近发布' : '成长记录'}"></h3>
-        <th:block th:replace="~{fragments/site :: postList(${recent.items})}"></th:block>
+        <a th:each="post : ${recent.items}" class="post-row" th:href="@{${post.status.permalink}}"
+           th:data-tag="${#strings.isEmpty(exhibit?.growth) ? '文章' : '更新'}">
+          <strong class="post-row-title" th:text="${post.spec.title}"></strong>
+          <time th:if="${post.spec.publishTime}" th:text="${#temporals.format(post.spec.publishTime,'yyyy-MM-dd')}"></time>
+          <p th:text="${post.status.excerpt}"></p>
+        </a>
       </section>
     </div>
     <nav class="room-shortcuts" aria-label="快捷访问"><a th:if="${#lists.contains(stages, 'draw')}" th:href="|@{/}#end|">前往抽取机 ↘</a><a th:href="@{/(channel='blog')}">最近文章 ↓</a><button type="button" data-room-cover>切换封面</button></nav>
+    <nav th:with="links=${theme.config?.collections}">
+      <a data-shortcut="glimmer" data-note="照片与短句" th:href="@{${links?.glimmerPath ?: '/?channel=glimmer'}}">浮光集</a>
+      <a data-shortcut="friends" data-note="去邻居家坐坐" th:href="@{${links?.friendsPath ?: '/?channel=friends'}}">友链</a>
+      <a data-shortcut="about" data-note="认识一下站长" th:href="@{${links?.profilePath ?: '/?channel=profile'}}">关于我</a>
+    </nav>
   </dialog>
 <th:block th:fragment="entrances(withMedia)">
   <th:block th:if="${#lists.isEmpty(exhibit?.cards)}">
-    <a th:replace="~{fragments/exhibition :: entry('奇想馆', '沿着星光，收集项目、工具与创作灵感，把值得尝试的想法慢慢收进来。', '项目星空', '沿着星光，收集项目、工具与创作灵感。', '进入奇想馆', '/?channel=projects', ${cover4}, ${#theme.assets('/exhibits/feature-1.mp4')}, ${withMedia})}"></a>
-    <a th:replace="~{fragments/exhibition :: entry('碎片独处', '一个收纳日常念头、随手灵感与短暂心绪的温柔角落，把路过的故事轻轻写下来。', '进入花园', '一个收纳日常念头、随手灵感与短暂心绪的温柔角落。', '进入花园', '/?channel=blog', ${cover2}, ${#theme.assets('/exhibits/feature-2.mp4')}, ${withMedia})}"></a>
-    <a th:replace="~{fragments/exhibition :: entry('创造纪事', '这里收着这个网站一路搭起来的过程，页面怎么改、交互怎么调、细节怎么慢慢磨出来，都会安静记在这里。', '进入实验室', '记录这个网站从想法到落地的搭建过程，也把一路上的调整与打磨慢慢收进来。', '进入实验室', '/?channel=growth', ${cover3}, ${#theme.assets('/exhibits/feature-3.mp4')}, ${withMedia})}"></a>
+    <a th:replace="~{fragments/exhibition :: entry('奇想馆', ${withMedia ? '沿着星光，收集项目、工具与创作灵感，把值得尝试的想法慢慢收进来。' : '项目、工具与创作灵感，在星光里相遇。'}, '项目星空', '沿着星光，收集项目、工具与创作灵感。', '进入奇想馆', '/?channel=projects', ${cover4}, ${#theme.assets('/exhibits/feature-1.mp4')}, ${withMedia})}"></a>
+    <a th:replace="~{fragments/exhibition :: entry('碎片独处', ${withMedia ? '一个收纳日常念头、随手灵感与短暂心绪的温柔角落，把路过的故事轻轻写下来。' : '收纳日常念头，也留住偶然经过的故事。'}, '进入花园', '一个收纳日常念头、随手灵感与短暂心绪的温柔角落。', '进入花园', '/?channel=blog', ${cover2}, ${#theme.assets('/exhibits/feature-2.mp4')}, ${withMedia})}"></a>
+    <a th:replace="~{fragments/exhibition :: entry('创造纪事', ${withMedia ? '这里收着这个网站一路搭起来的过程，页面怎么改、交互怎么调、细节怎么慢慢磨出来，都会安静记在这里。' : '从一个想法开始，记下小站生长的痕迹。'}, '进入实验室', '记录这个网站从想法到落地的搭建过程，也把一路上的调整与打磨慢慢收进来。', ${withMedia ? '进入实验室' : '翻开时间轴'}, '/?channel=growth', ${cover3}, ${#theme.assets('/exhibits/feature-3.mp4')}, ${withMedia})}"></a>
   </th:block>
   <th:block th:each="card : ${exhibit?.cards}">
     <a th:replace="~{fragments/exhibition :: entry(${card.title}, ${card.description}, ${card.subtitle ?: card.title}, ${card.note ?: card.description}, ${card.action ?: '进入栏目'}, ${card.href}, ${card.image ?: cover2}, ${card.video}, ${withMedia})}"></a>
