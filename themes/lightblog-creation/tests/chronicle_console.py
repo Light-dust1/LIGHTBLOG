@@ -21,9 +21,21 @@ def verify_chronicle(console, visitor, base, publish, category):
     row = console.locator(".formkit-outer").filter(has=console.get_by_text("创造纪事 · 英文译文", exact=True))
     row.locator("input").fill("Chronicle translation")
     console.locator(".select-container-dropdown:visible").get_by_text("Chronicle translation", exact=True).click()
+    console.get_by_label("纪事 · 时间轴短标题", exact=True).fill("旧版手记")
+    console.get_by_label("纪事 · 时间轴导语", exact=True).fill("独立于文章摘要的导语")
     console.get_by_role("dialog").get_by_role("button", name="保存", exact=True).click()
     console.wait_for_function("""async path=>(await (await fetch(path)).json()).metadata.annotations?.['lightblog.run/chronicle-translation']==='chronicle-english'""",
                               arg=route + "posts/" + slug)
+    def media_annotations(article, fields):
+        annotations = api.get(route + "posts/" + article).json()["metadata"].get("annotations") or {}
+        annotations.update({"lightblog.run/chronicle-" + k: v for k, v in fields.items()})
+        assert api.patch(route + "posts/" + article, headers=json_patch,
+                         data=[{"op": "add", "path": "/metadata/annotations", "value": annotations}]).ok
+
+    media_annotations(slug, {"kind": "design", "layout": "portrait", "alt": "移动端旧版",
+                             "snapshot": "/themes/theme-lightblog-creation/assets/immersive/hero-1.webp",
+                             "quote": "保留旧时模样", "credit": "页边", "caption": "旧版存档"})
+    media_annotations(translation, {"short": "Studio memories", "note": "A timeline note", "caption": "Mobile snapshot"})
     console.goto(base + "/console/creation-content")
     console.get_by_role("link", name="展厅与信封").click()
     row = console.locator(".formkit-outer").filter(has=console.get_by_text("控制台更新日志分类", exact=True))
@@ -32,6 +44,32 @@ def verify_chronicle(console, visitor, base, publish, category):
     with console.expect_response(lambda r: r.request.method == "PUT" and "/themes/" in r.url) as saved:
         console.get_by_role("button", name="保存", exact=True).click()
     assert saved.value.ok
+    visitor.goto(base + "/?channel=growth")
+    filters = visitor.locator(".chronicle-filters button")
+    expect(filters).to_have_text(["全部记录1", "设计手记1", "功能生长0", "幕后工程0"])
+    filters.nth(3).click()
+    expect(visitor.locator(".chronicle-empty")).to_be_visible()
+    visitor.locator(".chronicle-empty button").click()
+    visitor.get_by_role("searchbox").fill("studio memories")
+    card = visitor.locator(".chronicle-record--design")
+    expect(card.locator("h2")).to_have_text("旧版手记")
+    expect(card.locator(".record-summary")).to_have_text("独立于文章摘要的导语")
+    card.locator("summary").click()
+    expect(card.locator("details p")).to_contain_text("当天的简报")
+    expect(card.locator("blockquote p")).to_have_text("保留旧时模样")
+    card.locator(".record-image-button").click()
+    expect(visitor.get_by_role("dialog")).to_have_accessible_name("移动端旧版")
+    visitor.keyboard.press("Escape")
+    expect(visitor.get_by_role("dialog")).to_have_count(0)
+    expect(card.locator(".record-image-button")).to_be_focused()
+    expect(card.locator(".record-bottom")).to_contain_text("1 分钟阅读")
+    visitor.get_by_role("button", name="Switch to English").click()
+    visitor.get_by_role("searchbox").fill("旧版手记")
+    expect(card.locator("h2")).to_have_text("Studio memories")
+    expect(card.locator("figcaption")).to_have_text("Mobile snapshot")
+    card.locator(".record-image-button").click()
+    visitor.get_by_role("button", name="Close image").click()
+    visitor.get_by_role("button", name="切换到中文").click()
     for start in ["/?channel=growth", "/categories/" + folder]:
         visitor.goto(base + start)
         visitor.locator(".record-bottom a").click()

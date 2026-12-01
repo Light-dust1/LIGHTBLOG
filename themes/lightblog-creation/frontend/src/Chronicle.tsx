@@ -8,26 +8,29 @@ import { ChronicleLayout } from "./chronicle/Layout";
 import { ArticleDirectory, ArchiveTimeline } from "./chronicle/ListPages";
 import {isPostName, pageHref} from "./chronicle/routes";
 
+import {categories, numberRecords, localizedRecord} from "./chronicle/records";
+import {RecordSnapshot, ReadingTime} from "./chronicle/RecordMedia";
+
 const data = document.querySelector<HTMLTemplateElement>("#chronicle-data");
 const content = data.content;
-const originals = Array.from(content.querySelectorAll("a")).map((node, index) => ({
+const originals = numberRecords(Array.from(content.querySelectorAll("a")).map(node => ({
+  ...node.dataset,
   slug: node.dataset.id,
   href: pageHref("post", node.dataset.id),
   translation: node.dataset.translation,
   visits: Number(node.dataset.visits || 0),
-  title: node.textContent,
+  title: node.querySelector("span").textContent,
   summary: node.dataset.summary || "",
   date: node.dataset.date || "",
-  category: node.dataset.category || "成长记录",
   tags: [...node.querySelectorAll("i")].map(tag => tag.dataset.name),
-  number: String(index + 1).padStart(2, "0")
-})).sort((left, right) => right.date.localeCompare(left.date));
-const categories = ["all", ...new Set(originals.map(entry => entry.category))];
+})));
+
 function HomePage({entries: chronicleEntries}) {
   const { lang } = useI18n();
   const zh = lang === 'zh';
+  const languageIndex = zh ? 0 : 1;
   const reducedMotion = useReducedMotion();
-  const [category, setCategory] = useState('all');
+  const [category, setCategory] = useState<string>('all');
   const [query, setQuery] = useState('');
   const [oldestFirst, setOldestFirst] = useState(false);
   const [activeSlug, setActiveSlug] = useState(chronicleEntries[0]?.slug ?? '');
@@ -36,7 +39,7 @@ function HomePage({entries: chronicleEntries}) {
   const visible = useMemo(() => {
     const search = query.trim().toLocaleLowerCase();
     const items = chronicleEntries.filter(entry => (category === 'all' || entry.category === category)
-      && (!search || [entry.title, entry.summary, entry.date, ...entry.tags].join(' ').toLocaleLowerCase().includes(search)));
+      && (!search || [entry.titleZh, entry.titleEn, entry.shortZh, entry.shortEn, entry.excerptZh, entry.excerptEn, entry.date, ...entry.tags].join(' ').toLocaleLowerCase().includes(search)));
     return oldestFirst ? items.reverse() : items;
   }, [chronicleEntries, category, query, oldestFirst]);
 
@@ -63,7 +66,7 @@ function HomePage({entries: chronicleEntries}) {
   return (
     <div className="chronicle">
       <section className="chronicle-intro" aria-labelledby="chronicle-title">
-        <div className="chronicle-kicker"><span className="archive-status-dot" />THE TIME ARCHIVE<span className="chronicle-issue">{data.dataset.site}</span></div>
+        <div className="chronicle-kicker"><span className="archive-status-dot" />THE TIME ARCHIVE<span className="chronicle-issue">VOL. 03 / {data.dataset.site}</span></div>
         <div className="chronicle-intro-line">
           <div><p className="chronicle-overline">{zh ? '一座小站的生长切片' : 'A small website, a growing story'}</p>
             <h1 id="chronicle-title">{zh ? '创造纪事' : 'The Chronicle'}<span className="chronicle-title-dot">.</span></h1>
@@ -84,8 +87,8 @@ function HomePage({entries: chronicleEntries}) {
       <section id="records" className="chronicle-records" aria-label={zh ? '成长时间轴' : 'Growth timeline'}>
         <div className="chronicle-toolbar">
           <div className="chronicle-filters" role="group" aria-label={zh ? '记录分类' : 'Filter records'}>
-            {categories.map(item => <button key={item} type="button" aria-pressed={category === item}
-              onClick={() => setCategory(item)}>{(item === 'all' ? (zh ? '全部记录' : 'All records') : item)}<span>{chronicleEntries.filter(entry => item === 'all' || entry.category === item).length}</span></button>)}
+            {categories.map(item => <button key={item.id} type="button" aria-pressed={category === item.id}
+              onClick={() => setCategory(item.id)}>{item.label[languageIndex]}<span>{chronicleEntries.filter(entry => item.id === 'all' || entry.category === item.id).length}</span></button>)}
           </div>
           <div className="chronicle-tools">
             <label className="chronicle-search"><Search size={16} /><input type="search" value={query}
@@ -106,10 +109,10 @@ function HomePage({entries: chronicleEntries}) {
             {visible.length > 0 && <div className="chronicle-track" aria-hidden="true"><motion.div style={{ scaleY: scrollYProgress }} /></div>}
             {visible.map((entry, index) => {
               const active = activeSlug === entry.slug;
-              const categoryLabel = entry.category;
+              const categoryLabel = categories.find(item => item.id === entry.category)?.label[languageIndex];
               return (
                 <article key={entry.slug} id={entry.slug} data-record={entry.slug}
-                  className={`chronicle-record chronicle-record--site ${active ? 'is-current' : ''}`}>
+                  className={`chronicle-record chronicle-record--${entry.category} ${active ? 'is-current' : ''}`}>
                   <div className="record-date"><span className="record-year">{entry.date.slice(0, 4)}</span>
                     <time dateTime={entry.date}>{entry.date.slice(5).replace('-', '.')}</time>
                     <span className="record-number">NO. {entry.number}</span>
@@ -121,14 +124,15 @@ function HomePage({entries: chronicleEntries}) {
                     <div className="record-eyebrow"><span>{categoryLabel}</span><span className="record-file-id">ARCHIVE / {entry.number}</span>
                       {index === 0 && !oldestFirst && category === 'all' && !query && <span className="record-latest">{zh ? '最新一页' : 'LATEST'}</span>}
                     </div>
-                    <h2><a href={entry.href}>{entry.title}</a></h2>
-                    <p className="record-summary">{entry.summary}</p>
+                    <h2><a href={entry.href}>{entry.shortTitle}</a></h2>
+                    <p className="record-summary">{entry.note}</p>
+                    {entry.snapshot && <RecordSnapshot entry={entry} />}
                     <ul className="record-tags" aria-label={zh ? '涉及主题' : 'Topics'}>{entry.tags.map(tag => <li key={tag}>{tag}</li>)}</ul>
                     <details className="record-notes">
                       <summary><Bookmark size={14} />{zh ? '这一页的笔记' : 'Notes from this page'}<ChevronDown size={14} /></summary>
                       <p>{entry.summary}</p>
                     </details>
-                    <div className="record-bottom"><span><Check size={13} />{zh ? '已收录' : 'Archived'}</span>
+                    <div className="record-bottom"><span><Check size={13} />{zh ? '已收录' : 'Archived'}<ReadingTime name={entry.slug} base={data.dataset.posts} zh={zh} /></span>
                       <a href={entry.href}>{zh ? '阅读完整记录' : 'Read the full story'}<ArrowUpRight size={16} /></a>
                     </div>
                   </motion.div>
@@ -146,7 +150,7 @@ function HomePage({entries: chronicleEntries}) {
             <p className="chronicle-index-date">{activeEntry?.date.slice(0, 4) ?? '—'}<span>/ {activeEntry?.date.slice(5, 7) ?? '—'}</span></p>
             <div className="chronicle-index-links">{visible.map(entry => <button key={entry.slug} type="button"
               aria-current={activeSlug === entry.slug ? 'location' : undefined} onClick={() => jumpTo(entry.slug)}>
-              <span>{entry.number}</span><span>{entry.title}</span>
+              <span>{entry.number}</span><span>{entry.shortTitle}</span>
             </button>)}</div>
             <div className="chronicle-index-foot"><span>{zh ? '收集微小的进步' : 'Collecting little steps'}</span><span>EST. {firstDate.slice(0, 4)}</span></div>
             <div className="chronicle-marginalia"><span className="chronicle-marginalia-mark">“</span>
@@ -165,7 +169,7 @@ function ChroniclePages() {
   const {lang} = useI18n();
   const [translations, setTranslations] = useState(new Map());
   useEffect(() => {
-    if (lang !== "en") return;
+    if (view !== "home" && lang !== "en") return;
     const abort = new AbortController();
     async function loadTitles() {
       const ids = [...new Set(originals.map(entry => entry.translation).filter(isPostName))];
@@ -178,15 +182,23 @@ function ChroniclePages() {
         const response = await fetch(url, {signal: abort.signal, credentials: "omit"});
         if (!response.ok) continue;
         const result = await response.json();
-        for (const post of result.items) translated.set(post.metadata.name, {title: post.spec.title, summary: post.status.excerpt});
+        for (const post of result.items) {
+          const fields = post.metadata.annotations || {};
+          translated.set(post.metadata.name, {
+            title: post.spec.title, summary: post.status.excerpt,
+            short: fields["lightblog.run/chronicle-short"], note: fields["lightblog.run/chronicle-note"],
+            alt: fields["lightblog.run/chronicle-alt"], caption: fields["lightblog.run/chronicle-caption"],
+            quote: fields["lightblog.run/chronicle-quote"], credit: fields["lightblog.run/chronicle-credit"]
+          });
+        }
       }
       if (!abort.signal.aborted) setTranslations(translated);
     }
     loadTitles().catch(() => { if (!abort.signal.aborted) setTranslations(new Map()); });
     return () => abort.abort();
-  }, [lang]);
-  const entries = useMemo(() => lang === "zh" ? originals :
-    originals.map(entry => ({...entry, ...translations.get(entry.translation)})), [lang, translations]);
+  }, [view === "home" || lang === "en"]);
+  const entries = useMemo(() => originals.map(entry =>
+    localizedRecord(entry, translations.get(entry.translation), lang)), [lang, translations]);
   return view === "archives" ? <ArchiveTimeline entries={entries} /> :
     view === "articles" ? <ArticleDirectory entries={entries} /> : <HomePage entries={entries} />;
 }

@@ -457,3 +457,37 @@ spec:
       placeholder: 选择已发布的英文文章
       autoSelect: false
       help: 选择已发布的英文文章。切换语言时使用译文的标题、摘要和正文；未提供公开译文时显示原文。
+    - $formkit: select
+      name: lightblog.run/chronicle-kind
+      label: 纪事 · 时间轴分类
+      options:
+        - {label: 功能生长, value: feature}
+        - {label: 设计手记, value: design}
+        - {label: 幕后工程, value: engineering}
+    - $formkit: text
+      name: lightblog.run/chronicle-short
+      label: 纪事 · 时间轴短标题
+    - $formkit: textarea
+      name: lightblog.run/chronicle-note
+      label: 纪事 · 时间轴导语
+    - $formkit: attachment
+      name: lightblog.run/chronicle-snapshot
+      label: 纪事 · 页面留影
+    - $formkit: select
+      name: lightblog.run/chronicle-layout
+      label: 纪事 · 留影版式
+      options:
+        - {label: 横版, value: landscape}
+        - {label: 竖版附旁注, value: portrait}
+    - $formkit: text
+      name: lightblog.run/chronicle-alt
+      label: 纪事 · 留影替代文字
+    - $formkit: text
+      name: lightblog.run/chronicle-caption
+      label: 纪事 · 留影图注
+    - $formkit: textarea
+      name: lightblog.run/chronicle-quote
+      label: 纪事 · 竖版留影引文
+    - $formkit: text
+      name: lightblog.run/chronicle-credit
+      label: 纪事 · 引文落款
