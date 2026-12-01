@@ -1,15 +1,19 @@
+import {guide} from './guide.js';
+
 const data = document.querySelector('#project-data').content;
-export const projects = Array.from(data.querySelectorAll('a'), entry => ({
-  id: entry.dataset.guide ? 'project-guide' : 'post-' + entry.dataset.id,
-  isGuide: Boolean(entry.dataset.guide),
+const guideImages = data.querySelector('[data-guide]').dataset;
+const articles = Array.from(data.querySelectorAll('[data-id]'), entry => ({
+  id: 'post-' + entry.dataset.id,
+  endpoint: entry.dataset.endpoint,
   title: entry.textContent.trim(),
   author: entry.dataset.author,
   category: entry.dataset.category,
   summary: entry.dataset.summary,
   cover: entry.dataset.cover,
-  url: entry.href,
+  url: new URL(entry.getAttribute('href'), document.baseURI).href,
   tags: Array.from(entry.querySelectorAll("i"), tag => tag.dataset.name)
 }));
+export const projects = [{...guide, cover: guideImages.cover, preview: guideImages.preview}, ...articles];
 
 export function filterProjects(items, query = '') {
   const term = query.trim().toLocaleLowerCase();

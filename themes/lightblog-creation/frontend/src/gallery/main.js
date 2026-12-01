@@ -5,6 +5,7 @@ import './reader.css';
 import { createIcons, Aperture, Box, LayoutGrid, Search, Scan, Plus, Minus, Orbit, ArrowUpRight, ArrowLeft, ArrowRight, Sparkle, Sparkles, Sun, House, ChevronDown, X, SearchX, ExternalLink, CodeXml, BookOpen, FileText, Copy, Play } from 'lucide';
 import { projects, filterProjects, projectPage } from './catalog.js';
 import { renderProjectDetail, escapeHTML as e } from './detail.js';
+import {loadArticle} from './article.js';
 import { GALLERY_THEME_STORAGE, resolveGalleryTheme } from './gallery-themes.js';
 
 const icons = { Aperture, Box, LayoutGrid, Search, Scan, Plus, Minus, Orbit, ArrowUpRight, ArrowLeft, ArrowRight, Sparkle, Sparkles, Sun, House, ChevronDown, X, SearchX, ExternalLink, CodeXml, BookOpen, FileText, Copy, Play };
@@ -20,6 +21,9 @@ let sceneItems = projects.slice(0,6);
 let noticeTimer;
 let sceneFailed = false;
 let opener = null;
+let sectionObserver;
+let readerRequest;
+let readerProject;
 let readerOverflow = '';
 let catalogueScroll = 0;
 let browseAfterReader = false;
@@ -135,11 +139,50 @@ function openDetail(id) {
   catalogueScroll = $('#catalogue').scrollTop;
   readerOverflow = document.body.style.overflow;
   document.body.style.overflow = 'hidden';
-  $('#project-detail').innerHTML = renderProjectDetail(p);
+  readerProject = p;
+  $('#project-detail').replaceChildren();
   $('.reader-toolbar-title > span').textContent = p.isGuide ? '/ ABOUT THIS SPACE' : '/ PROJECT FILE';
   $('#reader-back span').textContent = view === 'list' ? '返回目录' : '返回星空';
   iconize(); dialog.showModal(); dialog.scrollTop = 0;
   $('#reader-back').focus({preventScroll:true}); scene?.setPaused(true);
+  showReader(p);
+}
+async function showReader(project) {
+  readerRequest?.abort();
+  sectionObserver?.disconnect();
+  const request = new AbortController();
+  readerRequest = request;
+  const detail = $('#project-detail');
+  try {
+    if (!project.isGuide) {
+      detail.innerHTML = '<p role="status">正在读取项目正文…</p>';
+      project = await loadArticle(project, request.signal);
+    }
+    if (request.signal.aborted) return;
+    detail.innerHTML = renderProjectDetail(project);
+    iconize();
+    sectionObserver = new IntersectionObserver(entries => {
+      const current = entries.find(entry => entry.isIntersecting);
+      if (current) markReaderSection(current.target.id);
+    }, {root:dialog, rootMargin:'-24% 0px -55% 0px'});
+    detail.querySelectorAll('.detail-section').forEach(section => sectionObserver.observe(section));
+  } catch {
+    if (request.signal.aborted) return;
+    detail.innerHTML = '<p role="status">项目正文暂时无法读取。</p><button class="text-action" type="button" data-reader-retry>重试</button>';
+  }
+}
+function markReaderSection(id) {
+  dialog.querySelectorAll('[data-reader-link]').forEach(link => {
+    if (link.hash === `#${id}`) link.setAttribute('aria-current','location');
+    else link.removeAttribute('aria-current');
+  });
+  $('#reader-section-select').value = id;
+}
+function jumpReaderSection(id) {
+  const section = dialog.querySelector(`#${CSS.escape(id)}`);
+  if (!section?.classList.contains('detail-section')) return;
+  section.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+  markReaderSection(id);
 }
 $('#close-dialog').addEventListener('click', () => dialog.close());
 $('#reader-back').addEventListener('click', () => dialog.close());
@@ -148,6 +191,8 @@ dialog.addEventListener('click', event => {
   if (event.target === dialog && (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom)) dialog.close();
 });
 dialog.addEventListener('close', () => {
+  readerRequest?.abort();
+  sectionObserver?.disconnect();
   dialog.querySelector('video')?.pause();
   document.body.style.overflow = readerOverflow;
   if (browseAfterReader) {
@@ -160,6 +205,20 @@ dialog.addEventListener('close', () => {
   if (view === 'list') $('#catalogue').scrollTop = catalogueScroll;
   scene?.setPaused(view !== 'scene');
   if (opener?.isConnected) opener.focus({preventScroll:true});
+});
+dialog.addEventListener('click', async event => {
+  const button = event.target.closest('[data-copy-section]');
+  if (!button) return;
+  try { await navigator.clipboard.writeText(button.closest('.code-example').querySelector('code').textContent); button.title = '已复制'; button.setAttribute('aria-label','已复制'); }
+  catch { button.title = '复制失败，请选择文本复制'; }
+});
+dialog.addEventListener('click', event => {
+  if (event.target.closest('[data-reader-retry]')) showReader(readerProject);
+  const link = event.target.closest('.detail-toc a');
+  if (link) { event.preventDefault(); jumpReaderSection(link.hash.slice(1)); }
+});
+dialog.addEventListener('change', event => {
+  if (event.target.id === 'reader-section-select') jumpReaderSection(event.target.value);
 });
 $('#open-project').addEventListener('click', () => openDetail(selected.id));
 dialog.addEventListener('click', event => {

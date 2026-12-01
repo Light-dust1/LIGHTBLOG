@@ -1,10 +1,11 @@
 <!doctype html>
 <html xmlns:th="http://www.thymeleaf.org"><body>
 <th:block th:fragment="gallery(entries)">
+<link rel="stylesheet" th:href="${#theme.assets('/fonts/noto-serif-sc/font.css')}">
 <link rel="stylesheet" th:href="${#theme.assets('/gallery.css')}">
 <template id="project-data">
-  <a data-guide="true" th:href="@{/(channel='projects')}" th:data-author="${site.title}" data-category="板块介绍" data-summary="浏览本站的项目与创作记录。选择星空里的作品，或打开目录按名字查找。" th:data-cover="${#theme.assets('/covers/04.webp')}">项目星空 · 板块介绍</a>
-  <a th:each="entry,it : ${entries}" th:data-id="${entry.metadata.name}" th:data-author="${entry.owner?.displayName ?: site.title}" th:data-category="${#lists.isEmpty(entry.categories) ? '项目' : entry.categories[0].spec.displayName}" th:data-summary="${entry.status.excerpt}" th:data-cover="${entry.spec.cover ?: #theme.assets('/covers/0' + (it.index % 4 + 1) + '.webp')}" th:href="@{${entry.status.permalink}}"><span th:text="${entry.spec.title}"></span><i th:each="tag : ${entry.tags}" th:data-name="${tag.spec.displayName}"></i></a>
+  <span data-guide th:data-cover="${#theme.assets('/showcase/project-guide.webp')}" th:data-preview="${#theme.assets('/showcase/project-guide-thumb.webp')}"></span>
+  <a th:each="entry,it : ${entries}" th:data-id="${entry.metadata.name}" th:data-endpoint="@{/apis/api.content.halo.run/v1alpha1/posts/{name}(name=${entry.metadata.name})}" th:data-author="${entry.owner?.displayName ?: site.title}" th:data-category="${#lists.isEmpty(entry.categories) ? '项目' : entry.categories[0].spec.displayName}" th:data-summary="${entry.status.excerpt}" th:data-cover="${entry.spec.cover ?: #theme.assets('/covers/0' + (it.index % 4 + 1) + '.webp')}" th:href="@{${entry.status.permalink}}"><span th:text="${entry.spec.title}"></span><i th:each="tag : ${entry.tags}" th:data-name="${tag.spec.displayName}"></i></a>
 </template>
     <div id="app">
       <div id="scene-host"><canvas id="gallery-canvas" aria-label="三维项目星空"></canvas></div>

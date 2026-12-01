@@ -398,3 +398,46 @@ spec:
         - $formkit: url
           name: licenseUrl
           label: 许可协议链接
+---
+apiVersion: v1alpha1
+kind: AnnotationSetting
+metadata:
+  name: theme-lightblog-creation-project
+spec:
+  targetRef:
+    group: content.halo.run
+    kind: Post
+  formSchema:
+    - $formkit: text
+      name: lightblog.run/project-author
+      label: 奇想馆 · 项目原作者
+    - $formkit: url
+      name: lightblog.run/project-homepage
+      label: 项目主页
+    - $formkit: url
+      name: lightblog.run/project-source
+      label: 源仓库
+    - $formkit: url
+      name: lightblog.run/project-docs
+      label: 官方文档
+    - $formkit: url
+      name: lightblog.run/project-demo
+      label: 演示地址
+    - $formkit: select
+      name: lightblog.run/project-demo-kind
+      label: 演示形式
+      options:
+        - {label: 外部链接, value: external}
+        - {label: MP4 视频, value: video}
+    - $formkit: text
+      name: lightblog.run/project-demo-label
+      label: 演示按钮文字
+    - $formkit: textarea
+      name: lightblog.run/project-demo-note
+      label: 演示说明
+    - $formkit: text
+      name: lightblog.run/project-license
+      label: 项目许可说明
+    - $formkit: url
+      name: lightblog.run/project-license-url
+      label: 项目许可链接
