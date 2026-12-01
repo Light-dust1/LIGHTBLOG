@@ -1,0 +1,41 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org"><body>
+<th:block th:fragment="content(kind,title)" th:with="library=${theme.config?.collections}, exhibit=${theme.config?.exhibition}">
+  <header th:replace="~{fragments/site :: navigation(false)}"></header>
+  <main class="channel-main" th:attr="data-channel=${kind}">
+    <header class="personal-cover">
+      <img th:src="${#theme.assets('/covers/' + (kind == 'videos' ? 'comet' : (kind == 'profile' ? 'atelier' : (kind == 'blog' ? 'festival' : 'tide-portrait'))) + '.webp')}" alt="">
+      <h1 th:text="${title}"></h1>
+    </header>
+    <div class="personal-inner" th:switch="${kind}">
+      <section th:case="'profile'">
+        <h2 th:text="${site.title}"></h2><p th:text="${library?.bio ?: '记录所学，也收藏日常里的微光。'}"></p>
+        <th:block th:replace="~{fragments/collection :: shelf('项目展架', ${library?.projects})}"></th:block>
+        <a th:href="@{/(channel='projects')}">浏览奇想馆 ↗</a>
+      </section>
+      <section th:case="'glimmer'">
+        <th:block th:replace="~{fragments/collection :: shelf('相册集', ${library?.albums})}"></th:block>
+        <th:block th:replace="~{fragments/collection :: shelf('碎语', ${library?.notes})}"></th:block>
+        <h2>首页画集</h2>
+        <div class="poster-shelf" th:with="home=${theme.config?.home}">
+          <a th:each="asset, it : ${ {'tide-portrait','festival','atelier','comet'} }"
+             th:with="picture=${home != null ? home.get('cover' + (it.index + 1)) : null}, url=${picture ?: #theme.assets('/covers/' + asset + '.webp')}"
+             th:href="${url}"><img loading="lazy" th:src="${picture ?: #theme.assets('/covers/' + asset + '-thumb.webp')}" th:alt="|查看第 ${it.index + 1} 张原图|"></a>
+        </div>
+      </section>
+      <section th:case="'blog'" class="blog-layout"><div><th:block th:replace="~{fragments/collection :: cards(${posts.items})}"></th:block><a th:href="@{/archives}">全部文章与归档 ↗</a></div><aside th:replace="~{fragments/listing :: sidebar}"></aside></section>
+      <section th:case="'growth'">
+        <th:block th:replace="~{fragments/collection :: shelf('成长记录', ${exhibit?.growth})}"></th:block>
+        <th:block th:if="${#strings.isEmpty(exhibit?.growth)}"><h2>最近发布</h2><th:block th:replace="~{fragments/site :: postList(${posts.items})}"></th:block></th:block>
+      </section>
+      <section th:case="'projects'"><th:block th:replace="~{fragments/collection :: shelf('项目星空', ${library?.projects})}"></th:block><p th:if="${#strings.isEmpty(library?.projects)}">项目集等待第一件作品。</p></section>
+      <section th:case="'videos'"><th:block th:replace="~{fragments/collection :: shelf('投稿与追番', ${library?.videos})}"></th:block><p th:if="${#strings.isEmpty(library?.videos)}">还没有发布视频手记。</p></section>
+      <section th:case="'friends'"><p th:if="${#strings.isEmpty(library?.friends)}">友链册暂时为空。</p>
+        <th:block th:unless="${#strings.isEmpty(library?.friends)}"><nav class="friend-grid" aria-label="友链" th:each="friends : ${menuFinder.getByNames({library.friends})}">
+          <a th:each="item : ${friends.menuItems}" th:href="@{${item.status.href}}" th:text="${item.status.displayName}"></a>
+        </nav></th:block>
+      </section>
+    </div>
+  </main>
+  <footer th:replace="~{fragments/site :: footer}"></footer>
+</th:block></body></html>

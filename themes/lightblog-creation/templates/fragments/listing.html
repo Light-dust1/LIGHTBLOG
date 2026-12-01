@@ -10,7 +10,7 @@
     <nav th:replace="~{fragments/site :: pagination(${entries}, '')}"></nav>
     </section>
     <aside th:fragment="sidebar" class="blog-aside">
-      <img th:if="${site.logo}" th:src="${site.logo}" alt="">
+      <img th:src="${site.logo ?: #theme.assets('/covers/tide-avatar.webp')}" alt="">
       <h2 th:text="${site.title}"></h2>
       <p th:text="${theme.config?.collections?.bio ?: '记录所学，也收藏日常里的微光。'}"></p>
       <nav aria-label="浏览博客"><a th:href="@{/archives}">时间归档</a><a th:href="@{/categories}">分类</a><a th:href="@{/tags}">标签</a></nav>

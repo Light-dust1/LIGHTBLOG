@@ -10,32 +10,49 @@
   <th:block th:replace="~{fragments/exhibition :: room}"></th:block>
 </th:block>
   <section th:fragment="postcard" class="postcard" id="postcard">
+    <p class="edition" th:text="|WELCOME TO ${site.title}|"></p>
     <h2 th:text="${exhibit?.postcardTitle ?: '风景在下一页'}"></h2>
-    <figure><img loading="lazy" th:src="${exhibit?.postcardImage ?: cover3}" alt=""><figcaption th:text="${site.title}"></figcaption></figure>
+    <div class="postcard-track"><figure><img loading="lazy" th:src="${exhibit?.postcardImage ?: cover3}" alt=""><figcaption><span th:text="${site.title}"></span><small>SCROLL TO IMMERSE</small></figcaption></figure></div>
   </section>
   <section th:fragment="exhibition" class="exhibit-section" id="exhibition">
-    <h2>逛逛展厅</h2>
-    <div class="exhibit-grid" th:insert="~{fragments/exhibition :: entrances(true)}"></div>
+    <header class="exhibit-intro"><div><p class="edition">VISUAL ARCHIVE</p><h2>影像展厅</h2></div>
+      <button type="button" data-book-open aria-haspopup="dialog" hidden>翻开影像档案 <span aria-hidden="true">↗</span></button>
+    </header>
+    <a class="gallery-invite" th:href="@{${theme.config?.collections?.glimmerPath ?: '/?channel=glimmer'}}"><span><small>GALLERY</small><strong>浮光画廊</strong></span><b aria-hidden="true">↗</b></a>
+    <div class="exhibit-grid">
+      <th:block th:replace="~{fragments/exhibition :: entrances(true)}"></th:block>
+      <th:block th:if="${#lists.isEmpty(exhibit?.cards)}"><figure class="exhibit-still"><img loading="lazy" th:src="${cover1}" alt="海岸夜色"></figure>
+        <a class="exhibit-index" href="#articles">阅读最新文章 ↗</a><figure class="exhibit-still"><img loading="lazy" th:src="${cover4}" alt="星夜插画"></figure></th:block>
+    </div>
+    <dialog class="archive-book" data-book aria-labelledby="archive-title">
+      <form method="dialog"><h2 id="archive-title">影像档案</h2><button autofocus>关闭 ×</button></form>
+      <div class="book-spread"><div class="book-art"><img data-book-image alt=""><video data-book-video muted playsinline loop hidden></video></div>
+        <section class="book-copy" aria-live="polite"><small data-book-count></small><h3 data-book-title></h3><p data-book-desc></p><a data-book-link>进入栏目 ↗</a></section></div>
+      <nav aria-label="档案翻页"><button type="button" data-turn="-1">← 上一页</button><button type="button" data-turn="1">下一页 →</button></nav>
+    </dialog>
   </section>
   <section th:fragment="letter" id="letter" class="letter-stage">
-    <img loading="lazy" th:src="${cover4}" alt="">
+    <div class="story-heading"><p class="edition">FOLLOW-UP PLAN</p><h2>下一封来信</h2></div>
+    <figure class="story-photo"><img loading="lazy" th:src="${exhibit?.storyImage ?: cover4}" alt=""><figcaption th:text="${site.title}"></figcaption></figure>
     <details class="letter"><summary th:text="${exhibit?.letterTitle ?: '写给路过的你'}"></summary>
       <p th:text="${exhibit?.letterText ?: '在这里，翻开最近写下的一页。'}"></p>
       <a th:href="@{${exhibit?.letterLink ?: '#articles'}}">打开看看 ↗</a>
     </details>
   </section>
   <section th:fragment="draw" id="draw" class="draw-stage" th:with="chosen=${exhibit?.drawCategory}, batch=${#strings.isEmpty(chosen) ? null : postFinder.listByCategory(1,24,chosen)}, pool=${batch != null ? batch.items : postFinder.random(24)}">
-    <div class="draw-machine"><h2>抽一篇来读</h2><output data-digits aria-hidden="true">0 0 0</output>
-      <button type="button" data-draw hidden>拉动摇杆 ↘</button>
+    <div class="draw-machine"><header><small>LIGHTBLOG ARCADE</small><h2>SOURCE SLOT</h2></header><output data-digits aria-hidden="true"><b>0</b><b>0</b><b>0</b></output>
+      <div class="machine-controls"><button type="button" class="lever" data-draw aria-label="拉动摇杆" hidden><i></i></button><button type="button" data-draw hidden>START</button></div>
       <p aria-live="polite" data-draw-result></p>
-      <details><summary>文章池</summary><ul>
+      <details><summary>玩法说明</summary><p>拉动摇杆，抽取本站文章、展厅入口或一张封面。也可以输入三位数字选取结果。</p><ul>
         <li th:each="post : ${pool}"><a data-draw-post th:href="@{${post.status.permalink}}" th:text="${post.spec.title}"></a></li>
       </ul><p th:if="${#lists.isEmpty(pool)}">还没有公开文章。</p></details>
+      <details><summary>抽取记录 <span data-history-count>0</span></summary><ol data-history></ol></details>
+      <details><summary>指定号码</summary><form data-code><label>三位数字 <input name="code" inputmode="numeric" pattern="[0-9]{3}" maxlength="3" placeholder="000" required></label> <button>确认</button></form></details>
     </div>
   </section>
   <dialog th:fragment="room" class="visitor-room" id="visitor-room" aria-labelledby="room-title">
     <form method="dialog"><button aria-label="关闭控制台" autofocus>关闭 ×</button></form>
-    <h2 id="room-title">站点控制台</h2>
+    <p class="edition" th:text="|${site.title} / CONTROL ROOM|"></p><h2 id="room-title">控制台.</h2>
     <div class="room-columns">
       <section><h3>栏目入口</h3><div class="room-links" th:insert="~{fragments/exhibition :: entrances(false)}"></div></section>
       <section th:with="recent=${exhibit?.growth != null and exhibit.growth != '' ? postFinder.listByCategory(1, 5, exhibit.growth) : postFinder.list(1, 5)}">
@@ -43,12 +60,13 @@
         <th:block th:replace="~{fragments/site :: postList(${recent.items})}"></th:block>
       </section>
     </div>
+    <nav class="room-shortcuts" aria-label="快捷访问"><a th:if="${#lists.contains(stages, 'draw')}" href="#draw">前往抽取机 ↘</a><a href="#articles">最近文章 ↓</a><button type="button" data-room-cover>切换封面</button></nav>
   </dialog>
 <th:block th:fragment="entrances(withMedia)">
   <th:block th:if="${#lists.isEmpty(exhibit?.cards)}">
-    <a th:replace="~{fragments/exhibition :: entry('日常博客', '阅读文章与生活随笔', '#articles', ${cover2}, null, ${withMedia})}"></a>
-    <a th:replace="~{fragments/exhibition :: entry('时光档案', '循着时间往回走', '/archives', ${cover4}, null, ${withMedia})}"></a>
-    <a th:replace="~{fragments/exhibition :: entry('分类索引', '按主题发现文章', '/categories', ${cover3}, null, ${withMedia})}"></a>
+    <a th:replace="~{fragments/exhibition :: entry('奇想馆', '探索项目与作品', '/?channel=projects', ${cover4}, null, ${withMedia})}"></a>
+    <a th:replace="~{fragments/exhibition :: entry('碎片独处', '阅读文章与生活随笔', '/?channel=blog', ${cover2}, null, ${withMedia})}"></a>
+    <a th:replace="~{fragments/exhibition :: entry('创造纪事', '回看站点的成长记录', '/?channel=growth', ${cover3}, null, ${withMedia})}"></a>
   </th:block>
   <th:block th:each="card : ${exhibit?.cards}">
     <a th:replace="~{fragments/exhibition :: entry(${card.title}, ${card.description}, ${card.href}, ${card.image ?: cover2}, ${card.video}, ${withMedia})}"></a>

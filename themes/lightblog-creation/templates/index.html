@@ -1,30 +1,33 @@
 <!doctype html>
-<html th:lang="${#locale.toLanguageTag()}" lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/site :: head(${site.title})}"></head>
-<body class="creation-home" th:with="home=${theme.config?.home}, exhibit=${theme.config?.exhibition},
+<html th:lang="${#locale.toLanguageTag()}" lang="zh-CN" xmlns:th="http://www.thymeleaf.org"
+      th:with="names=${ {'profile':'关于我','glimmer':'浮光集','videos':'哔哩BILI','friends':'友链','projects':'奇想馆','blog':'日常博客','growth':'创造纪事'} }, channel=${#lists.isEmpty(param.channel) ? '' : param.channel[0]}, channelTitle=${names.get(channel)}">
+<head th:replace="~{fragments/site :: head(${channelTitle != null ? channelTitle + ' · ' + site.title : site.title})}"></head>
+<body th:if="${channelTitle != null}" class="personal-page" th:insert="~{fragments/channel :: content(${channel},${channelTitle})}"></body>
+<body th:unless="${channelTitle != null}" class="creation-home" th:with="home=${theme.config?.home}, exhibit=${theme.config?.exhibition},
                stages=${exhibit?.sections != null ? exhibit.sections : {'postcard','exhibition','letter','draw'}},
-               cover1=${home?.cover1 ?: #theme.assets('/covers/01.webp')},
-               cover2=${home?.cover2 ?: #theme.assets('/covers/02.webp')},
-               cover3=${home?.cover3 ?: #theme.assets('/covers/03.webp')},
-               cover4=${home?.cover4 ?: #theme.assets('/covers/04.webp')},
-               label1=${home?.label1 ?: '潮汐观测站'},
-               label2=${home?.label2 ?: '山城余晖'},
-               label3=${home?.label3 ?: '雨后温室'},
-               label4=${home?.label4 ?: '星落高原'}">
+               cover1=${home?.cover1 ?: #theme.assets('/covers/tide-portrait.webp')},
+               cover2=${home?.cover2 ?: #theme.assets('/covers/festival.webp')},
+               cover3=${home?.cover3 ?: #theme.assets('/covers/atelier.webp')},
+               cover4=${home?.cover4 ?: #theme.assets('/covers/comet.webp')},
+               label1=${home?.label1 ?: '海岸夜风'},
+               label2=${home?.label2 ?: '山城灯会'},
+               label3=${home?.label3 ?: '晴窗画室'},
+               label4=${home?.label4 ?: '星夜琴声'}">
   <section class="hero" aria-labelledby="hero-title">
     <div class="hero-media" aria-hidden="true">
       <img class="hero-image" data-hero-image th:src="${cover1}"
-           th:attr="data-fallback=${#theme.assets('/covers/01.webp')}" alt="" fetchpriority="high">
+           th:attr="data-fallback=${#theme.assets('/covers/tide-portrait.webp')}" alt="" fetchpriority="high">
     </div>
     <header th:replace="~{fragments/site :: navigation(true)}"></header>
     <div class="hero-content">
       <h1 id="hero-title" th:text="${home?.headline ?: 'WELCOME'}">WELCOME</h1>
       <p th:text="${home?.introduction ?: '记录所学，也收藏日常里的微光。'}">记录所学，也收藏日常里的微光。</p>
-      <a class="explore" th:href="${#lists.isEmpty(stages) ? '#articles' : '#' + stages[0]}"><span>EXPLORE</span><span aria-hidden="true">↓</span></a>
+      <button type="button" class="explore" data-explore aria-expanded="false" aria-controls="scroll-hint" hidden>➤ EXPLORE</button>
+      <a id="scroll-hint" class="scroll-hint" th:href="${#lists.isEmpty(stages) ? '#articles' : '#' + stages[0]}">↓ 下滑探索</a>
     </div>
-    <span class="hero-signature" th:text="${home?.signature ?: site.title}">Lightblog</span>
+    <span class="hero-signature" th:text="${home?.signature ?: #strings.toLowerCase(site.title)}">lightblog</span>
     <strong class="hero-wordmark" th:text="${site.title}">LIGHTBLOG</strong>
-    <p class="hero-cover-name"><span class="cover-index" data-hero-number>01</span><span data-hero-label th:text="${label1}">潮汐观测站</span></p>
+    <p class="hero-cover-name"><span class="cover-index" data-hero-number>01</span><span data-hero-label th:text="${label1}">海岸夜风</span></p>
   </section>
 
   <th:block th:replace="~{fragments/exhibition :: journey}"></th:block>
@@ -37,6 +40,13 @@
     <nav th:replace="~{fragments/site :: pagination(${posts}, '#articles')}"></nav>
   </main>
   <footer th:replace="~{fragments/site :: footer}"></footer>
+  <button type="button" class="article-finder-toggle" data-finder-open hidden aria-haspopup="dialog">✦ 找文章</button>
+  <dialog class="article-finder" data-finder aria-labelledby="finder-heading">
+    <form method="dialog"><h2 id="finder-heading">找文章</h2><button aria-label="关闭文章查找">×</button></form>
+    <label>筛选最近发布的文章<input type="search" data-filter autocomplete="off" placeholder="输入标题关键词"></label>
+    <ul th:with="latest=${postFinder.list(1,24)}"><li th:each="post : ${latest.items}"><a th:href="@{${post.status.permalink}}" th:text="${post.spec.title}"></a></li></ul>
+    <p data-no-articles hidden>没有匹配的近期文章。</p><a th:href="@{/archives}">查看全部归档 ↗</a>
+  </dialog>
 
   <dialog id="cover-picker" class="cover-picker" aria-labelledby="cover-title">
     <div class="cover-backdrop" aria-hidden="true">
@@ -44,28 +54,27 @@
         <img decoding="async" alt=""><img decoding="async" alt="">
         <img decoding="async" alt=""><img decoding="async" alt="">
       </div>
-      <img class="cover-preview" data-cover-preview decoding="async" alt="">
     </div>
     <div class="cover-picker-heading">
-      <h2 id="cover-title">选择封面</h2>
+      <h2 id="cover-title">扇面画屏 <small th:text="${site.title}"></small></h2>
       <button type="button" class="cover-close" data-cover-close aria-label="关闭封面选择" autofocus>
         <span aria-hidden="true">×</span>
       </button>
     </div>
     <div class="cover-picker-body">
       <div class="cover-fan" aria-label="可选封面" role="group">
-        <button th:replace="~{fragments/cover :: choice(1, ${label1}, ${cover1}, ${home?.cover1 ?: #theme.assets('/covers/01-thumb.webp')})}"></button>
-        <button th:replace="~{fragments/cover :: choice(2, ${label2}, ${cover2}, ${home?.cover2 ?: #theme.assets('/covers/02-thumb.webp')})}"></button>
-        <button th:replace="~{fragments/cover :: choice(3, ${label3}, ${cover3}, ${home?.cover3 ?: #theme.assets('/covers/03-thumb.webp')})}"></button>
-        <button th:replace="~{fragments/cover :: choice(4, ${label4}, ${cover4}, ${home?.cover4 ?: #theme.assets('/covers/04-thumb.webp')})}"></button>
+        <button th:replace="~{fragments/cover :: choice(1, ${label1}, ${cover1}, ${home?.cover1 ?: #theme.assets('/covers/tide-portrait-thumb.webp')})}"></button>
+        <button th:replace="~{fragments/cover :: choice(2, ${label2}, ${cover2}, ${home?.cover2 ?: #theme.assets('/covers/festival-thumb.webp')})}"></button>
+        <button th:replace="~{fragments/cover :: choice(3, ${label3}, ${cover3}, ${home?.cover3 ?: #theme.assets('/covers/atelier-thumb.webp')})}"></button>
+        <button th:replace="~{fragments/cover :: choice(4, ${label4}, ${cover4}, ${home?.cover4 ?: #theme.assets('/covers/comet-thumb.webp')})}"></button>
         <span class="fan-pin" aria-hidden="true">✦</span>
       </div>
       <p class="cover-selection">
-        <span data-cover-number>01</span><span data-cover-label th:text="${label1}">潮汐观测站</span>
+        <span data-cover-number>01</span><span>/ 04</span><span data-cover-label th:text="${label1}">海岸夜风</span>
       </p>
       <p class="cover-feedback" data-cover-status role="status"></p>
     </div>
   </dialog>
-  <script type="module" th:src="${#theme.assets('/creation-covers.mjs')}"></script>
+  <script type="module" th:src="${#theme.assets('/creation-covers.mjs') + '?v=' + (theme?.spec?.version ?: 'preview')}"></script>
 </body>
 </html>

@@ -48,7 +48,6 @@ function initCoverPicker(dialog) {
   if (!openButton || !heroImage || typeof dialog.showModal !== "function") return;
 
   const closeButton = dialog.querySelector("[data-cover-close]");
-  const preview = dialog.querySelector("[data-cover-preview]");
   const mosaic = [...dialog.querySelectorAll(".cover-mosaic img")];
   const pickerNumber = dialog.querySelector("[data-cover-number]");
   const pickerLabel = dialog.querySelector("[data-cover-label]");
@@ -66,7 +65,7 @@ function initCoverPicker(dialog) {
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   const desktop = matchMedia("(min-width: 761px)");
   let selected = choices[0];
-  let pointerChoice, focusedChoice, lastPreview, reveal;
+  let pointerChoice, focusedChoice, reveal;
   let revision = 0;
 
   const initialImage = heroImage;
@@ -100,17 +99,8 @@ function initCoverPicker(dialog) {
       item.button.setAttribute("aria-pressed", String(item === selected));
       item.button.classList.toggle("is-preview", item === choice && item !== selected);
     }
-    if (lastPreview === choice) return;
-
-    lastPreview = choice;
-    preview.classList.remove("is-visible");
-    loadImage(choice.thumbnail).then(() => {
-      if (dialog.open && lastPreview === choice) {
-        preview.src = choice.thumbnail;
-        preview.classList.add("is-visible");
-      }
-    }).catch(() => {
-      if (lastPreview === choice) lastPreview = undefined;
+    mosaic.forEach((image, index) => {
+      image.classList.toggle("is-lit", choices[index] === (pointerChoice ?? focusedChoice));
     });
   }
 
@@ -210,15 +200,15 @@ function initCoverPicker(dialog) {
   dialog.addEventListener("close", () => {
     ++revision;
     clearReveal();
-    pointerChoice = focusedChoice = lastPreview = undefined;
-    preview.classList.remove("is-visible");
+    pointerChoice = focusedChoice = undefined;
     feedback.textContent = "";
     openButton.focus({ preventScroll: true });
   });
 
   let saved;
   try {
-    saved = readCoverPreference(window.localStorage, choices);
+    const initialCover = new URL(location.href).searchParams.get("cover");
+    saved = choices.find((item) => item.id === initialCover) ?? readCoverPreference(window.localStorage, choices);
   } catch {
     saved = selected;
   }

@@ -17,28 +17,28 @@ spec:
         - $formkit: text
           name: label1
           label: 默认封面名称
-          value: 潮汐观测站
+          value: 海岸夜风
         - $formkit: attachment
           name: cover2
           label: 第二张封面
         - $formkit: text
           name: label2
           label: 第二张封面名称
-          value: 山城余晖
+          value: 山城灯会
         - $formkit: attachment
           name: cover3
           label: 第三张封面
         - $formkit: text
           name: label3
           label: 第三张封面名称
-          value: 雨后温室
+          value: 晴窗画室
         - $formkit: attachment
           name: cover4
           label: 第四张封面
         - $formkit: text
           name: label4
           label: 第四张封面名称
-          value: 星落高原
+          value: 星夜琴声
         - $formkit: text
           name: headline
           label: 欢迎标题
@@ -51,6 +51,10 @@ spec:
           name: music
           label: 背景音乐
           accepts: audio/*
+        - $formkit: checkbox
+          name: usePrimary
+          label: 首页顶栏使用 Halo 主菜单
+          help: 默认显示个人栏目。启用后，使用「菜单」中维护的主菜单。
     - group: exhibition
       label: 滚动首页与访客控制台
       formSchema:
@@ -107,6 +111,10 @@ spec:
           name: letterTitle
           label: 信封标题
           value: 写给路过的你
+        - $formkit: attachment
+          name: storyImage
+          label: 来信区明信片图片
+          accepts: image/*
         - $formkit: text
           name: letterText
           label: 信件内容
@@ -122,6 +130,19 @@ spec:
         - $formkit: text
           name: footerNote
           label: 页脚签名
+        - $formkit: repeater
+          name: social
+          label: 页脚社交链接
+          addLabel: 添加社交链接
+          items:
+            - $formkit: text
+              name: title
+              label: 名称
+              validation: required
+            - $formkit: text
+              name: href
+              label: 地址
+              validation: required
     - group: collections
       label: 个人栏目内容
       formSchema:
@@ -129,6 +150,19 @@ spec:
           name: bio
           label: 博客侧栏简介
           value: 记录所学，也收藏日常里的微光。
+        - $formkit: text
+          name: profilePath
+          label: 关于我页面地址
+          help: 有已发布的独立页面时填写。留空使用主题内置栏目。
+        - $formkit: text
+          name: glimmerPath
+          label: 浮光集页面地址
+        - $formkit: text
+          name: videosPath
+          label: 哔哩栏目地址
+        - $formkit: text
+          name: friendsPath
+          label: 友链与留言页面地址
         - $formkit: categorySelect
           name: projects
           label: 项目分类

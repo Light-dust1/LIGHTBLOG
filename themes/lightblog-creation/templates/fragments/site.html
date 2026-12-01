@@ -4,45 +4,57 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title th:text="${pageTitle}">LIGHTBLOG</title>
-  <link rel="stylesheet" th:href="${#theme.assets('/creation.css')}">
-  <link rel="stylesheet" th:href="${#theme.assets('/journal.css')}">
-  <script type="module" th:src="${#theme.assets('/journal.mjs')}"></script>
+  <link rel="stylesheet" th:href="${#theme.assets('/creation.css') + '?v=' + (theme?.spec?.version ?: 'preview')}">
+  <link rel="stylesheet" th:href="${#theme.assets('/journal.css') + '?v=' + (theme?.spec?.version ?: 'preview')}">
+  <script type="module" th:src="${#theme.assets('/journal.mjs') + '?v=' + (theme?.spec?.version ?: 'preview')}"></script>
 </head>
 <body>
   <header th:fragment="navigation(immersive)"
           class="site-nav"
           th:classappend="${immersive} ? 'site-nav--hero' : ''"
-          th:with="menu=${menuFinder.getPrimary()}">
+          th:with="menu=${menuFinder.getPrimary()}, personalNav=${immersive and theme.config?.home?.usePrimary != true}, links=${theme.config?.collections}">
     <a class="site-brand" th:href="@{/}" aria-label="站点首页">
       <img class="brand-avatar" th:if="${site.logo}" th:src="${site.logo}" alt="">
       <span class="brand-mark" th:unless="${site.logo}" aria-hidden="true">✦</span>
       <span th:text="${site.title}">LIGHTBLOG</span>
     </a>
+    <button th:if="${immersive}" type="button" class="cover-open" data-cover-open
+            aria-haspopup="dialog" aria-controls="cover-picker" aria-label="切换首页封面" hidden>
+      <span class="cover-icon" aria-hidden="true"></span> SWITCH COVER
+    </button>
+    <span th:if="${immersive}" class="network-chip" data-network hidden></span>
     <nav class="site-menu" aria-label="主导航">
+      <a th:if="${personalNav}" th:href="@{/}">HOME</a>
       <button th:if="${immersive}" type="button" data-room-open hidden aria-haspopup="dialog">控制台</button>
-      <th:block th:if="${menu != null and not #lists.isEmpty(menu.menuItems)}">
+      <th:block th:if="${personalNav}">
+        <a th:href="@{${links?.profilePath ?: '/?channel=profile'}}">关于我</a>
+        <a th:href="@{${links?.glimmerPath ?: '/?channel=glimmer'}}">浮光集</a>
+        <a th:href="@{${links?.videosPath ?: '/?channel=videos'}}">哔哩BILI</a>
+        <a th:href="@{${links?.friendsPath ?: '/?channel=friends'}}">FRIENDS</a>
+      </th:block>
+      <th:block th:if="${not personalNav and menu != null and not #lists.isEmpty(menu.menuItems)}">
         <a th:each="item : ${menu.menuItems}"
            th:href="@{${item.status.href}}"
            th:target="${item.spec.target?.value}"
            rel="noopener"
            th:text="${item.status.displayName}">文章</a>
       </th:block>
-      <th:block th:if="${menu == null or #lists.isEmpty(menu.menuItems)}">
+      <th:block th:if="${not personalNav and (menu == null or #lists.isEmpty(menu.menuItems))}">
         <a th:href="@{/}">首页</a>
         <a th:href="@{/archives}">文章</a>
         <a th:href="@{/categories}">分类</a>
       </th:block>
     </nav>
-    <button th:if="${immersive}" type="button" class="cover-open" data-cover-open
-            aria-haspopup="dialog" aria-controls="cover-picker" hidden>
-      <span class="cover-icon" aria-hidden="true"></span> 切换封面
-    </button>
-    <audio th:if="${immersive and not #strings.isEmpty(theme.config?.home?.music)}" class="home-music" controls preload="none" loop th:src="${theme.config.home.music}" aria-label="背景音乐"></audio>
+    <th:block th:if="${immersive}">
+      <audio class="home-music" preload="none" loop th:src="${theme.config?.home?.music ?: #theme.assets('/night-chimes.wav')}"></audio>
+      <button type="button" class="music-toggle" aria-label="播放背景音乐" aria-pressed="false" hidden><i></i><i></i><i></i><i></i></button>
+    </th:block>
   </header>
 
   <footer th:fragment="footer" class="site-footer">
     <a th:href="@{/}" th:text="${site.title}">LIGHTBLOG</a>
     <small th:if="${theme.config?.exhibition?.footerNote}" th:text="${theme.config.exhibition.footerNote}"></small>
+    <nav class="footer-social" aria-label="社交链接"><a th:each="item : ${theme.config?.exhibition?.social}" th:href="@{${item.href}}" th:text="${item.title}" rel="me noopener"></a></nav>
     <halo:footer />
   </footer>
 
