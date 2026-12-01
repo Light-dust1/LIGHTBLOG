@@ -48,7 +48,7 @@ export default function SiteConsole({
   onToggleAudio,
   content,
 }) {
-  const { fragments, updates, shortcuts, site, homepage, hasDraw } = content;
+  const { fragments, updates, shortcuts, site, homepage, drawHref } = content;
   const [theme, setTheme] = useState("arcade");
   const [copyState, setCopyState] = useState("");
   const dialogRef = useRef(null);
@@ -326,8 +326,8 @@ export default function SiteConsole({
                     <span />
                     机位预留
                   </span>
-                  <a href={hasDraw ? "#draw" : "#articles"} onClick={onClose}>
-                    {hasDraw ? "前往抽奖机" : "查看文章"}
+                  <a href={drawHref} onClick={onClose}>
+                    {drawHref.includes("#end") ? "前往抽奖机" : "查看文章"}
                     <LuArrowRight aria-hidden="true" />
                   </a>
                 </div>

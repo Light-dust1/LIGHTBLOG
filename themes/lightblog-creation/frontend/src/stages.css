@@ -11,6 +11,177 @@
     @apply font-bold;
   }
 
+  .hero-heading {
+    @apply uppercase font-bold tracking-tight text-4xl sm:right-10 sm:text-6xl md:text-8xl lg:text-[10rem];
+  }
+
+  .hero-welcome {
+    color: var(--hero-title-ink, #f7fbff);
+    -webkit-text-stroke: 0.65px var(--hero-copy-edge, #061326);
+    paint-order: stroke fill;
+    text-shadow: 0 2px 5px var(--hero-copy-shadow, #030d1f);
+  }
+
+  .hero-description {
+    color: var(--hero-description-ink, #f3f8ff);
+    text-shadow: 0 1px 1px var(--hero-copy-edge, #061326), 0 1px 4px var(--hero-copy-shadow, #030d1f);
+  }
+
+  .hero-signature {
+    color: var(--hero-signature-ink, #f1f9ff);
+    -webkit-text-stroke: 0.75px rgba(9, 15, 30, 0.75);
+    paint-order: stroke fill;
+    text-shadow: 0 2px 5px rgba(3, 9, 20, 0.65);
+  }
+
+  .hero-nav-at-top .nav-hover-btn {
+    color: var(--hero-nav-ink, #f7fbff);
+    text-shadow: var(--hero-nav-shadow, 0 1px 3px #030d1f);
+  }
+
+  .hero-nav-at-top .nav-hover-btn::after,
+  .hero-nav-at-top .indicator-line {
+    background-color: var(--hero-nav-ink, #f7fbff);
+  }
+
+  .hero-wordmark {
+    position: absolute;
+    top: clamp(4.7rem, 7vw, 6.15rem);
+    right: clamp(0.9rem, 3.7vw, 3rem);
+    z-index: 45;
+    width: clamp(13.25rem, 24vw, 21.75rem);
+    pointer-events: none;
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+
+  .hero-wordmark::before {
+    content: "";
+    position: absolute;
+    inset: 18% -5% 14% 0%;
+    border-radius: 999px;
+    background: radial-gradient(
+      ellipse at center,
+      var(--hero-wordmark-glow) 0%,
+      transparent 70%
+    );
+    filter: blur(1.2rem);
+    opacity: 0;
+    animation: heroWordmarkGlowPulse 4.5s ease-in-out infinite;
+    animation-delay: 3s;
+  }
+
+  .hero-wordmark-svg {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+    filter: drop-shadow(0 1px 0 var(--hero-wordmark-edge))
+      drop-shadow(0 2px 2px var(--hero-wordmark-shadow));
+  }
+
+  .hero-wordmark-stroke-path {
+    fill: none;
+    fill-opacity: 0;
+    stroke-width: 2.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: 0;
+  }
+
+  .hero-wordmark--ready .hero-wordmark-stroke-path {
+    animation: heroWordmarkDraw var(--dur) cubic-bezier(0.45, 0, 0.25, 1)
+        var(--delay) forwards,
+      heroWordmarkShow 0.01s var(--delay) forwards;
+  }
+
+  .hero-wordmark--ready .hero-wordmark-fill-after {
+    animation: heroWordmarkDraw var(--dur) cubic-bezier(0.45, 0, 0.25, 1)
+        var(--delay) forwards,
+      heroWordmarkShow 0.01s var(--delay) forwards,
+      heroWordmarkFillIn 1.2s ease-out calc(var(--delay) + var(--dur) + 0.2s)
+        forwards;
+  }
+
+  @keyframes heroWordmarkDraw {
+    0% {
+      stroke-dashoffset: var(--len);
+      stroke-width: 3.2;
+    }
+    60% {
+      stroke-width: 2.8;
+    }
+    100% {
+      stroke-dashoffset: 0;
+      stroke-width: 2.6;
+    }
+  }
+
+  @keyframes heroWordmarkShow {
+    0% {
+      opacity: 0;
+    }
+    1% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 1;
+    }
+  }
+
+  @keyframes heroWordmarkFillIn {
+    0% {
+      fill-opacity: 0;
+    }
+    100% {
+      fill-opacity: 1;
+    }
+  }
+
+  @keyframes heroWordmarkGlowPulse {
+    0%, 100% {
+      opacity: 0.08;
+      transform: scale(1);
+    }
+    50% {
+      opacity: 0.22;
+      transform: scale(1.03);
+    }
+  }
+
+  @media (max-width: 767px) {
+    .hero-wordmark {
+      top: 4.85rem;
+      left: auto;
+      right: 0.75rem;
+      z-index: 34;
+      width: clamp(7.5rem, 38vw, 10.5rem);
+      max-width: calc(100vw - 1.5rem);
+      opacity: 0.88;
+      transform: translate3d(0, 0, 0);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero-wordmark,
+    .hero-wordmark--ready .hero-wordmark-stroke-path,
+    .hero-wordmark--ready .hero-wordmark-fill-after,
+    .hero-wordmark-stroke-path,
+    .hero-wordmark-fill-after {
+      animation: none;
+    }
+
+    .hero-wordmark-stroke-path {
+      stroke-dashoffset: 0;
+      opacity: 1;
+    }
+
+    .hero-wordmark-fill-after {
+      fill-opacity: 1;
+    }
+  }
+
   .about-subtext {
     @apply static mt-3 w-full max-w-96 text-center font-circular-web text-lg md:absolute md:bottom-[-80dvh] md:left-1/2 md:mt-0 md:max-w-[34rem] md:-translate-x-1/2;
   }
@@ -3864,4 +4035,109 @@
   grid-row: auto;
   justify-self: center;
   width: 100%;
+}
+
+/* From Uiverse.io by G4b413l */
+/* https://uiverse.io/G4b413l/tidy-walrus-92 */
+.three-body {
+  --uib-size: 35px;
+  --uib-speed: 0.8s;
+  --uib-color: #5d3fd3;
+  position: relative;
+  display: inline-block;
+  height: var(--uib-size);
+  width: var(--uib-size);
+  animation: spin78236 calc(var(--uib-speed) * 2.5) infinite linear;
+}
+
+.three-body__dot {
+  position: absolute;
+  height: 100%;
+  width: 30%;
+}
+
+.three-body__dot:after {
+  content: "";
+  position: absolute;
+  height: 0%;
+  width: 100%;
+  padding-bottom: 100%;
+  background-color: var(--uib-color);
+  border-radius: 50%;
+}
+
+.three-body__dot:nth-child(1) {
+  bottom: 5%;
+  left: 0;
+  transform: rotate(60deg);
+  transform-origin: 50% 85%;
+}
+
+.three-body__dot:nth-child(1)::after {
+  bottom: 0;
+  left: 0;
+  animation: wobble1 var(--uib-speed) infinite ease-in-out;
+  animation-delay: calc(var(--uib-speed) * -0.3);
+}
+
+.three-body__dot:nth-child(2) {
+  bottom: 5%;
+  right: 0;
+  transform: rotate(-60deg);
+  transform-origin: 50% 85%;
+}
+
+.three-body__dot:nth-child(2)::after {
+  bottom: 0;
+  left: 0;
+  animation: wobble1 var(--uib-speed) infinite calc(var(--uib-speed) * -0.15)
+    ease-in-out;
+}
+
+.three-body__dot:nth-child(3) {
+  bottom: -5%;
+  left: 0;
+  transform: translateX(116.666%);
+}
+
+.three-body__dot:nth-child(3)::after {
+  top: 0;
+  left: 0;
+  animation: wobble2 var(--uib-speed) infinite ease-in-out;
+}
+
+@keyframes spin78236 {
+  0% {
+    transform: rotate(0deg);
+  }
+
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes wobble1 {
+  0%,
+  100% {
+    transform: translateY(0%) scale(1);
+    opacity: 1;
+  }
+
+  50% {
+    transform: translateY(-66%) scale(0.65);
+    opacity: 0.8;
+  }
+}
+
+@keyframes wobble2 {
+  0%,
+  100% {
+    transform: translateY(0%) scale(1);
+    opacity: 1;
+  }
+
+  50% {
+    transform: translateY(66%) scale(0.65);
+    opacity: 0.8;
+  }
 }

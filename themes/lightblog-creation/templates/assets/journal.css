@@ -7,9 +7,9 @@
 .creation-home .hero-image { object-position: 52% center; }
 .creation-home .explore { min-height: 2.55rem; padding: .6rem 1.65rem; border: 0; background: var(--butter); color: #19191b; font: 600 .72rem/1 system-ui,sans-serif; }
 .scroll-hint { font-size: .88rem; color: white; margin-left: .7rem; text-decoration: none; }
-.hero-signature, .hero-wordmark { position: absolute; right: 2.4vw; max-width: 67vw; overflow-wrap: anywhere; text-align: right; text-shadow: 0 3px 5px #10182b99; pointer-events: none; }
-.hero-signature { top: 14%; font: italic 800 clamp(1.6rem,5.5vw,6rem)/1 "Brush Script MT","Segoe Script",cursive; }
-.hero-wordmark { bottom: 2%; font: 900 clamp(3rem,8.5vw,10rem)/.94 system-ui,sans-serif; letter-spacing: -.075em; }
+.hero .hero-signature, .hero .hero-wordmark { position: absolute; right: 2.4vw; max-width: 67vw; overflow-wrap: anywhere; text-align: right; text-shadow: 0 3px 5px #10182b99; pointer-events: none; }
+.hero .hero-signature { top: 14%; font: italic 800 clamp(1.6rem,5.5vw,6rem)/1 "Brush Script MT","Segoe Script",cursive; }
+.hero .hero-wordmark { bottom: 2%; font: 900 clamp(3rem,8.5vw,10rem)/.94 system-ui,sans-serif; letter-spacing: -.075em; }
 .creation-home .hero-cover-name { inset: auto auto 1rem 2.1vw; }
 .site-nav--hero { padding: 1.2rem 2.1vw; justify-content: flex-start; gap: .8rem; }
 .site-nav--hero .site-brand { flex: none; }
@@ -236,8 +236,8 @@ html:has(.visitor-room[open]) { overflow: hidden; }
   .site-nav--hero .music-toggle { margin-left: auto; }
   .creation-home .hero-content { padding: clamp(7.2rem,17svh,9rem) 4vw 0; }
   .creation-home .hero h1 { font-size: clamp(3.6rem,13.8vw,5.7rem); }
-  .hero-signature { top: auto; bottom: 23%; }
-  .hero-wordmark { bottom: 10%; max-width: 90vw; }
+  .hero .hero-signature { top: auto; bottom: 23%; }
+  .hero .hero-wordmark { bottom: 10%; max-width: 90vw; }
   .exhibit-grid, .room-columns, .magazine, .letter-stage, .book-spread { grid-template-columns: 1fr; }
   .postcard-track { height: 127svh; }
   .story-heading { grid-column: 1; }

@@ -45,7 +45,12 @@ const NavBar = ({ navLinks, logoSrc, loopAudioSrc, content }) => {
   const switchCoverFromConsole = () => {
     closeConsole();
     requestAnimationFrame(() => {
-      window.dispatchEvent(new CustomEvent("showHeroPreview"));
+      if (content.channel === "home") window.dispatchEvent(new CustomEvent("showHeroPreview"));
+      else {
+        const home = new URL(content.homepage, location.href);
+        home.searchParams.set("cover","select");
+        location.assign(home);
+      }
     });
   };
 
@@ -66,7 +71,8 @@ const NavBar = ({ navLinks, logoSrc, loopAudioSrc, content }) => {
     window.addEventListener("scroll", scroll, { passive: true });
     return () => window.removeEventListener("scroll", scroll);
   }, []);
-  const navTheme = "dark";
+  const navTheme = {profile:"about", glimmer:"moments", album:"gallery", videos:"bili", friends:"friends", guestbook:"guestbook"}[content.channel] || "dark";
+  const isLightNav = navTheme !== "dark";
   const closeMobile = useCallback(() => {
     setDrawerVisible(false);
     menuBtnRef.current?.focus();
@@ -144,7 +150,8 @@ const NavBar = ({ navLinks, logoSrc, loopAudioSrc, content }) => {
   useEffect(() => {
     if (!navContainerRef.current) return;
 
-    navContainerRef.current.classList.toggle("floating-nav", currentScrollY > 0);
+    const floatingClass = isLightNav ? "floating-nav-" + navTheme : "floating-nav";
+    navContainerRef.current.classList.toggle(floatingClass, isLightNav || currentScrollY > 0);
     if (currentScrollY !== lastScrollY || currentScrollY === 0) setIsNavVisible(currentScrollY === 0 || currentScrollY < lastScrollY);
     setLastScrollY(currentScrollY);
   }, [currentScrollY, lastScrollY, navTheme]);
@@ -158,8 +165,22 @@ const NavBar = ({ navLinks, logoSrc, loopAudioSrc, content }) => {
     });
   }, [isNavVisible]);
 
-  const desktopLinkClass = () => "nav-hover-btn";
-  const isLinkActive = item => item.to === content.homepage;
+  const desktopLinkClass = (active) =>
+    clsx("nav-hover-btn", isLightNav && `nav-hover-btn--${navTheme}`, {
+      "text-[#7C5CFF]": active && navTheme === "bili",
+      "text-[#FF8FAB]":
+        active &&
+        (navTheme === "ai" ||
+          navTheme === "guestbook" ||
+          navTheme === "gallery" ||
+          navTheme === "moments" ||
+          navTheme === "about"),
+      "text-[#102A24]": active && navTheme === "friends",
+      "text-yellow-300": active && navTheme === "dark",
+    });
+  const isLinkActive = item => item.channel
+    ? item.channel === content.channel || (item.channel === "glimmer" && content.channel === "album")
+    : item.to && new URL(item.to, location.href).href === location.href;
   const handleNavClick = item => {
     if (isLinkActive(item)) window.scrollTo({ top: 0, behavior: "smooth" });
   };
@@ -267,7 +288,8 @@ const NavBar = ({ navLinks, logoSrc, loopAudioSrc, content }) => {
         ref={navContainerRef}
         className={clsx(
           "fixed inset-x-0 top-2 z-50 h-14 border-none transition-all duration-700 sm:inset-x-4 sm:top-4 sm:h-16 md:inset-x-6",
-          currentScrollY === 0 && "hero-nav-at-top"
+          !isLightNav && currentScrollY === 0 && "hero-nav-at-top",
+          isLightNav && currentScrollY === 0 && "floating-nav-" + navTheme
         )}
       >
         <header className="absolute top-1/2 w-full -translate-y-1/2">
@@ -285,7 +307,7 @@ const NavBar = ({ navLinks, logoSrc, loopAudioSrc, content }) => {
                   className="h-8 w-8 rounded-full object-cover sm:h-10 sm:w-10"
                 />
               </a>
-              {currentScrollY === 0 && (
+              {!isLightNav && currentScrollY === 0 && (
                 <>
                   <button
                     type="button"

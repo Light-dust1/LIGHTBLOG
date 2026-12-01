@@ -2,17 +2,17 @@
 <html th:fragment="page(kind)" lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/site :: head(${singlePage.spec.title + ' · ' + site.title})}"></head>
 <body class="personal-page" th:with="collections=${theme.config?.collections}">
-  <header th:replace="~{fragments/site :: navigation(false)}"></header>
+  <header th:replace="~{fragments/site :: personalLayout(${kind})}"></header>
   <th:block th:if="${kind == 'profile'}"><th:block th:replace="~{fragments/profile :: profile}"></th:block></th:block>
-  <main th:unless="${kind == 'profile'}" class="personal-content" th:attr="data-channel=${kind}" th:classappend="${ {'glimmer':'glimmer-page seasonal-page seasonal-page--summer','friends':'friends-page seasonal-page seasonal-page--winter','videos':'bili-hub-page seasonal-page seasonal-page--autumn'}[kind]}">
+  <main th:unless="${kind == 'profile'}" th:attr="data-channel=${kind}" th:class="${kind == 'glimmer' ? 'glimmer-page seasonal-page seasonal-page--summer' : (kind == 'videos' ? 'bili-hub-page seasonal-page seasonal-page--autumn' : 'friends-page seasonal-page seasonal-page--winter')}">
     <th:block th:replace="~{fragments/seasonal :: scene(${kind})}"></th:block>
-    <header th:unless="${kind == 'videos'}" class="personal-cover" th:classappend="${ {'glimmer':'glimmer-page-hero seasonal-hero seasonal-hero--summer','friends':'seasonal-hero seasonal-hero--winter friends-winter-hero--frameless'}[kind]}">
+    <header th:unless="${kind == 'videos'}" th:class="${kind == 'glimmer' ? 'glimmer-page-hero seasonal-hero seasonal-hero--summer' : 'seasonal-hero seasonal-hero--winter friends-winter-hero--frameless'}">
       <p class="seasonal-hero__kicker" th:if="${kind == 'glimmer' or kind == 'friends'}" th:text="${kind == 'glimmer' ? 'Summer Glimmer' : 'Friends Page'}"></p>
       <img th:if="${singlePage.spec.cover != null or (kind != 'glimmer' and kind != 'videos' and kind != 'friends')}" th:src="${singlePage.spec.cover ?: #theme.assets('/covers/' + (kind == 'profile' ? '02' : (kind == 'glimmer' ? '01' : (kind == 'videos' ? '04' : '03'))) + '.webp')}" alt="">
       <h1 th:text="${singlePage.spec.title}"></h1>
       <p th:if="${kind == 'glimmer'}" class="glimmer-page-subtitle seasonal-hero__text">一面收住照片，一面摊开短句。把看见的、想起的，都放在这里。</p>
     </header>
-    <div class="personal-inner">
+    <div th:class="${kind == 'glimmer' ? 'glimmer-content' : (kind == 'friends' ? 'friends-content' : 'autumn-recipes-shell')}">
       <div class="article-body" th:utext="${singlePage.content.content}"></div>
       <th:block th:if="${kind == 'glimmer'}"><th:block th:replace="~{fragments/shelves :: summer}"></th:block></th:block>
       <th:block th:if="${kind == 'friends'}"><th:block th:replace="~{fragments/shelves :: winter}"></th:block></th:block>

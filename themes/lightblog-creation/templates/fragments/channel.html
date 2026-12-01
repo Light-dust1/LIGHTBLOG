@@ -1,17 +1,23 @@
 <!doctype html>
 <html xmlns:th="http://www.thymeleaf.org"><body>
 <th:block th:fragment="content(kind,title)" th:with="library=${theme.config?.collections}, exhibit=${theme.config?.exhibition}">
-  <header th:replace="~{fragments/site :: navigation(false)}"></header>
+  <header th:replace="~{fragments/site :: personalLayout(${kind})}"></header>
   <th:block th:if="${kind == 'profile'}"><th:block th:replace="~{fragments/profile :: profile}"></th:block></th:block>
-  <main th:unless="${kind == 'profile'}" class="channel-main" th:attr="data-channel=${kind}" th:classappend="${ {'glimmer':'glimmer-page seasonal-page seasonal-page--summer','friends':'friends-page seasonal-page seasonal-page--winter','videos':'bili-hub-page seasonal-page seasonal-page--autumn'}[kind]}">
+  <th:block th:if="${kind == 'album'}" th:with="ids=${ {'tide-portrait','festival','atelier','comet'} }, requested=${#lists.isEmpty(param.album) ? '' : param.album[0]}, index=${ids.indexOf(requested)}">
+    <th:block th:if="${index >= 0}" th:with="home=${theme.config?.home}, name=${home?.get('label' + (index + 1)) ?: {'海岸夜风','山城灯会','晴窗画室','星夜琴声'}[index]}, picture=${home?.get('cover' + (index + 1)) ?: #theme.assets('/covers/' + ids[index] + '.webp')}">
+      <th:block th:replace="~{fragments/album :: album(${name},'',${picture},${'0' + (index + 1)},${null})}"></th:block>
+    </th:block>
+    <th:block th:if="${index < 0}"><th:block th:replace="~{fragments/shelves :: summer}"></th:block></th:block>
+  </th:block>
+  <main th:unless="${kind == 'profile' or kind == 'album'}" th:attr="data-channel=${kind}" th:class="${kind == 'glimmer' ? 'glimmer-page seasonal-page seasonal-page--summer' : (kind == 'videos' ? 'bili-hub-page seasonal-page seasonal-page--autumn' : 'friends-page seasonal-page seasonal-page--winter')}">
     <th:block th:replace="~{fragments/seasonal :: scene(${kind})}"></th:block>
-    <header th:unless="${kind == 'videos'}" class="personal-cover" th:classappend="${ {'glimmer':'glimmer-page-hero seasonal-hero seasonal-hero--summer','friends':'seasonal-hero seasonal-hero--winter friends-winter-hero--frameless'}[kind]}">
+    <header th:unless="${kind == 'videos'}" th:class="${kind == 'glimmer' ? 'glimmer-page-hero seasonal-hero seasonal-hero--summer' : 'seasonal-hero seasonal-hero--winter friends-winter-hero--frameless'}">
       <p class="seasonal-hero__kicker" th:if="${kind == 'glimmer' or kind == 'friends'}" th:text="${kind == 'glimmer' ? 'Summer Glimmer' : 'Friends Page'}"></p>
       <img th:unless="${kind == 'glimmer' or kind == 'videos' or kind == 'friends'}" th:src="${#theme.assets('/covers/' + (kind == 'videos' ? 'comet' : (kind == 'profile' ? 'atelier' : (kind == 'blog' ? 'festival' : 'tide-portrait'))) + '.webp')}" alt="">
       <h1 th:text="${title}"></h1>
       <p th:if="${kind == 'glimmer'}" class="glimmer-page-subtitle seasonal-hero__text">一面收住照片，一面摊开短句。把看见的、想起的，都放在这里。</p>
     </header>
-    <div class="personal-inner" th:switch="${kind}">
+    <div th:class="${kind == 'glimmer' ? 'glimmer-content' : (kind == 'friends' ? 'friends-content' : 'autumn-recipes-shell')}" th:switch="${kind}">
       <th:block th:case="'glimmer'"><th:block th:replace="~{fragments/shelves :: summer}"></th:block></th:block>
       <th:block th:case="'friends'"><th:block th:replace="~{fragments/shelves :: winter}"></th:block></th:block>
       <th:block th:case="'videos'"><th:block th:replace="~{fragments/shelves :: autumn}"></th:block></th:block>

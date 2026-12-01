@@ -22,7 +22,7 @@
     <div class="exhibit-grid">
       <th:block th:replace="~{fragments/exhibition :: entrances(true)}"></th:block>
       <th:block th:if="${#lists.isEmpty(exhibit?.cards)}"><figure class="exhibit-still"><img loading="lazy" th:src="${cover1}" alt="海岸夜色"></figure>
-        <a class="exhibit-index" href="#articles">阅读最新文章 ↗</a><figure class="exhibit-still"><img loading="lazy" th:src="${cover4}" alt="星夜插画"></figure></th:block>
+        <a class="exhibit-index" th:href="@{/(channel='blog')}">阅读最新文章 ↗</a><figure class="exhibit-still"><img loading="lazy" th:src="${cover4}" alt="星夜插画"></figure></th:block>
     </div>
     <dialog class="archive-book" data-book aria-labelledby="archive-title">
       <form method="dialog"><h2 id="archive-title">影像档案</h2><button autofocus>关闭 ×</button></form>
@@ -36,7 +36,7 @@
     <figure class="story-photo"><img loading="lazy" th:src="${exhibit?.storyImage ?: cover4}" alt=""><figcaption th:text="${site.title}"></figcaption></figure>
     <details class="letter"><summary th:text="${exhibit?.letterTitle ?: '写给路过的你'}"></summary>
       <p th:text="${exhibit?.letterText ?: '在这里，翻开最近写下的一页。'}"></p>
-      <a th:href="@{${exhibit?.letterLink ?: '#articles'}}">打开看看 ↗</a>
+      <a th:href="@{${exhibit?.letterLink ?: '/?channel=blog'}}">打开看看 ↗</a>
     </details>
   </section>
   <section th:fragment="draw" id="draw" class="draw-stage" th:with="chosen=${exhibit?.drawCategory}, batch=${#strings.isEmpty(chosen) ? null : postFinder.listByCategory(1,24,chosen)}, pool=${batch != null ? batch.items : postFinder.random(24)}">
@@ -60,7 +60,7 @@
         <th:block th:replace="~{fragments/site :: postList(${recent.items})}"></th:block>
       </section>
     </div>
-    <nav class="room-shortcuts" aria-label="快捷访问"><a th:if="${#lists.contains(stages, 'draw')}" href="#draw">前往抽取机 ↘</a><a href="#articles">最近文章 ↓</a><button type="button" data-room-cover>切换封面</button></nav>
+    <nav class="room-shortcuts" aria-label="快捷访问"><a th:if="${#lists.contains(stages, 'draw')}" th:href="|@{/}#end|">前往抽取机 ↘</a><a th:href="@{/(channel='blog')}">最近文章 ↓</a><button type="button" data-room-cover>切换封面</button></nav>
   </dialog>
 <th:block th:fragment="entrances(withMedia)">
   <th:block th:if="${#lists.isEmpty(exhibit?.cards)}">

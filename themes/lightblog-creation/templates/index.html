@@ -1,6 +1,6 @@
 <!doctype html>
 <html th:lang="${#locale.toLanguageTag()}" lang="zh-CN" xmlns:th="http://www.thymeleaf.org"
-      th:with="names=${ {'profile':'关于我','glimmer':'浮光集','videos':'哔哩BILI','friends':'友链','projects':'奇想馆','blog':'日常博客','growth':'创造纪事'} }, channel=${#lists.isEmpty(param.channel) ? '' : param.channel[0]}, channelTitle=${names.get(channel)}, motionLanding=${channelTitle == null}">
+      th:with="names=${ {'profile':'关于我','glimmer':'浮光集','album':'相册','videos':'哔哩BILI','friends':'友链','projects':'奇想馆','blog':'日常博客','growth':'创造纪事'} }, channel=${#lists.isEmpty(param.channel) ? '' : param.channel[0]}, channelTitle=${names.get(channel)}, motionLanding=${channelTitle == null}">
 <head th:replace="~{fragments/site :: head(${channelTitle != null ? channelTitle + ' · ' + site.title : site.title})}"></head>
 <body th:if="${channel == 'projects'}" th:with="projectCategory=${theme.config?.collections?.projects}, projectEntries=${#strings.isEmpty(projectCategory) ? {} : postFinder.listByCategory(1,0,projectCategory).items}"><th:block th:replace="~{fragments/gallery :: gallery(${projectEntries})}"></th:block></body>
 <body th:if="${channel == 'blog'}" class="butterfly" th:insert="~{fragments/butterfly :: blog(${posts.items})}"></body>
@@ -27,7 +27,7 @@
       <h1 id="hero-title" th:text="${home?.headline ?: 'WELCOME'}">WELCOME</h1>
       <p th:text="${home?.introduction ?: '记录所学，也收藏日常里的微光。'}">记录所学，也收藏日常里的微光。</p>
       <button type="button" class="explore" data-explore aria-expanded="false" aria-controls="scroll-hint" hidden>➤ EXPLORE</button>
-      <a id="scroll-hint" class="scroll-hint" th:href="${#lists.isEmpty(stages) ? '#articles' : '#' + stages[0]}">↓ 下滑探索</a>
+      <a id="scroll-hint" class="scroll-hint" th:href="${#lists.isEmpty(stages) ? '/?channel=blog' : '#' + stages[0]}">↓ 下滑探索</a>
     </div>
     <span class="hero-signature" th:text="${home?.signature ?: #strings.toLowerCase(site.title)}">lightblog</span>
     <strong class="hero-wordmark" th:text="${site.title}">LIGHTBLOG</strong>
@@ -36,14 +36,6 @@
   </section>
 
   <th:block th:replace="~{fragments/exhibition :: journey}"></th:block>
-  <main id="articles" class="articles">
-    <div class="articles-heading">
-      <h2>最新文章</h2>
-      <a th:href="@{/archives}">全部文章 <span aria-hidden="true">↗</span></a>
-    </div>
-    <th:block th:replace="~{fragments/collection :: cards(${posts.items})}"></th:block>
-    <nav th:replace="~{fragments/site :: pagination(${posts}, '#articles')}"></nav>
-  </main>
   <footer th:replace="~{fragments/site :: footer}"></footer>
   <button type="button" class="article-finder-toggle" data-finder-open hidden aria-haspopup="dialog">✦ 找文章</button>
   <dialog class="article-finder" data-finder aria-labelledby="finder-heading">
@@ -53,7 +45,7 @@
     <p data-no-articles hidden>没有匹配的近期文章。</p><a th:href="@{/archives}">查看全部归档 ↗</a>
   </dialog>
 
-  <template id="home-covers" th:attr="data-still-four=${#theme.assets('/exhibits/feature-4.mp4')},data-still-five=${#theme.assets('/exhibits/feature-5.mp4')},data-site=${site.title},data-avatar=${#theme.assets('/covers/tide-avatar.webp')}">
+  <template id="home-covers" th:attr="data-still-four=${#theme.assets('/exhibits/feature-4.mp4')},data-still-five=${#theme.assets('/exhibits/feature-5.mp4')},data-site=${site.title},data-blog=@{/(channel='blog')},data-avatar=${#theme.assets('/covers/tide-avatar.webp')}">
     <i th:each="item,it : ${ {cover1,cover2,cover3,cover4} }" data-cover th:attr="data-src=${item},data-label=${ {label1,label2,label3,label4}[it.index]}"></i>
   </template>
   <script type="module" th:src="${#theme.assets('/home-motion.js') + '?v=' + (theme?.spec?.version ?: 'preview')}"></script>

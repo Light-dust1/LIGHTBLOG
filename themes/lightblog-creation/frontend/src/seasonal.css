@@ -1,3 +1,15 @@
+@font-face {
+  font-family: "ZCOOL XiaoWei";
+  src: url("./fonts/ZCOOLXiaoWei-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Ma Shan Zheng";
+  src: url("./fonts/MaShanZheng-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
 .about-route-page.seasonal-page--spring {
   background: #fff8f1;
 }
@@ -1307,14 +1319,6 @@
     margin-top: 0;
   }
 }
-.personal-page .seasonal-page { isolation:isolate; }
-.personal-page .seasonal-page > .personal-cover, .personal-page .seasonal-page > .personal-inner { position:relative; z-index:2; }
-.personal-page .seasonal-page > .personal-cover { max-width:70rem;margin:auto;min-height:22rem;color:inherit;background:transparent; }
-.personal-page .seasonal-page > .personal-cover h1 { font-size:clamp(2.5rem,6vw,5.4rem); }
-.personal-page .seasonal-page > .personal-inner { min-height:55vh; }
-.personal-page .site-nav,.personal-page .site-footer { z-index:3;position:relative; }
-.personal-page [data-channel="glimmer"] .poster-shelf { padding:1.5rem 0; }
-.personal-page [data-channel="glimmer"] .poster-shelf a:hover { transform:translateY(-6px) rotate(0); }
 @media(prefers-reduced-motion:reduce) {
   .personal-page .summer-ocean-video { visibility:hidden; }
   .personal-page .winter-floating-snow,.personal-page .autumn-wave { animation:none; }
@@ -1727,3 +1731,14 @@
 .bangumi-mini-card :is(h3,p,a) {margin:.6rem;display:block}
 .bangumi-shelf button {display:none}
 @media(max-width:767px){.bangumi-shelf:not(.is-open) .bangumi-mini-card:nth-child(n+4){display:none}.bangumi-shelf button{display:block;margin:1.5rem auto}}
+
+html:has(.personal-page) {scrollbar-gutter:auto;color-scheme:light}
+.personal-page {margin:0;font-family:system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei","Helvetica Neue",Arial,sans-serif;line-height:1.5}
+.glimmer-content, .glimmer-content > div {display:contents}
+.glimmer-page :where(p) {margin:0}
+.glimmer-page :where(a) {text-decoration:none}
+.glimmer-page :where(img) {display:block}
+.friends-page {min-height:100vh;overflow:hidden;padding:6rem max(1rem,4vw)}
+.friends-content {max-width:64rem;margin:3rem auto;position:relative;z-index:1}
+.friends-page .friends-winter-hero--frameless {max-width:64rem;margin:auto;text-align:center}
+.autumn-recipes-shell {position:relative;z-index:1;max-width:80rem;margin:auto;padding-top:6rem}

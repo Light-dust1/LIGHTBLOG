@@ -1,0 +1,11 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org"><body>
+<main th:fragment="album(title,description,cover,number,content)" class="album-view" data-album-view
+      th:data-title="${title}" th:data-description="${description}" th:data-cover="${cover}"
+      th:data-placeholder="${#theme.assets('/covers/01.webp')}" th:data-eyebrow="|Gallery Archive ${number}|"
+      th:data-back="@{${theme.config?.collections?.glimmerPath ?: '/?channel=glimmer'}}">
+  <link rel="stylesheet" th:href="${#theme.assets('/album.css')}">
+  <header data-album-heading><a th:href="@{${theme.config?.collections?.glimmerPath ?: '/?channel=glimmer'}}">浮光集</a><h1 th:text="${title}"></h1></header>
+  <div data-album-original><th:block th:if="${content != null}" th:utext="${content}"></th:block><img th:if="${content == null}" th:src="${cover}" th:alt="${title}"></div>
+  <script type="module" th:src="${#theme.assets('/album.js')}"></script>
+</main></body></html>

@@ -122,7 +122,7 @@ spec:
         - $formkit: text
           name: letterLink
           label: 信封目的地
-          help: 填写站内路径，例如 /about。留空时前往首页文章区。
+          help: 填写站内路径，例如 /about。留空时前往日常博客。
         - $formkit: categorySelect
           name: drawCategory
           label: 抽取机候选分类

@@ -597,3 +597,5 @@ slot[name="server-status"] { display: block; }
 }
 
 .profile-shell .hero { position:relative; isolation:auto; min-height:0; height:auto; color:inherit; margin:0; overflow:visible; }
+
+.profile-shell .hero { align-items:stretch; }

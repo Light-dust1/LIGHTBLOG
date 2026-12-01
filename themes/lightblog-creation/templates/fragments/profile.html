@@ -3,7 +3,7 @@
 <main th:fragment="profile" class="profile-shell" th:with="library=${theme.config?.collections}, projectCategory=${library?.projects}">
 <link rel="stylesheet" th:href="${#theme.assets('/profile.css')}">
 <div class="page">
-  <header class="page-header"><h1 th:text="${singlePage?.spec?.title ?: '关于本站'}"></h1><p class="lead" th:text="${site.subtitle}"></p></header>
+  <header class="page-header"><h1 th:text="${singlePage?.spec?.title ?: '关于本站'}"></h1><p class="lead" th:text="${site.subtitle ?: '一座小屋，慢慢搭，慢慢住。每一行代码都还热乎着。'}"></p></header>
   <section class="section"><div class="hero"><div class="hero-card">
     <div class="hi">你好呀，很高兴遇见你 👋</div><h2>我是 <span class="name" th:text="${site.title}"></span></h2>
     <div class="tags"><span th:each="tag,it : ${tagFinder.listAll()}" th:if="${it.index < 4}" th:text="${tag.spec.displayName}"></span></div>

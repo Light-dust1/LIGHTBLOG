@@ -37,8 +37,9 @@ await build({
   legalComments: "eof"
 });
 
-await build({
-  entryPoints: { chronicle: "src/Chronicle.tsx", videos: "src/Videos.jsx" },
+const pages = await build({
+  write: false,
+  entryPoints: { chronicle: "src/Chronicle.tsx", videos: "src/Videos.jsx", album: "src/GalleryAlbumPage.jsx", personal: "src/personal-entry.jsx" },
   outdir: output,
   bundle: true,
   format: "esm",
@@ -48,3 +49,19 @@ await build({
   legalComments: "eof",
   define: { "process.env.NODE_ENV": '"production"' }
 });
+
+// The shared layout stylesheet already contains the navigation and console styles.
+for (const file of pages.outputFiles) {
+  if (!file.path.endsWith("personal.css")) await writeFile(file.path, file.contents);
+}
+
+const albumUtilities = await postcss([tailwind({
+  ...config,
+  content: ["./src/GalleryAlbumPage.jsx"],
+  important: ".album-view"
+})]).process("@tailwind utilities", { from: "src/GalleryAlbumPage.jsx" });
+const albumCSS = await build({
+  stdin: { contents: await readFile("src/album.css", "utf8") + albumUtilities.css, loader: "css" },
+  minify: true, write: false
+});
+await writeFile(output + "album.css", albumCSS.outputFiles[0].contents);

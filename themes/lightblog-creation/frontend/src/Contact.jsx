@@ -41,6 +41,13 @@ const getPrizeForAutoDraw = (prizes, completedDraws) => {
 };
 
 const Contact = ({ prizes, wallpapers }) => {
+  useEffect(() => {
+    if (window.location.hash !== "#end") return;
+    const frame = requestAnimationFrame(() => {
+      document.getElementById("end")?.scrollIntoView({ behavior: "instant" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
   const fallbackWallpaper = wallpapers[0];
   const pickWallpaperGift = () => wallpapers[Math.floor(Math.random() * wallpapers.length)];
 
