@@ -1,4 +1,6 @@
 <!doctype html>
 <html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/site :: head(${category.spec.displayName + ' · ' + site.title})}"></head>
-<body class="archive-site" th:insert="~{fragments/chronicle :: chronicle(${postFinder.listByCategory(1,0,category.metadata.name).items})}"></body></html>
+<body th:with="reading=${not #lists.isEmpty(param.view) and param.view[0] == 'post'}">
+<th:block th:replace="~{fragments/chronicle :: chronicle(${reading ? {} : postFinder.listByCategory(1,0,category.metadata.name).items})}"></th:block>
+</body></html>

@@ -32,6 +32,10 @@ def verify_blog_indexes(console, visitor, base, publish, category):
                 categories=["index-child"],
                 cover="/themes/theme-lightblog-creation/assets/covers/01.webp" if i % 2 == 0 else "",
                 publishTime=date + "T08:00:00Z")
+    # The publish endpoint returns before the category controller updates its visible count.
+    console.wait_for_function("""async ([url, expected]) =>
+      (await (await fetch(url)).json()).status?.visiblePostCount === expected""",
+                              arg=[content + "categories/index-child", len(titles)], polling=200)
     assert visitor.goto(base + "/categories").ok
     parent_link = visitor.locator(".category-lists").get_by_role("link", name="索引父分类", exact=True)
     branch = parent_link.locator("xpath=..")

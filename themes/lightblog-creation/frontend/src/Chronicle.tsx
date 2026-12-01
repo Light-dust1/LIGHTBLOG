@@ -6,12 +6,14 @@ import { createRoot } from "react-dom/client";
 import { I18nProvider, useI18n } from "./chronicle/I18nContext";
 import { ChronicleLayout } from "./chronicle/Layout";
 import { ArticleDirectory, ArchiveTimeline } from "./chronicle/ListPages";
+import {isPostName, pageHref} from "./chronicle/routes";
 
 const data = document.querySelector<HTMLTemplateElement>("#chronicle-data");
 const content = data.content;
-const chronicleEntries = Array.from(content.querySelectorAll("a")).map((node, index) => ({
+const originals = Array.from(content.querySelectorAll("a")).map((node, index) => ({
   slug: node.dataset.id,
-  href: node.href,
+  href: pageHref("post", node.dataset.id),
+  translation: node.dataset.translation,
   visits: Number(node.dataset.visits || 0),
   title: node.textContent,
   summary: node.dataset.summary || "",
@@ -20,8 +22,8 @@ const chronicleEntries = Array.from(content.querySelectorAll("a")).map((node, in
   tags: [...node.querySelectorAll("i")].map(tag => tag.dataset.name),
   number: String(index + 1).padStart(2, "0")
 })).sort((left, right) => right.date.localeCompare(left.date));
-const categories = ["all", ...new Set(chronicleEntries.map(entry => entry.category))];
-export function HomePage() {
+const categories = ["all", ...new Set(originals.map(entry => entry.category))];
+function HomePage({entries: chronicleEntries}) {
   const { lang } = useI18n();
   const zh = lang === 'zh';
   const reducedMotion = useReducedMotion();
@@ -36,7 +38,7 @@ export function HomePage() {
     const items = chronicleEntries.filter(entry => (category === 'all' || entry.category === category)
       && (!search || [entry.title, entry.summary, entry.date, ...entry.tags].join(' ').toLocaleLowerCase().includes(search)));
     return oldestFirst ? items.reverse() : items;
-  }, [category, query, oldestFirst]);
+  }, [chronicleEntries, category, query, oldestFirst]);
 
   useEffect(() => {
     const records = timelineRef.current?.querySelectorAll<HTMLElement>('[data-record]');
@@ -83,7 +85,7 @@ export function HomePage() {
         <div className="chronicle-toolbar">
           <div className="chronicle-filters" role="group" aria-label={zh ? '记录分类' : 'Filter records'}>
             {categories.map(item => <button key={item} type="button" aria-pressed={category === item}
-              onClick={() => setCategory(item)}>{(item === 'all' ? '全部' : item)}<span>{chronicleEntries.filter(entry => item === 'all' || entry.category === item).length}</span></button>)}
+              onClick={() => setCategory(item)}>{(item === 'all' ? (zh ? '全部记录' : 'All records') : item)}<span>{chronicleEntries.filter(entry => item === 'all' || entry.category === item).length}</span></button>)}
           </div>
           <div className="chronicle-tools">
             <label className="chronicle-search"><Search size={16} /><input type="search" value={query}
@@ -159,10 +161,37 @@ export function HomePage() {
 }
 
 const view = new URL(window.location.href).searchParams.get("view") || "home";
-const page = view === "archives" ? <ArchiveTimeline entries={chronicleEntries} /> :
-  view === "articles" ? <ArticleDirectory entries={chronicleEntries} /> : <HomePage />;
+function ChroniclePages() {
+  const {lang} = useI18n();
+  const [translations, setTranslations] = useState(new Map());
+  useEffect(() => {
+    if (lang !== "en") return;
+    const abort = new AbortController();
+    async function loadTitles() {
+      const ids = [...new Set(originals.map(entry => entry.translation).filter(isPostName))];
+      const translated = new Map();
+      for (let i = 0; i < ids.length; i += 32) {
+        const batch = ids.slice(i, i + 32);
+        const url = new URL(data.dataset.posts, location.origin);
+        url.searchParams.set("fieldSelector", "metadata.name=(" + batch.join(",") + ")");
+        url.searchParams.set("size", String(batch.length));
+        const response = await fetch(url, {signal: abort.signal, credentials: "omit"});
+        if (!response.ok) continue;
+        const result = await response.json();
+        for (const post of result.items) translated.set(post.metadata.name, {title: post.spec.title, summary: post.status.excerpt});
+      }
+      if (!abort.signal.aborted) setTranslations(translated);
+    }
+    loadTitles().catch(() => { if (!abort.signal.aborted) setTranslations(new Map()); });
+    return () => abort.abort();
+  }, [lang]);
+  const entries = useMemo(() => lang === "zh" ? originals :
+    originals.map(entry => ({...entry, ...translations.get(entry.translation)})), [lang, translations]);
+  return view === "archives" ? <ArchiveTimeline entries={entries} /> :
+    view === "articles" ? <ArticleDirectory entries={entries} /> : <HomePage entries={entries} />;
+}
 createRoot(document.querySelector("#chronicle-root")).render(
   <I18nProvider><ChronicleLayout view={view} site={data.dataset.site} home={data.dataset.home}>
-    {page}
+    <ChroniclePages />
   </ChronicleLayout></I18nProvider>
 );

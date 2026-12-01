@@ -441,3 +441,19 @@ spec:
     - $formkit: url
       name: lightblog.run/project-license-url
       label: 项目许可链接
+---
+apiVersion: v1alpha1
+kind: AnnotationSetting
+metadata:
+  name: theme-lightblog-creation-chronicle
+spec:
+  targetRef:
+    group: content.halo.run
+    kind: Post
+  formSchema:
+    - $formkit: postSelect
+      name: lightblog.run/chronicle-translation
+      label: 创造纪事 · 英文译文
+      placeholder: 选择已发布的英文文章
+      autoSelect: false
+      help: 选择已发布的英文文章。切换语言时使用译文的标题、摘要和正文；未提供公开译文时显示原文。

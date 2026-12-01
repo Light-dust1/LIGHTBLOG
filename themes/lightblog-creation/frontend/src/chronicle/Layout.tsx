@@ -1,15 +1,9 @@
 import { useEffect } from 'react';
 import { ArrowLeft, ArrowUp, ArrowUpRight, Library, Languages } from 'lucide-react';
 import { useI18n } from './I18nContext';
+import {pageHref} from './routes';
 
 export function ChronicleLayout({ view, site, home, children }) {
-  const pageHref = (target) => {
-    const url = new URL(window.location.href);
-    url.hash = "";
-    if (target === "home") url.searchParams.delete("view");
-    else url.searchParams.set("view", target);
-    return url.href;
-  };
   const { lang, toggleLang } = useI18n();
   const zh = lang === 'zh';
 

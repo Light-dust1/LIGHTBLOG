@@ -14,7 +14,7 @@
 | 友链与留言 | FriendsPage、FriendsApplicationBoard、GuestbookPage、EmojiPicker | 普通留言区已对照匿名表单、维护提示和表情。已用测试数据检查分页和失败重试。友链申请板在 390、800、1440 宽度对照表单、表情选择器、七条留言分批显示、楼中楼折叠和登录提示。独立 Halo 实测匿名申请、审核前后可见性、邮箱脱敏、登录者两级回复和管理台绑定。Halo 公共评论仅提供作者类型，独立的站长徽标和留言所在地仍待对齐。 |
 | 登录与站长入口 | pages/LoginPage、pwa/appAccessGate、AppConsolePage | 公共登录呈现、返回来源，站长操作对应 Halo 管理功能 |
 | 奇想馆 | previews/project-gallery/src 的 main、scene、space-navigation、catalog、detail 及阅读器样式 | 介绍页在 390、800、1440 宽度逐项对照章节、几何尺寸、两种主题、目录点击、手机选择器、滚动高亮及两种返回行为。减少动态时三个宽度的最终截图逐像素相同。正常动效下，390 和 800 宽度的截图仅在封面图像范围内有采样差异，1440 宽度截图相同。封面与缩略图字节已核对，字体随包发布。独立 Halo 实测编辑器项目元数据、分类绑定、13 件作品的星空键盘浏览、启停环看、目录翻页与检索、正文标题和列表、许可与演示链接、复制原始代码、正文加载失败后重试。作品由绑定分类供稿。 |
-| 创造纪事 | build/src/App、Layout、HomePage、ArchivesPage、ArticlesPage、PostPage | 时间轴、检索、排序、目录、按年归档、双语、文章详情及代码复制 |
+| 创造纪事 | build/src/App、Layout、HomePage、ArchivesPage、ArticlesPage、PostPage | 阅读页在 390、800、1440 宽度对照同一篇中英文文章的正文、代码高亮、复制反馈、标题与代码块截图。独立 Halo 实测在编辑器选择公开英文译文、绑定分类，从时间轴、归档和目录进入详情、刷新、返回、原文和译文撤下。时间轴的分类、笔记与留影交互仍待逐项对齐。 |
 | 日常博客首页与阅读 | blog/_config.butterfly.yml、themes/butterfly/layout/index、post、includes | 阅读页已在 1440 与 390 宽度对照目录点击、高亮、阅读进度、简繁切换、深色模式保留和回顶。已验证桌面阅读模式与栏宽、手机侧栏菜单、代码折叠和图片缩放。用七篇跨年文章验证上一篇通向更新文章、下一篇通向更早文章，共同标签数量决定推荐优先级，最多六条。推荐卡在 390、720、1440 宽度对照尺寸和桌面悬停摘要。验证管理端置顶后博客首页显示图钉，无封面时正文卡使用整栏。博客搜索仍待对齐。 |
 | 博客索引 | themes/butterfly/layout/archive、category、tag、page | 归档每年一个标题；实测按年、月筛选的计数和分页，侧栏月份可跳转。已在 390、800、1440 宽度对照归档、分类树、标签云、分类和标签详情的布局及手机导航。使用 Halo 发布数据核验子分类计数、稀有和常用标签字号、空分类、首页与索引的跨页跳转。 |
 | 博客搜索 | themes/butterfly/layout/includes/third-party/search/docsearch.pug、header/nav.pug | 参考站线上旧参数 indexName 与 DocSearch 5.2.0 不兼容。compare_blog_search.py 在测试浏览器内修正为 indices，用相同数据对照 390、800、1440 宽度的入口、弹窗、匹配行、高亮、无结果和清除。独立 Halo 验证标题和正文搜索、回车进入文章、历史记录和撤下后不可检索。本地模拟断线和恢复。 |
