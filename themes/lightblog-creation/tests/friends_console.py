@@ -1,6 +1,6 @@
 """Exercise the public friend application form against a fresh Halo with real moderation."""
 from datetime import datetime, timezone
-from time import monotonic
+from time import monotonic, sleep
 from playwright.sync_api import expect
 
 
@@ -45,7 +45,13 @@ def verify_friends(console, visitor, base, publish):
     assert admin.get(resource).json()["spec"]["owner"]["name"] == email
     approval = [{"op": "add", "path": "/spec/approved", "value": True},
                 {"op": "add", "path": "/spec/approvedTime", "value": datetime.now(timezone.utc).isoformat()}]
-    assert admin.patch(resource, data=approval, headers={"Content-Type": "application/json-patch+json"}).ok
+    deadline = monotonic() + 5
+    while True:
+        response = admin.patch(resource, data=approval, headers={"Content-Type": "application/json-patch+json"})
+        if response.status != 409 or monotonic() >= deadline:
+            assert response.ok, response.text()
+            break
+        sleep(0.15)
     visitor.reload()
     card = board.locator(".friends-comment-card")
     expect(card).to_contain_text(message)

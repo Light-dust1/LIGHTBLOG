@@ -5,8 +5,12 @@ html[data-theme="dark"]:has(.butterfly) { color-scheme: dark; }
 .butterfly #page-header { position: relative; }
 .butterfly #page-header .blog-header-cover { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1; }
 .butterfly #page-header.post-bg { isolation: isolate; }
-.butterfly #toggle-menu button { background: transparent; color: inherit; border: 0; padding: 0; cursor: pointer; }
 
 .butterfly.read-mode .blog-header-cover { display: none; }
 
 .card-archives:not(:has([data-more="true"])) .card-more-btn { display: none; }
+
+/* Pug emits adjacent inline elements. Ignore template indentation between menu items. */
+.butterfly #nav #menus, .butterfly #nav:not(.hide-menu) .menus_items { display: inline-flex; align-items: baseline; }
+.butterfly #nav.hide-menu #menus { align-items: flex-start; }
+.DocSearch-Modal:has(.halo-search-error) .DocSearch-NoResults { display: none; }

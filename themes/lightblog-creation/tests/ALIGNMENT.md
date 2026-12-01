@@ -17,6 +17,7 @@
 | 创造纪事 | build/src/App、Layout、HomePage、ArchivesPage、ArticlesPage、PostPage | 时间轴、检索、排序、目录、按年归档、双语、文章详情及代码复制 |
 | 日常博客首页与阅读 | blog/_config.butterfly.yml、themes/butterfly/layout/index、post、includes | 阅读页已在 1440 与 390 宽度对照目录点击、高亮、阅读进度、简繁切换、深色模式保留和回顶。已验证桌面阅读模式与栏宽、手机侧栏菜单、代码折叠和图片缩放。用七篇跨年文章验证上一篇通向更新文章、下一篇通向更早文章，共同标签数量决定推荐优先级，最多六条。推荐卡在 390、720、1440 宽度对照尺寸和桌面悬停摘要。验证管理端置顶后博客首页显示图钉，无封面时正文卡使用整栏。博客搜索仍待对齐。 |
 | 博客索引 | themes/butterfly/layout/archive、category、tag、page | 归档每年一个标题；实测按年、月筛选的计数和分页，侧栏月份可跳转。已在 390、800、1440 宽度对照归档、分类树、标签云、分类和标签详情的布局及手机导航。使用 Halo 发布数据核验子分类计数、稀有和常用标签字号、空分类、首页与索引的跨页跳转。 |
+| 博客搜索 | themes/butterfly/layout/includes/third-party/search/docsearch.pug、header/nav.pug | 参考站线上旧参数 indexName 与 DocSearch 5.2.0 不兼容。compare_blog_search.py 在测试浏览器内修正为 indices，用相同数据对照 390、800、1440 宽度的入口、弹窗、匹配行、高亮、无结果和清除。独立 Halo 验证标题和正文搜索、回车进入文章、历史记录和撤下后不可检索。本地模拟断线和恢复。 |
 | 管理台 | Halo 创世内容、主题设置、文章、独立页面、分类、菜单、评论 | 设置保存与刷新、附件替换、排序、分类绑定、发布与撤下、权限、升级保留已有数据 |
 | 服务器安装 | theme.yaml、settings.yaml、templates、ui-plugin | 本地安装包回放，再验证服务器环境的路径、资源、缓存和升级 |
 

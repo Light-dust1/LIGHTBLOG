@@ -24,11 +24,18 @@
   <img class="blog-header-cover" th:if="${post != null and not #strings.isEmpty(post.spec.cover)}" th:src="${post.spec.cover}" alt="">
   <nav id="nav"><span id="blog-info"><a class="nav-site-title" th:href="@{/(channel='blog')}"><span class="site-name" th:text="${site.title}"></span></a>
     <a th:if="${post != null}" class="nav-page-title" th:href="@{/(channel='blog')}"><span class="site-name" th:text="${post?.spec?.title ?: site.title}"></span><span class="site-name"><i class="fa-solid fa-circle-arrow-left"></i> 返回首页</span></a></span>
-    <div id="menus"><button th:if="${pluginFinder.available('PluginSearchWidget')}" data-search hidden type="button" aria-label="搜索文章">搜索</button>
-      <div th:replace="~{fragments/butterfly :: menus}"></div><div id="toggle-menu"><button type="button" class="site-page" aria-label="菜单"><i class="fas fa-bars fa-fw"></i></button></div></div>
+    <div id="menus"><div id="search-button"><span class="site-page social-icon search" role="button" tabindex="0" aria-label="搜索文章"><i class="fas fa-search fa-fw"></i><span> 搜索</span></span></div>
+      <div th:replace="~{fragments/butterfly :: menus}"></div><div id="toggle-menu"><span class="site-page" role="button" tabindex="0" aria-label="菜单"><i class="fas fa-bars fa-fw"></i></span></div></div>
   </nav>
   <th:block th:if="${post != null and not #strings.isEmpty(post.spec.cover)}"><div th:replace="~{fragments/butterfly :: postInfo}"></div></th:block>
 </header>
+<div class="docsearch-wrap"><div id="docsearch" hidden th:data-endpoint="@{/apis/api.halo.run/v1alpha1/indices/-/search}"></div></div>
+<template id="blog-search-error"><div class="DocSearch-ErrorScreen halo-search-error" role="status">
+  <div class="DocSearch-Screen-Icon"><svg aria-hidden="true" width="40" height="40" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M19 4.8a16 16 0 00-2-1.2m-3.3-1.2A16 16 0 001.1 4.7M16.7 8a12 12 0 00-2.8-1.4M10 6a12 12 0 00-6.7 2M12.3 14.7a4 4 0 00-4.5 0M14.5 11.4A8 8 0 0010 10M3 16L18 2M10 18h0"/></svg></div>
+  <p class="DocSearch-Title">Unable to fetch results</p><p class="DocSearch-Help">You might want to check your network connection.</p>
+</div></template>
+<link rel="stylesheet" th:href="${#theme.assets('/blog-search.css')}">
+<script type="module" th:src="${#theme.assets('/blog-search.js')}"></script>
 <div id="rightside"><div id="rightside-config-hide">
   <button th:if="${post != null}" id="readmode" type="button" title="阅读模式"><i class="fas fa-book-open"></i></button>
   <button id="translateLink" type="button" title="简繁转换">简</button>

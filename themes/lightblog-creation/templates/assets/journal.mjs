@@ -46,9 +46,5 @@ if (typeof document !== "undefined") {
       copyFriend.textContent = "请选中文字复制";
     }
   });
-  const search = document.querySelector("[data-search]");
-  if (search) {
-    search.hidden = false;
-    search.addEventListener("click", () => window.SearchWidget?.open());
-  }
+
 }
