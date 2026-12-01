@@ -309,6 +309,9 @@ const ArchiveBook = ({ open, onClose, items }) => {
 
 const Features = ({ cards, gallery, stills, stillVideos }) => {
   const [archiveOpen, setArchiveOpen] = useState(false);
+  const gridRows = cards.length === 3
+    ? "h-[135vh] grid-rows-3" : "min-h-[135vh] auto-rows-[minmax(18rem,1fr)]";
+  const cardPositions = ["row-span-1 md:row-span-2", "row-span-1 ms-32 md:ms-0"];
   const archiveItems = [
     ...cards,
     { index: String(cards.length + 1).padStart(2, "0"), title: "安静影像", subtitle: "片段四",
@@ -366,9 +369,9 @@ const Features = ({ cards, gallery, stills, stillVideos }) => {
         <ExhibitTilt className="border-hsla relative mb-7 h-96 w-full overflow-hidden rounded-[1.75rem] md:h-[65vh]">
           <ExhibitCard {...cards[0]} videoPriority />
         </ExhibitTilt>
-        <div className="features-bento-grid grid min-h-[135vh] w-full grid-cols-2 auto-rows-[minmax(18rem,1fr)] gap-7">
+        <div className={`features-bento-grid grid w-full grid-cols-2 gap-7 ${gridRows}`}>
           {cards.slice(1).map((item, index) =>
-            <ExhibitTilt key={item.index} className={index === 0 ? "bento-tilt_1 row-span-1 rounded-[1.75rem] md:col-span-1 md:row-span-2" : "bento-tilt_1 rounded-[1.75rem]"}>
+            <ExhibitTilt key={item.index} className={`bento-tilt_1 rounded-[1.75rem] md:col-span-1 ${cardPositions[index] || ""}`}>
               <ExhibitCard {...item} />
             </ExhibitTilt>
           )}

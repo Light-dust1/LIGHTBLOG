@@ -6,21 +6,25 @@
 .creation-home .hero-content p { color:var(--hero-description-ink,white); }
 .scroll-hint { animation:hint-pulse 2s infinite; }
 @keyframes hint-pulse { 50% { opacity:.5 } }
-.motion-stage { color:#241322; background:#fff8f1; display:flow-root; overflow-x:clip; }
-.motion-stage :where(h1,h2,h3,p,figure) { margin:0; }
+.motion-stage { color:#241322; background:#fff8f1; line-height:1.5; display:flow-root; overflow-x:clip; }
+/* The reference uses Tailwind Preflight. Keep its element defaults inside the imported stages. */
+:where(.motion-stage, .motion-stage *, .motion-stage *::before, .motion-stage *::after) {
+  border-width: 0; border-style: solid; border-color: #e5e7eb;
+}
+:where(.motion-stage h1,.motion-stage h2,.motion-stage h3,.motion-stage p,.motion-stage figure) { margin:0; }
 .motion-stage :where(button,a) { cursor:pointer; }
 .motion-stage :where(button) { font:inherit; }
 .motion-stage :where(img,video) { max-width:100%; }
 .motion-stage :where(button:not([class])) { color:inherit; }
 .creation-home .cover-picker[open] { display:block; }
-.motion-stage .animated-title { line-height:.91; }
+
 .motion-stage .source-lottery-section { width:100%; }
 .creation-home .article-finder-toggle { z-index:9; }
 @media(prefers-reduced-motion:reduce) {
   .scroll-hint, .motion-stage *, .motion-stage *::after, .motion-stage *::before { animation-duration:.01ms!important; transition-duration:.01ms!important; }
   .motion-stage .animated-word { opacity:1!important; transform:none!important; }
 }
-html:has(.cover-picker[open]) { scrollbar-gutter:auto; }
+html:has(.creation-home) { scrollbar-gutter:auto; }
 .fan-leaf { pointer-events:none; }
 .fan-leaf__button,.fan-leaf .cover-picker__retry { pointer-events:auto; }
 .motion-navigation :where(a), .nav-mobile-root a { text-decoration:none; color:inherit; }

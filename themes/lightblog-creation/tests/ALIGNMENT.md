@@ -4,8 +4,8 @@
 
 | 范围 | 参考源码入口 | 尚需覆盖或补验的行为 |
 | --- | --- | --- |
-| 首页首屏与换景 | main/src/components/Hero、HeroWordmark、cover-picker | 已核对原始四图、四个视口布局、键盘、取消、重试。仍需对齐展开过程中间帧、滚动裁切和签名笔画 |
-| 首页滚动与展厅 | About、Features、Story | 已测默认五页档案翻页、循环和跳转。明信片固定与释放、卡片倾斜、视频进入视口和离开、信封悬浮和触屏仍需对照。 |
+| 首页首屏与换景 | main/src/components/Hero、HeroWordmark、cover-picker | 已核对四张原图、四个视口布局、键盘、取消和重试。桌面核对扇叶高亮、穗摆、投影九个时刻、花瓣及选中后换景；手机已验证触屏换景。两端核对封面滚动裁切与反向滚动，同字签名逐笔采样。 |
+| 首页滚动与展厅 | About、Features、Story | 已测默认五页档案翻页、循环和跳转，桌面与手机的明信片固定、铺满、释放、反向滚动、卡片布局、视频进入与离开及信封显现，桌面已测倾斜与复位。触屏操作信封、非默认展厅配置仍待验收。 |
 | 抽取机 | Contact、contactLotteryState、wallpaperGiftLoader | 奖品、动效、说明、指定号码、历史、壁纸大图和下载 |
 | 全局导航及访客控制台 | layouts/SiteLayout、Navbar、VisitorNetworkBadge、site-console、Footer | 滚动隐藏、移动菜单、主题配色、音乐、访客网络信息、快捷访问和外链 |
 | 关于与作品详情 | pages/AboutSitePage、AboutProjectPage、public/about-preview.html、public/showcase | 个人卡、兴趣、项目详情、站点信息、有效与失效地址 |
@@ -20,4 +20,4 @@
 | 管理台 | Halo 创世内容、主题设置、文章、独立页面、分类、菜单、评论 | 设置保存与刷新、附件替换、排序、分类绑定、发布与撤下、权限、升级保留已有数据 |
 | 服务器安装 | theme.yaml、settings.yaml、templates、ui-plugin | 本地安装包回放，再验证服务器环境的路径、资源、缓存和升级 |
 
-运行 inventory_reference.py 可生成源文件标识和行数。运行 audit_public_pages.py 可采集桌面和手机下各入口的 HTTP 状态、浏览器异常和关键节点。缺少映射的入口标记为 unmapped。节点存在、HTTP 200 和数据条数均不足以证明交互一致。compare_home.py 与 compare_glimmer.py 对各自覆盖的交互及尺寸实施断言。
+运行 inventory_reference.py 可生成源文件标识和行数。运行 audit_public_pages.py 可采集桌面和手机下各入口的 HTTP 状态、浏览器异常和关键节点。缺少映射的入口标记为 unmapped。节点存在、HTTP 200 和数据条数均不足以证明交互一致。compare_home.py 检查四个视口和封面加载重试。compare_home_motion.py 校验扇面动画和签名采样，指定 --output 时会把同一画面的桌面截图逐像素比对。compare_home_stages.py 检查明信片、卡片和信封。

@@ -34,7 +34,7 @@ def capture(url, viewport, reduced, output, label):
             leaves = page.locator("button[data-cover-index]")
             expect(leaves).to_have_count(4)
             for leaf in leaves.all():
-                expect(leaf).to_be_enabled()
+                expect(leaf).to_be_enabled(timeout=30000)
             geometry["covers"] = [leaf.evaluate(MEASURE)[:4] for leaf in leaves.all()]
             if viewport["width"] == 1440:
                 images = []

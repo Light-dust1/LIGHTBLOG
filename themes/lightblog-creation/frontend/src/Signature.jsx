@@ -1,19 +1,29 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { getHeroWordmarkStyle } from "./heroWordmarkTheme";
 
-import glyphs from "./signature-glyphs.json";
+import font from "./signature-glyphs.json";
+
+const fontScale = 130 / font.unitsPerEm;
 
 function layoutGlyphs(text) {
   let advance = 0;
   const paths = [];
   for (const char of text) {
-    const glyph = glyphs[char];
+    const glyph = font.glyphs[char];
     if (!glyph) return null;
-    paths.push({ char, d: glyph.d, x: advance });
-    advance += glyph.advance;
+    // The reference rounds coordinates after placing the letter on the baseline.
+    const d = glyph.commands.map(([type, ...coords]) => {
+      const placed = coords.map((value, index) => {
+        const origin = index % 2 === 0 ? advance : 0;
+        return Number((origin + value * fontScale).toFixed(2));
+      });
+      return type + placed.join(" ");
+    }).join("");
+    paths.push({ char, d });
+    advance += glyph.advance * fontScale;
   }
-  return paths.length ? { paths, width: advance + 91 } : null;
+  return paths.length ? { paths, width: advance } : null;
 }
 
 // Apple hello-style timing — give the feeling of ONE continuous pen stroke:
@@ -34,7 +44,7 @@ const getGlyphStyle = (index, length) => ({
 });
 
 const HeroWordmark = ({ index: heroIndex, text }) => {
-  const layout = layoutGlyphs(text);
+  const layout = useMemo(() => layoutGlyphs(text), [text]);
   const svgRef = useRef(null);
   const [pathLengths, setPathLengths] = useState([]);
 
@@ -95,12 +105,11 @@ const HeroWordmark = ({ index: heroIndex, text }) => {
             <stop offset="100%" stopColor="var(--hero-wordmark-fill-end)" />
           </linearGradient>
         </defs>
-        <g transform={`translate(45.5 169.39) scale(${446.81 / (layout.width - 91)} 1)`}>
+        <g transform={`translate(45.5 169.39) scale(${446.81 / layout.width} 1)`}>
           {layout.paths.map((path, index) => (
             <path
               key={`${path.char}-${index}`}
               className="hero-wordmark-glyph hero-wordmark-stroke-path hero-wordmark-fill-after"
-              transform={`translate(${path.x} 0)`}
               d={path.d}
               style={getGlyphStyle(index, pathLengths[index])}
             />

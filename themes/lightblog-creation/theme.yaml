@@ -9,7 +9,7 @@ spec:
   description: 带有沉浸式首页和扇面封面选择器的个人博客主题。
   settingName: theme-lightblog-creation-setting
   configMapName: theme-lightblog-creation-config
-  version: 0.8.0
+  version: 0.9.0
   customTemplates:
     post:
       - name: 摄影相册
