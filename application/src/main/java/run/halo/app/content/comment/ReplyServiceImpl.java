@@ -154,7 +154,8 @@ public class ReplyServiceImpl extends AbstractCommentService implements ReplySer
 
         var populateOwnerMono = fetchCurrentUser()
                 .switchIfEmpty(Mono.error(new IllegalArgumentException("Reply owner must not be null.")))
-                .doOnNext(user -> reply.getSpec().setOwner(toCommentOwner(user)));
+                .flatMap(this::authenticatedOwner)
+                .doOnNext(reply.getSpec()::setOwner);
         if (reply.getSpec().getOwner() == null) {
             steps.add(populateOwnerMono);
         }

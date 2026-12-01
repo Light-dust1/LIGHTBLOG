@@ -1669,11 +1669,21 @@
         ],
         "type": "object",
         "properties": {
+          "ipRegion": {
+            "type": "string",
+            "description": "Coarse region captured when the message was posted.",
+            "readOnly": true
+          },
           "metadata": {
             "$ref": "#/components/schemas/Metadata"
           },
           "owner": {
             "$ref": "#/components/schemas/OwnerInfo"
+          },
+          "siteOwner": {
+            "type": "boolean",
+            "description": "Whether the author posted as a site administrator.",
+            "readOnly": true
           },
           "spec": {
             "$ref": "#/components/schemas/CommentSpec"
@@ -1755,6 +1765,11 @@
         ],
         "type": "object",
         "properties": {
+          "ipRegion": {
+            "type": "string",
+            "description": "Coarse region captured when the message was posted.",
+            "readOnly": true
+          },
           "metadata": {
             "$ref": "#/components/schemas/Metadata"
           },
@@ -1763,6 +1778,11 @@
           },
           "replies": {
             "$ref": "#/components/schemas/ListResultReplyVo"
+          },
+          "siteOwner": {
+            "type": "boolean",
+            "description": "Whether the author posted as a site administrator.",
+            "readOnly": true
           },
           "spec": {
             "$ref": "#/components/schemas/CommentSpec"
@@ -3101,11 +3121,21 @@
         ],
         "type": "object",
         "properties": {
+          "ipRegion": {
+            "type": "string",
+            "description": "Coarse region captured when the message was posted.",
+            "readOnly": true
+          },
           "metadata": {
             "$ref": "#/components/schemas/Metadata"
           },
           "owner": {
             "$ref": "#/components/schemas/OwnerInfo"
+          },
+          "siteOwner": {
+            "type": "boolean",
+            "description": "Whether the author posted as a site administrator.",
+            "readOnly": true
           },
           "spec": {
             "$ref": "#/components/schemas/ReplySpec"

@@ -1,57 +1,10 @@
-const comments = "/apis/api.halo.run/v1alpha1/comments";
-const singlePage = {group: "content.halo.run", version: "v1alpha1", kind: "SinglePage"};
-
-function displayItem(record, parentId = 0) {
-  const {spec, metadata} = record;
-  const owner = record.owner || spec.owner;
-  return {
-    id: metadata.name,
-    parentId,
-    nickname: owner?.displayName || "访客",
-    avatar: owner?.avatar,
-    isLoginUser: owner?.kind === "User",
-    content: spec.raw,
-    createdAt: spec.creationTime || metadata.creationTimestamp,
-    replies: [],
-  };
-}
-
-export function friendsThread(comment, replies) {
-  const root = displayItem(comment);
-  const byId = new Map(replies.map(reply => {
-    const item = displayItem(reply, reply.spec.quoteReply || root.id);
-    return [item.id, item];
-  }));
-  for (const item of byId.values()) {
-    // An earlier reply may have been hidden or deleted by a moderator.
-    const parent = byId.get(item.parentId) || root;
-    parent.replies.push(item);
-  }
-  return root;
-}
-
-async function readPublic(url, signal) {
-  const response = await fetch(url, {credentials: "omit", headers: {Accept: "application/json"}, signal});
-  if (!response.ok) throw new Error("读取留言失败");
-  return response.json();
-}
+import {comments, singlePage, displayItem, loadCommentThreads} from "./publicComments.js";
+export {friendsThread} from "./publicComments.js";
 
 export async function loadFriendsPage(subject, page, size, signal) {
   if (!subject) return {ok: true, data: {items: [], total: 0}};
   try {
-    const query = new URLSearchParams({...singlePage, name: subject, page, size, withReplies: true, replySize: size});
-    const result = await readPublic(comments + "?" + query, signal);
-    const items = await Promise.all(result.items.map(async comment => {
-      let batch = comment.replies;
-      const replies = [...(batch?.items || [])];
-      while (batch?.hasNext) {
-        const next = new URLSearchParams({page: batch.page + 1, size});
-        batch = await readPublic(comments + "/" + encodeURIComponent(comment.metadata.name) + "/reply?" + next, signal);
-        replies.push(...batch.items);
-      }
-      return friendsThread(comment, replies);
-    }));
-    return {ok: true, data: {items, total: result.total}};
+    return {ok: true, data: await loadCommentThreads(subject, page, size, signal)};
   } catch {
     return {ok: false, data: {message: "加载留言失败，请刷新后重试。"}};
   }

@@ -33,6 +33,7 @@ import org.springframework.web.server.ServerWebExchange;
 import org.springframework.web.server.ServerWebInputException;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
+import run.halo.app.content.comment.CommentDisplay;
 import run.halo.app.content.comment.CommentRequest;
 import run.halo.app.content.comment.CommentService;
 import run.halo.app.content.comment.ReplyRequest;
@@ -61,6 +62,7 @@ public class CommentFinderEndpoint implements CustomEndpoint {
 
     private final CommentPublicQueryService commentPublicQueryService;
     private final CommentService commentService;
+    private final CommentDisplay commentDisplay;
     private final ReplyService replyService;
     private final SystemConfigFetcher environmentFetcher;
     private final RateLimiterRegistry rateLimiterRegistry;
@@ -146,6 +148,7 @@ public class CommentFinderEndpoint implements CustomEndpoint {
                 .flatMap(commentRequest -> {
                     Comment comment = commentRequest.toComment();
                     comment.getSpec().setIpAddress(IpAddressUtils.getIpAddress(request));
+                    commentDisplay.captureRegion(request, comment);
                     comment.getSpec().setUserAgent(HaloUtils.userAgentFrom(request));
                     return commentService.create(comment);
                 })
@@ -166,6 +169,7 @@ public class CommentFinderEndpoint implements CustomEndpoint {
                 .flatMap(replyRequest -> {
                     Reply reply = replyRequest.toReply();
                     reply.getSpec().setIpAddress(IpAddressUtils.getIpAddress(request));
+                    commentDisplay.captureRegion(request, reply);
                     reply.getSpec().setUserAgent(HaloUtils.userAgentFrom(request));
                     return environmentFetcher
                             .fetchComment()

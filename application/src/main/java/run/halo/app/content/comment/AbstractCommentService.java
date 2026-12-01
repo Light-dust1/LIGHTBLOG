@@ -1,5 +1,6 @@
 package run.halo.app.content.comment;
 
+import java.util.HashMap;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.jsoup.Jsoup;
@@ -52,6 +53,27 @@ public abstract class AbstractCommentService {
         owner.setName(user.getMetadata().getName());
         owner.setDisplayName(user.getSpec().getDisplayName());
         return owner;
+    }
+
+    protected Mono<Comment.CommentOwner> authenticatedOwner(User user) {
+        var owner = toCommentOwner(user);
+        return ReactiveSecurityContextHolder.getContext()
+                .map(context -> {
+                    var auth = context.getAuthentication();
+                    return auth.isAuthenticated()
+                            && user.getMetadata().getName().equals(auth.getName())
+                            && AuthorityUtils.containsSuperRole(
+                                    AuthorityUtils.authoritiesToRoles(auth.getAuthorities()));
+                })
+                .defaultIfEmpty(false)
+                .map(siteOwner -> {
+                    if (siteOwner) {
+                        var annotations = new HashMap<String, String>();
+                        annotations.put(CommentDisplay.SITE_OWNER, "true");
+                        owner.setAnnotations(annotations);
+                    }
+                    return owner;
+                });
     }
 
     protected Mono<OwnerInfo> getOwnerInfo(Comment.CommentOwner owner) {

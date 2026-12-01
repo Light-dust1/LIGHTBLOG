@@ -82,6 +82,8 @@ class CommentPublicQueryServiceImplTest {
             result.getSpec().setCreationTime(null);
             JSONAssert.assertEquals("""
                     {
+                         "siteOwner":false,
+                         "ipRegion":"未知地区",
                          "metadata":{
                              "name":"1"
                          },

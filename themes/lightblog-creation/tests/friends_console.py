@@ -34,9 +34,11 @@ def verify_friends(console, visitor, base, publish):
     form.get_by_placeholder("怎么称呼你").fill("测试友邻")
     form.get_by_placeholder("you@example.com").fill(email)
     form.locator("textarea").fill(message)
+    visitor.set_extra_http_headers({"X-Halo-Comment-Region": "Forged"})
     with visitor.expect_response(lambda r: r.url == comment_api and r.request.method == "POST") as created:
         form.get_by_role("button", name="评论", exact=True).click()
     assert created.value.ok, created.value.text()
+    visitor.set_extra_http_headers({})
     expect(form).to_contain_text("等待审核")
     name = created.value.json()["metadata"]["name"]
     public = visitor.context.request
@@ -56,6 +58,10 @@ def verify_friends(console, visitor, base, publish):
     card = board.locator(".friends-comment-card")
     expect(card).to_contain_text(message)
     expect(card).to_contain_text("测试友邻")
+    expect(card).to_contain_text("本地")
+    expect(card).to_contain_text("访客")
+    guest = public.get(comment_api + query).json()["items"][0]
+    assert guest["ipRegion"] == "本地" and guest["siteOwner"] is False
     assert email not in public.get(comment_api + query).text()
     assert email not in card.inner_text()
     card.get_by_role("button", name="回复这条留言").click()
@@ -72,9 +78,12 @@ def verify_friends(console, visitor, base, publish):
             panel.get_by_role("button", name="提交回复", exact=True).click()
         assert reply.value.ok, reply.value.text()
         expect(panel.locator(".friends-comment-reply-card").last).to_contain_text(text)
+        expect(panel.locator(".friends-comment-reply-card").last).to_contain_text("站长")
     visitor.reload()
     expect(board.locator(".friends-comment-reply-card")).to_have_count(2)
     expect(board.locator(".friends-comment-reply-card").last).to_contain_text("第二层跟进")
+    replies = public.get(comment_api + "/" + name + "/reply").json()["items"]
+    assert len(replies) == 2 and all(r["siteOwner"] and r["ipRegion"] == "本地" for r in replies)
     board.get_by_role("button", name="收起", exact=True).click()
     expect(board.locator(".friends-comment-reply-card")).to_have_count(0)
     board.get_by_role("button", name="回复 2", exact=True).click()
@@ -105,6 +114,6 @@ def verify_friends(console, visitor, base, publish):
     assert signed.value.ok, signed.value.text()
     assert signed.value.json()["spec"]["owner"]["kind"] == "User"
     visitor.reload()
-    expect(visitor.locator(".friends-comment-card").filter(has_text="账户友链申请")).to_contain_text("已登录")
+    expect(visitor.locator(".friends-comment-card").filter(has_text="账户友链申请")).to_contain_text("站长")
     assert admin.put(settings, data=original).ok
     print("Friends: visitor submission, private email, moderation, anonymous login prompt, signed nested replies and collapse passed.", flush=True)

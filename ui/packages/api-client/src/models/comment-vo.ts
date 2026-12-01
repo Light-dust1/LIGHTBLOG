@@ -33,8 +33,16 @@ import type { OwnerInfo } from './owner-info';
  * A chunk of items.
  */
 export interface CommentVo {
+    /**
+     * Coarse region captured when the message was posted.
+     */
+    'ipRegion'?: string;
     'metadata': Metadata;
     'owner': OwnerInfo;
+    /**
+     * Whether the author posted as a site administrator.
+     */
+    'siteOwner'?: boolean;
     'spec': CommentSpec;
     'stats': CommentStatsVo;
     'status'?: CommentStatus;

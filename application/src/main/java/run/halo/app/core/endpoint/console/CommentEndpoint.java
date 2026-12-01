@@ -33,9 +33,11 @@ import run.halo.app.infra.utils.IpAddressUtils;
 public class CommentEndpoint implements CustomEndpoint {
 
     private final CommentService commentService;
+    private final CommentDisplay commentDisplay;
     private final ReplyService replyService;
 
-    public CommentEndpoint(CommentService commentService, ReplyService replyService) {
+    public CommentEndpoint(CommentService commentService, ReplyService replyService, CommentDisplay commentDisplay) {
+        this.commentDisplay = commentDisplay;
         this.commentService = commentService;
         this.replyService = replyService;
     }
@@ -98,6 +100,7 @@ public class CommentEndpoint implements CustomEndpoint {
                 .flatMap(commentRequest -> {
                     Comment comment = commentRequest.toComment();
                     comment.getSpec().setIpAddress(IpAddressUtils.getIpAddress(request));
+                    commentDisplay.captureRegion(request, comment);
                     comment.getSpec().setUserAgent(HaloUtils.userAgentFrom(request));
                     return commentService.create(comment);
                 })
@@ -113,6 +116,7 @@ public class CommentEndpoint implements CustomEndpoint {
                     reply.getSpec().setApproved(true);
                     reply.getSpec().setApprovedTime(Instant.now());
                     reply.getSpec().setIpAddress(IpAddressUtils.getIpAddress(request));
+                    commentDisplay.captureRegion(request, reply);
                     reply.getSpec().setUserAgent(HaloUtils.userAgentFrom(request));
                     // fix gh-2951
                     if (reply.getSpec().getHidden() == null) {

@@ -388,6 +388,8 @@ class CommentPublicQueryServiceIntegrationTest {
         String fakeReplyJson() {
             return """
                     {
+                        "siteOwner":false,
+                        "ipRegion":"未知地区",
                         "metadata":{
                             "name":"fake-reply"
                         },

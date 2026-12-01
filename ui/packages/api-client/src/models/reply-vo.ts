@@ -30,8 +30,16 @@ import type { ReplySpec } from './reply-spec';
  * A chunk of items.
  */
 export interface ReplyVo {
+    /**
+     * Coarse region captured when the message was posted.
+     */
+    'ipRegion'?: string;
     'metadata': Metadata;
     'owner': OwnerInfo;
+    /**
+     * Whether the author posted as a site administrator.
+     */
+    'siteOwner'?: boolean;
     'spec': ReplySpec;
     'stats': CommentStatsVo;
 }

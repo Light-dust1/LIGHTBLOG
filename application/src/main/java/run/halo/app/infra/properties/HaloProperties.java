@@ -33,6 +33,9 @@ public class HaloProperties implements Validator {
     /** Indicates if we use absolute permalink to post, page, category, tag and so on. */
     private boolean useAbsolutePermalink;
 
+    /** Exact transport peer addresses allowed to supply X-Halo-Comment-Region. */
+    private Set<String> commentRegionProxies = new HashSet<>();
+
     private Set<String> initialExtensionLocations = new HashSet<>();
 
     /**

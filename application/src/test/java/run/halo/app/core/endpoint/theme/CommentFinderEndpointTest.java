@@ -18,6 +18,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.web.reactive.server.WebTestClient;
 import reactor.core.publisher.Mono;
+import run.halo.app.content.comment.CommentDisplay;
 import run.halo.app.content.comment.CommentRequest;
 import run.halo.app.content.comment.CommentService;
 import run.halo.app.content.comment.ReplyRequest;
@@ -44,6 +45,9 @@ class CommentFinderEndpointTest {
 
     @Mock
     private CommentPublicQueryService commentPublicQueryService;
+
+    @Mock
+    private CommentDisplay commentDisplay;
 
     @Mock
     private CommentService commentService;

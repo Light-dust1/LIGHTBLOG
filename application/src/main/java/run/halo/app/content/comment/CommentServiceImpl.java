@@ -125,7 +125,7 @@ public class CommentServiceImpl extends AbstractCommentService implements Commen
         }
         return fetchCurrentUser()
                 .switchIfEmpty(Mono.error(new IllegalStateException("The owner must not be null.")))
-                .map(this::toCommentOwner)
+                .flatMap(this::authenticatedOwner)
                 .doOnNext(owner -> comment.getSpec().setOwner(owner))
                 .then();
     }

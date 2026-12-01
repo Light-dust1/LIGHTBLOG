@@ -6,6 +6,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.experimental.Accessors;
+import run.halo.app.content.comment.CommentDisplay;
 import run.halo.app.content.comment.OwnerInfo;
 import run.halo.app.core.extension.content.Comment;
 import run.halo.app.extension.MetadataOperator;
@@ -34,6 +35,20 @@ public class CommentVo implements ExtensionVoOperator {
 
     @Schema(requiredMode = REQUIRED)
     private CommentStatsVo stats;
+
+    @Schema(
+            accessMode = Schema.AccessMode.READ_ONLY,
+            description = "Whether the author posted as a site administrator.")
+    public boolean isSiteOwner() {
+        return spec != null && CommentDisplay.isSiteOwner(spec.getOwner());
+    }
+
+    @Schema(
+            accessMode = Schema.AccessMode.READ_ONLY,
+            description = "Coarse region captured when the message was posted.")
+    public String getIpRegion() {
+        return CommentDisplay.regionOf(metadata);
+    }
 
     /**
      * Convert {@link Comment} to {@link CommentVo}.
