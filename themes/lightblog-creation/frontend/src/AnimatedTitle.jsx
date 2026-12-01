@@ -46,7 +46,11 @@ const AnimatedTitle = ({ title, containerClass }) => {
             <span
               key={idx}
               className="animated-word"
-            >{word.replace(/<\/?b>/g, "")}</span>
+            >{word.split(/(<b>.*?<\/b>)/g).map((part, partIndex) =>
+              part.startsWith("<b>") && part.endsWith("</b>")
+                ? <b key={partIndex}>{part.slice(3, -4)}</b>
+                : part
+            )}</span>
           ))}
         </div>
       ))}

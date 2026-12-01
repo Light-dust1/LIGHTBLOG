@@ -312,11 +312,14 @@ const Features = ({ cards, gallery, stills, stillVideos }) => {
   const gridRows = cards.length === 3
     ? "h-[135vh] grid-rows-3" : "min-h-[135vh] auto-rows-[minmax(18rem,1fr)]";
   const cardPositions = ["row-span-1 md:row-span-2", "row-span-1 ms-32 md:ms-0"];
+  const stillIndex = String(cards.length + 1).padStart(2, "0");
+  const upcomingIndex = String(cards.length + 2).padStart(2, "0");
+  const lastIndex = String(cards.length + 3).padStart(2, "0");
   const archiveItems = [
     ...cards,
-    { index: String(cards.length + 1).padStart(2, "0"), title: "安静影像", subtitle: "片段四",
+    { index: stillIndex, title: "安静影像", subtitle: cards.length === 3 ? "片段四" : "片段 " + stillIndex,
       note: "一枚适合停下来多看一会儿的安静影像碎片。", src: stillVideos[0], poster: stills[0] },
-    { index: String(cards.length + 2).padStart(2, "0"), title: "More coming soon.", subtitle: "Feature Five",
+    { index: upcomingIndex, title: "More coming soon.", subtitle: cards.length === 3 ? "Feature Five" : "Feature " + upcomingIndex,
       note: "More coming soon.", src: stillVideos[1], poster: stills[1] }
   ];
 
@@ -378,7 +381,7 @@ const Features = ({ cards, gallery, stills, stillVideos }) => {
           <ExhibitTilt className="bento-tilt_1 rounded-[1.75rem] me-14 md:col-span-1 md:me-0">
             <ExhibitCard
               src={stillVideos[0]} poster={stills[0]}
-              index="04"
+              index={stillIndex}
               visualOnly
             />
           </ExhibitTilt>
@@ -387,7 +390,7 @@ const Features = ({ cards, gallery, stills, stillVideos }) => {
             <div className="relative flex size-full flex-col justify-between overflow-hidden bg-[#ffe7ef] p-5 text-[#241322]">
               <div className="absolute -right-14 -top-14 size-40 rounded-full bg-white/55 blur-2xl" />
               <p className="font-general text-[10px] uppercase tracking-[0.35em] text-[#b76e79]">
-                片段 05
+                片段 {upcomingIndex}
               </p>
               <h1 className="bento-title max-w-72 text-3xl font-black leading-none md:text-5xl">
                 M<b>o</b>re co<b>m</b>ing s<b>o</b>on.
@@ -399,7 +402,7 @@ const Features = ({ cards, gallery, stills, stillVideos }) => {
           <ExhibitTilt className="bento-tilt_2 rounded-[1.75rem]">
             <ExhibitCard
               src={stillVideos[1]} poster={stills[1]}
-              index="06"
+              index={lastIndex}
               visualOnly
             />
           </ExhibitTilt>

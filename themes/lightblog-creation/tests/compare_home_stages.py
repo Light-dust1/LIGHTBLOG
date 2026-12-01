@@ -4,6 +4,7 @@ import json
 import re
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from urllib.parse import urljoin
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -12,7 +13,7 @@ def capture(url, width, local):
     with sync_playwright() as host:
         browser = host.chromium.launch(channel="msedge")
         try:
-            page = browser.new_page(viewport={"width": width, "height": 860})
+            page = browser.new_page(viewport={"width": width, "height": 860}, has_touch=width < 768)
             page.goto(url, wait_until="domcontentloaded")
             spacer = page.locator(".pin-spacer:has(> #taoyao-screen-reveal)")
             expect(spacer).to_be_attached(timeout=30000)
@@ -71,7 +72,18 @@ def capture(url, width, local):
                 expect(card).not_to_have_attribute('style', re.compile('rotateX'))
             envelope = page.locator("article:has(#story-envelope-heading)")
             assert "story-envelope-cta--open" not in envelope.get_attribute("class").split()
-            envelope.scroll_into_view_if_needed()
+            if width < 768:
+                # Land just before the reveal, then scroll through it with a touchscreen swipe.
+                envelope.evaluate("e=>scrollTo({top:scrollY+e.getBoundingClientRect().top-innerHeight+10,behavior:'instant'})")
+                assert "story-envelope-cta--open" not in envelope.get_attribute("class").split()
+                touch = page.context.new_cdp_session(page)
+                touch.send("Input.dispatchTouchEvent", {"type":"touchStart","touchPoints":[{"x":180,"y":715}]})
+                for y in (670, 605, 540, 475, 410, 345):
+                    touch.send("Input.dispatchTouchEvent", {"type":"touchMove","touchPoints":[{"x":180,"y":y}]})
+                touch.send("Input.dispatchTouchEvent", {"type":"touchEnd","touchPoints":[]})
+                touch.detach()
+            else:
+                envelope.scroll_into_view_if_needed()
             page.wait_for_function("""document.querySelector('article:has(#story-envelope-heading)').className.includes('open')""")
             page.wait_for_function("""v => v.paused""", arg=video.element_handle())
             data["video_enter_leave"] = True
@@ -79,6 +91,19 @@ def capture(url, width, local):
                 const css=getComputedStyle(e),r=e.getBoundingClientRect();
                 return [Math.round(r.width),css.clipPath,css.borderRadius,e.className];
             }""")
+            letters = page.locator("#contact .animated-word b")
+            assert letters.all_text_contents() == ["O", "U"]
+            data["title_letter_fonts"] = letters.evaluate_all("els=>els.map(e=>getComputedStyle(e).fontFamily)")
+            if width < 768:
+                page.evaluate("scrollTo({top:0,behavior:'instant'})")
+                expect(envelope).not_to_be_in_viewport()
+                expect(envelope).to_have_class(re.compile("story-envelope-cta--open"))
+                action = envelope.locator("#realm-btn")
+                destination = urljoin(page.url, action.get_attribute("href"))
+                assert destination != page.url
+                action.tap()
+                page.wait_for_url(destination)
+                data["touch_reveal_persists_and_link_opens"] = True
             return data
         finally:
             browser.close()

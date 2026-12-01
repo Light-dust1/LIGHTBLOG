@@ -263,7 +263,7 @@ export default function SiteConsole({
               <div className="console-section-label">
                 <LuLayoutGrid aria-hidden="true" />
                 <span>从这里出发</span>
-                <span className="console-section-index">EXPLORE / 01–03</span>
+                <span className="console-section-index">EXPLORE / 01–{fragments[fragments.length - 1]?.id}</span>
               </div>
               <div className="console-fragment-grid">
                 {fragments.map((fragment, index) => {

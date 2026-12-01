@@ -5,6 +5,7 @@ from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
 from profile_console import verify_profile
+from exhibition_console import verify_exhibition
 
 
 def verify(port, package):
@@ -67,6 +68,7 @@ def verify(port, package):
         assert visitor.goto(base + "/").ok
         expect(visitor.locator(".visitor-network-chip--address")).to_have_text("测试地区")
         verify_profile(console, visitor, base)
+        verify_exhibition(console, visitor, base)
         browser.close()
 
 

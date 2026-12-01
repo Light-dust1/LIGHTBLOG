@@ -12,7 +12,8 @@ export function mountSiteLayout() {
   const room = document.getElementById("visitor-room");
   const fragments = [...room.querySelectorAll(".room-links a")].map((a,i) => ({
     id:String(i+1).padStart(2,"0"), title:a.querySelector("strong").textContent, description:a.querySelector("small").textContent,
-    href:a.getAttribute("href"), action:a.dataset.action, english:["PROJECT COSMOS","THE GARDEN","TIME ARCHIVE"][i%3],cover:["projects","blog","build"][i%3]
+    href:a.getAttribute("href"), action:a.dataset.action,
+    english:room.dataset.customEntries === "true" ? a.dataset.subtitle : ["PROJECT COSMOS","THE GARDEN","TIME ARCHIVE"][i]
   }));
   const updates = [...room.querySelectorAll(".post-row")].map(a => ({
     id:a.href,title:a.querySelector(".post-row-title").textContent,tag:a.dataset.tag,text:a.querySelector("p")?.textContent,date:a.querySelector("time")?.textContent,

@@ -58,7 +58,8 @@
       <details><summary>指定号码</summary><form data-code><label>三位数字 <input name="code" inputmode="numeric" pattern="[0-9]{3}" maxlength="3" placeholder="000" required></label> <button>确认</button></form></details>
     </div>
   </section>
-  <dialog th:fragment="room" class="visitor-room" id="visitor-room" aria-labelledby="room-title">
+  <dialog th:fragment="room" class="visitor-room" id="visitor-room" aria-labelledby="room-title"
+          th:data-custom-entries="${not #lists.isEmpty(exhibit?.cards)}">
     <form method="dialog"><button aria-label="关闭控制台" autofocus>关闭 ×</button></form>
     <p class="edition" th:text="|${site.title} / CONTROL ROOM|"></p><h2 id="room-title">控制台.</h2>
     <div class="room-columns">
