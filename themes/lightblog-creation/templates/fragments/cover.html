@@ -1,0 +1,14 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+  <button th:fragment="choice(number, label, full, thumbnail)" class="cover-leaf" type="button"
+          th:attr="data-cover=${number},data-label=${label},data-src=${full},data-thumb=${thumbnail},aria-label=|选用封面：${label}|"
+          aria-pressed="false">
+    <img class="cover-leaf-image" decoding="async" alt="">
+    <span class="cover-leaf-caption">
+      <span class="cover-leaf-number" th:text="${'0' + number}">01</span>
+      <span th:text="${label}">封面名称</span>
+    </span>
+  </button>
+</body>
+</html>

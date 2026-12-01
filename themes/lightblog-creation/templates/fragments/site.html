@@ -1,0 +1,74 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(pageTitle)">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="${pageTitle}">LIGHTBLOG</title>
+  <link rel="stylesheet" th:href="${#theme.assets('/creation.css')}">
+</head>
+<body>
+  <header th:fragment="navigation(immersive)"
+          class="site-nav"
+          th:classappend="${immersive} ? 'site-nav--hero' : ''"
+          th:with="menu=${menuFinder.getPrimary()}">
+    <a class="site-brand" th:href="@{/}" aria-label="站点首页">
+      <span class="brand-mark" aria-hidden="true">✦</span>
+      <span th:text="${site.title}">LIGHTBLOG</span>
+    </a>
+    <nav class="site-menu" aria-label="主导航">
+      <th:block th:if="${menu != null and not #lists.isEmpty(menu.menuItems)}">
+        <a th:each="item : ${menu.menuItems}"
+           th:href="@{${item.status.href}}"
+           th:target="${item.spec.target?.value}"
+           rel="noopener"
+           th:text="${item.status.displayName}">文章</a>
+      </th:block>
+      <th:block th:if="${menu == null or #lists.isEmpty(menu.menuItems)}">
+        <a th:href="@{/}">首页</a>
+        <a th:href="@{/archives}">文章</a>
+        <a th:href="@{/categories}">分类</a>
+      </th:block>
+    </nav>
+    <button th:if="${immersive}" type="button" class="cover-open" data-cover-open
+            aria-haspopup="dialog" aria-controls="cover-picker" hidden>
+      <span class="cover-icon" aria-hidden="true"></span> 切换封面
+    </button>
+  </header>
+
+  <footer th:fragment="footer" class="site-footer">
+    <a th:href="@{/}" th:text="${site.title}">LIGHTBLOG</a>
+    <halo:footer />
+  </footer>
+
+  <th:block th:fragment="postList(entries)">
+    <p class="empty-list" th:if="${#lists.isEmpty(entries)}">这里还没有文章。</p>
+    <ul class="post-list" th:unless="${#lists.isEmpty(entries)}">
+      <li th:each="entry : ${entries}">
+        <a class="post-row" th:href="@{${entry.status.permalink}}">
+          <span class="post-row-title" th:text="${entry.spec.title}">文章标题</span>
+          <time th:if="${entry.spec.publishTime != null}"
+                th:datetime="${entry.spec.publishTime}"
+                th:text="${#temporals.format(entry.spec.publishTime, 'yyyy.MM.dd')}">2026.12.01</time>
+          <span aria-hidden="true">↗</span>
+        </a>
+      </li>
+    </ul>
+  </th:block>
+
+  <nav th:fragment="pagination(result, suffix)" class="pagination"
+       aria-label="文章分页" th:if="${result.hasPrevious() or result.hasNext()}">
+    <a th:if="${result.hasPrevious()}" th:href="@{${result.prevUrl + suffix}}" rel="prev">← 上一页</a>
+    <a th:if="${result.hasNext()}" th:href="@{${result.nextUrl + suffix}}" rel="next">下一页 →</a>
+  </nav>
+
+  <th:block th:fragment="terms(items, emptyMessage)">
+    <p class="empty-list" th:if="${#lists.isEmpty(items)}" th:text="${emptyMessage}"></p>
+    <ul class="term-list" th:unless="${#lists.isEmpty(items)}">
+      <li th:each="item : ${items}">
+        <a th:href="@{${item.status.permalink}}" th:text="${item.spec.displayName}">分类</a>
+      </li>
+    </ul>
+  </th:block>
+
+</body>
+</html>

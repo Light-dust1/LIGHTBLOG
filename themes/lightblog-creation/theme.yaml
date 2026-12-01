@@ -1,0 +1,13 @@
+apiVersion: theme.halo.run/v1alpha1
+kind: Theme
+metadata:
+  name: theme-lightblog-creation
+spec:
+  displayName: LIGHTBLOG 创世
+  author:
+    name: LIGHTBLOG
+  description: 带有沉浸式首页和扇面封面选择器的个人博客主题。
+  settingName: theme-lightblog-creation-setting
+  configMapName: theme-lightblog-creation-config
+  version: 0.1.0
+  requires: ">=2.26.0"

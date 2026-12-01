@@ -1,0 +1,67 @@
+<!doctype html>
+<html th:lang="${#locale.toLanguageTag()}" lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/site :: head(${site.title})}"></head>
+<body th:with="home=${theme.config?.home},
+               cover1=${home?.cover1 ?: #theme.assets('/covers/01.webp')},
+               cover2=${home?.cover2 ?: #theme.assets('/covers/02.webp')},
+               cover3=${home?.cover3 ?: #theme.assets('/covers/03.webp')},
+               cover4=${home?.cover4 ?: #theme.assets('/covers/04.webp')},
+               label1=${home?.label1 ?: '潮汐观测站'},
+               label2=${home?.label2 ?: '山城余晖'},
+               label3=${home?.label3 ?: '雨后温室'},
+               label4=${home?.label4 ?: '星落高原'}">
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero-media" aria-hidden="true">
+      <img class="hero-image" data-hero-image th:src="${cover1}"
+           th:attr="data-fallback=${#theme.assets('/covers/01.webp')}" alt="" fetchpriority="high">
+    </div>
+    <header th:replace="~{fragments/site :: navigation(true)}"></header>
+    <div class="hero-content">
+      <h1 id="hero-title" th:text="${site.title}">LIGHTBLOG</h1>
+      <p th:text="${home?.introduction ?: '记录所学，也收藏日常里的微光。'}">记录所学，也收藏日常里的微光。</p>
+      <a class="explore" href="#articles"><span>探索文章</span><span aria-hidden="true">↓</span></a>
+    </div>
+    <p class="hero-cover-name"><span class="cover-index" data-hero-number>01</span><span data-hero-label th:text="${label1}">潮汐观测站</span></p>
+  </section>
+
+  <main id="articles" class="articles">
+    <div class="articles-heading">
+      <h2>最新文章</h2>
+      <a th:href="@{/archives}">全部文章 <span aria-hidden="true">↗</span></a>
+    </div>
+    <th:block th:replace="~{fragments/site :: postList(${posts.items})}"></th:block>
+    <nav th:replace="~{fragments/site :: pagination(${posts}, '#articles')}"></nav>
+  </main>
+  <footer th:replace="~{fragments/site :: footer}"></footer>
+
+  <dialog id="cover-picker" class="cover-picker" aria-labelledby="cover-title">
+    <div class="cover-backdrop" aria-hidden="true">
+      <div class="cover-mosaic">
+        <img decoding="async" alt=""><img decoding="async" alt="">
+        <img decoding="async" alt=""><img decoding="async" alt="">
+      </div>
+      <img class="cover-preview" data-cover-preview decoding="async" alt="">
+    </div>
+    <div class="cover-picker-heading">
+      <h2 id="cover-title">选择封面</h2>
+      <button type="button" class="cover-close" data-cover-close aria-label="关闭封面选择" autofocus>
+        <span aria-hidden="true">×</span>
+      </button>
+    </div>
+    <div class="cover-picker-body">
+      <div class="cover-fan" aria-label="可选封面" role="group">
+        <button th:replace="~{fragments/cover :: choice(1, ${label1}, ${cover1}, ${home?.cover1 ?: #theme.assets('/covers/01-thumb.webp')})}"></button>
+        <button th:replace="~{fragments/cover :: choice(2, ${label2}, ${cover2}, ${home?.cover2 ?: #theme.assets('/covers/02-thumb.webp')})}"></button>
+        <button th:replace="~{fragments/cover :: choice(3, ${label3}, ${cover3}, ${home?.cover3 ?: #theme.assets('/covers/03-thumb.webp')})}"></button>
+        <button th:replace="~{fragments/cover :: choice(4, ${label4}, ${cover4}, ${home?.cover4 ?: #theme.assets('/covers/04-thumb.webp')})}"></button>
+        <span class="fan-pin" aria-hidden="true">✦</span>
+      </div>
+      <p class="cover-selection">
+        <span data-cover-number>01</span><span data-cover-label th:text="${label1}">潮汐观测站</span>
+      </p>
+      <p class="cover-feedback" data-cover-status role="status"></p>
+    </div>
+  </dialog>
+  <script type="module" th:src="${#theme.assets('/creation-covers.mjs')}"></script>
+</body>
+</html>

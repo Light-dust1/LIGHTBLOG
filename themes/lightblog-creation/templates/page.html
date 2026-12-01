@@ -1,0 +1,15 @@
+<!doctype html>
+<html th:lang="${#locale.toLanguageTag()}" lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/site :: head(${singlePage.spec.title + ' · ' + site.title})}"></head>
+<body class="reading-page">
+  <header th:replace="~{fragments/site :: navigation(false)}"></header>
+  <main id="content" class="reading-main">
+    <article>
+      <h1 th:text="${singlePage.spec.title}">页面标题</h1>
+      <div class="article-body" th:utext="${singlePage.content.content}"></div>
+    </article>
+    <halo:comment group="content.halo.run" kind="SinglePage" th:attr="name=${singlePage.metadata.name}" />
+  </main>
+  <footer th:replace="~{fragments/site :: footer}"></footer>
+</body>
+</html>

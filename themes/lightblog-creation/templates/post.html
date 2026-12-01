@@ -1,0 +1,19 @@
+<!doctype html>
+<html th:lang="${#locale.toLanguageTag()}" lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/site :: head(${post.spec.title + ' · ' + site.title})}"></head>
+<body class="reading-page">
+  <header th:replace="~{fragments/site :: navigation(false)}"></header>
+  <main id="content" class="reading-main">
+    <article>
+      <a class="back-link" th:href="@{/archives}">← 文章归档</a>
+      <h1 th:text="${post.spec.title}">文章标题</h1>
+      <time class="publication-date" th:if="${post.spec.publishTime != null}"
+            th:datetime="${post.spec.publishTime}"
+            th:text="${#temporals.format(post.spec.publishTime, 'yyyy.MM.dd')}"></time>
+      <div class="article-body" th:utext="${post.content.content}"></div>
+    </article>
+    <halo:comment group="content.halo.run" kind="Post" th:attr="name=${post.metadata.name}" />
+  </main>
+  <footer th:replace="~{fragments/site :: footer}"></footer>
+</body>
+</html>
