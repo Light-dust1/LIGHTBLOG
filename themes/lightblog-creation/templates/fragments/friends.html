@@ -1,0 +1,28 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org"><body>
+<th:block th:fragment="friends(title)" th:with="library=${theme.config?.collections}">
+  <main data-friends-stage data-channel="friends">
+    <h1 th:text="${title}"></h1>
+    <div th:if="${not #lists.isEmpty(library?.friendCards)}">
+      <a data-friend th:each="card : ${library.friendCards}" th:href="@{${card.url}}"
+         th:data-avatar="${card.avatar}" th:data-description="${card.description}"
+         th:data-note="${card.note}" th:text="${card.displayName}"></a>
+    </div>
+    <th:block th:if="${#lists.isEmpty(library?.friendCards) and not #strings.isEmpty(library?.friends)}">
+      <div th:each="menu : ${menuFinder.getByNames({library.friends})}">
+        <a data-friend th:each="item : ${menu.menuItems}" th:href="@{${item.status.href}}"
+           th:target="${item.spec.target?.value}" th:text="${item.status.displayName}"></a>
+      </div>
+    </th:block>
+    <pre data-friend-card th:text="|name: ${site.title}
+desc: ${library?.bio ?: site.subtitle ?: ''}
+url: ${site.url}
+avatar: ${site.logo ?: #theme.assets('/covers/tide-avatar.webp')}|"></pre>
+  </main>
+  <div th:if="${singlePage != null}" data-friends-board>
+    <div class="article-body" th:utext="${singlePage.content.content}"></div>
+    <halo:comment group="content.halo.run" kind="SinglePage" th:attr="name=${singlePage.metadata.name}" />
+  </div>
+  <script type="module" th:src="${#theme.assets('/friends.js')}"></script>
+</th:block>
+</body></html>

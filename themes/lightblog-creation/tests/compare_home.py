@@ -1,5 +1,6 @@
 """Run with uv run --with playwright python tests/compare_home.py LOCAL_URL REFERENCE_URL."""
 import argparse
+import hashlib
 import json
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -35,6 +36,15 @@ def capture(url, viewport, reduced, output, label):
             for leaf in leaves.all():
                 expect(leaf).to_be_enabled()
             geometry["covers"] = [leaf.evaluate(MEASURE)[:4] for leaf in leaves.all()]
+            if viewport["width"] == 1440:
+                images = []
+                for leaf in leaves.all():
+                    url = leaf.locator("img").evaluate("img => img.currentSrc || img.src")
+                    response = page.request.get(url)
+                    if not response.ok:
+                        raise RuntimeError(f"Cover returned HTTP {response.status}: {url}")
+                    images.append(hashlib.sha256(response.body()).hexdigest())
+                geometry["original_cover_sha256"] = images
             if output:
                 page.screenshot(path=output / f"{label}-{viewport['width']}-picker.png", animations="disabled")
             choice = leaves.nth(2)

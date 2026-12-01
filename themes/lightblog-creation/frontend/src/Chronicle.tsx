@@ -3,10 +3,16 @@ import { ArrowDown, ArrowDownUp, ArrowRight, ArrowUpRight, Bookmark, Check, Chev
 import { motion, useReducedMotion, useScroll } from 'motion/react';
 import { createRoot } from "react-dom/client";
 
-const content = document.querySelector("#chronicle-data").content;
+import { I18nProvider, useI18n } from "./chronicle/I18nContext";
+import { ChronicleLayout } from "./chronicle/Layout";
+import { ArticleDirectory, ArchiveTimeline } from "./chronicle/ListPages";
+
+const data = document.querySelector<HTMLTemplateElement>("#chronicle-data");
+const content = data.content;
 const chronicleEntries = Array.from(content.querySelectorAll("a")).map((node, index) => ({
   slug: node.dataset.id,
   href: node.href,
+  visits: Number(node.dataset.visits || 0),
   title: node.textContent,
   summary: node.dataset.summary || "",
   date: node.dataset.date || "",
@@ -16,7 +22,8 @@ const chronicleEntries = Array.from(content.querySelectorAll("a")).map((node, in
 })).sort((left, right) => right.date.localeCompare(left.date));
 const categories = ["all", ...new Set(chronicleEntries.map(entry => entry.category))];
 export function HomePage() {
-  const zh = !document.documentElement.lang.startsWith('en');
+  const { lang } = useI18n();
+  const zh = lang === 'zh';
   const reducedMotion = useReducedMotion();
   const [category, setCategory] = useState('all');
   const [query, setQuery] = useState('');
@@ -54,7 +61,7 @@ export function HomePage() {
   return (
     <div className="chronicle">
       <section className="chronicle-intro" aria-labelledby="chronicle-title">
-        <div className="chronicle-kicker"><span className="archive-status-dot" />THE TIME ARCHIVE<span className="chronicle-issue">{document.querySelector("#chronicle-data").dataset.site}</span></div>
+        <div className="chronicle-kicker"><span className="archive-status-dot" />THE TIME ARCHIVE<span className="chronicle-issue">{data.dataset.site}</span></div>
         <div className="chronicle-intro-line">
           <div><p className="chronicle-overline">{zh ? '一座小站的生长切片' : 'A small website, a growing story'}</p>
             <h1 id="chronicle-title">{zh ? '创造纪事' : 'The Chronicle'}<span className="chronicle-title-dot">.</span></h1>
@@ -151,4 +158,11 @@ export function HomePage() {
   );
 }
 
-createRoot(document.querySelector("#archive-main")).render(<HomePage />);
+const view = new URL(window.location.href).searchParams.get("view") || "home";
+const page = view === "archives" ? <ArchiveTimeline entries={chronicleEntries} /> :
+  view === "articles" ? <ArticleDirectory entries={chronicleEntries} /> : <HomePage />;
+createRoot(document.querySelector("#chronicle-root")).render(
+  <I18nProvider><ChronicleLayout view={view} site={data.dataset.site} home={data.dataset.home}>
+    {page}
+  </ChronicleLayout></I18nProvider>
+);

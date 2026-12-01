@@ -9,7 +9,8 @@
     </th:block>
     <th:block th:if="${index < 0}"><th:block th:replace="~{fragments/shelves :: summer}"></th:block></th:block>
   </th:block>
-  <main th:unless="${kind == 'profile' or kind == 'album'}" th:attr="data-channel=${kind}" th:class="${kind == 'glimmer' ? 'glimmer-page seasonal-page seasonal-page--summer' : (kind == 'videos' ? 'bili-hub-page seasonal-page seasonal-page--autumn' : 'friends-page seasonal-page seasonal-page--winter')}">
+  <th:block th:if="${kind == 'friends'}"><th:block th:replace="~{fragments/friends :: friends(${title})}"></th:block></th:block>
+  <main th:unless="${kind == 'profile' or kind == 'friends' or kind == 'album'}" th:attr="data-channel=${kind}" th:class="${kind == 'glimmer' ? 'glimmer-page seasonal-page seasonal-page--summer' : (kind == 'videos' ? 'bili-hub-page seasonal-page seasonal-page--autumn' : 'friends-page seasonal-page seasonal-page--winter')}">
     <th:block th:replace="~{fragments/seasonal :: scene(${kind})}"></th:block>
     <header th:unless="${kind == 'videos'}" th:class="${kind == 'glimmer' ? 'glimmer-page-hero seasonal-hero seasonal-hero--summer' : 'seasonal-hero seasonal-hero--winter friends-winter-hero--frameless'}">
       <p class="seasonal-hero__kicker" th:if="${kind == 'glimmer' or kind == 'friends'}" th:text="${kind == 'glimmer' ? 'Summer Glimmer' : 'Friends Page'}"></p>
@@ -19,7 +20,6 @@
     </header>
     <div th:class="${kind == 'glimmer' ? 'glimmer-content' : (kind == 'friends' ? 'friends-content' : 'autumn-recipes-shell')}" th:switch="${kind}">
       <th:block th:case="'glimmer'"><th:block th:replace="~{fragments/shelves :: summer}"></th:block></th:block>
-      <th:block th:case="'friends'"><th:block th:replace="~{fragments/shelves :: winter}"></th:block></th:block>
       <th:block th:case="'videos'"><th:block th:replace="~{fragments/shelves :: autumn}"></th:block></th:block>
     </div>
   </main>

@@ -1,0 +1,23 @@
+# 全站对齐验收记录
+
+前台参照提供的 taozhiyy 源码和运行站点，业务内容由当前 Halo 维护。AI 助手、AI 广场及 AI 流量模块不参加验收。管理台需要覆盖前台所需内容和配置，使用 Halo 的界面。当前版本处于逐项复核阶段。
+
+| 范围 | 参考源码入口 | 尚需覆盖或补验的行为 |
+| --- | --- | --- |
+| 首页首屏与换景 | main/src/components/Hero、HeroWordmark、cover-picker | 已核对原始四图、四个视口布局、键盘、取消、重试。仍需对齐展开过程中间帧、滚动裁切和签名笔画 |
+| 首页滚动与展厅 | About、Features、Story | 明信片固定与释放、卡片倾斜、视频进入视口和离开、档案翻页、信封悬浮和触屏 |
+| 抽取机 | Contact、contactLotteryState、wallpaperGiftLoader | 奖品、动效、说明、指定号码、历史、壁纸大图和下载 |
+| 全局导航及访客控制台 | layouts/SiteLayout、Navbar、VisitorNetworkBadge、site-console、Footer | 滚动隐藏、移动菜单、主题配色、音乐、访客网络信息、快捷访问和外链 |
+| 关于与作品详情 | pages/AboutSitePage、AboutProjectPage、public/about-preview.html、public/showcase | 个人卡、兴趣、项目详情、站点信息、有效与失效地址 |
+| 浮光集与相册 | pages/GlimmerPage、GalleryAlbumPage、data/galleryAlbums、data/moments | 已测展架与相册往返。仍需多图、碎语照片、图集切换及旧 gallery / moments 入口 |
+| 投稿与追番 | BiliHubPage、MyBiliVideos、AcgNavigation、acg-api/owner_videos* | 空列表与有数据、播放和退出、分页、手机展开与刷新、公开投稿更新 |
+| 友链与留言 | FriendsPage、FriendsApplicationBoard、GuestbookPage、EmojiPicker | 友链卡片与复制、访客和登录用户、提交、回复、分页、普通留言区维护状态 |
+| 登录与站长入口 | pages/LoginPage、pwa/appAccessGate、AppConsolePage | 公共登录呈现、返回来源，站长操作对应 Halo 管理功能 |
+| 奇想馆 | previews/project-gallery/src | 星空交互、目录筛选、移动端、作品详情、阅读器、主题、返回 |
+| 创造纪事 | build/src/App、Layout、HomePage、ArchivesPage、ArticlesPage、PostPage | 时间轴、检索、排序、目录、按年归档、双语、文章详情及代码复制 |
+| 日常博客首页与阅读 | blog/_config.butterfly.yml、themes/butterfly/layout/index、post、includes | 文章卡、分页、置顶、侧栏、文章正文与元信息、目录、相邻文章、搜索、阅读模式和深色模式 |
+| 博客索引 | themes/butterfly/layout/archive、category、tag、page | 年月归档、分类及标签总览与单项、分页、空集合、手机导航 |
+| 管理台 | Halo 创世内容、主题设置、文章、独立页面、分类、菜单、评论 | 设置保存与刷新、附件替换、排序、分类绑定、发布与撤下、权限、升级保留已有数据 |
+| 服务器安装 | theme.yaml、settings.yaml、templates、ui-plugin | 本地安装包回放，再验证服务器环境的路径、资源、缓存和升级 |
+
+运行 inventory_reference.py 可生成源文件标识和行数。运行 audit_public_pages.py 可采集桌面和手机下各入口的 HTTP 状态、浏览器异常和关键节点。缺少映射的入口标记为 unmapped。节点存在、HTTP 200 和数据条数均不足以证明交互一致。compare_home.py 与 compare_glimmer.py 对各自覆盖的交互及尺寸实施断言。

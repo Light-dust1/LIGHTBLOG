@@ -12,6 +12,9 @@
   scroll-behavior: smooth;
 }
 
+html:has(#chronicle-root), html:has(#gallery-canvas) { scrollbar-gutter: auto; }
+html:has(#chronicle-root) { color-scheme: light; }
+
 *, *::before, *::after { box-sizing: border-box; }
 body { margin: 0; }
 a { color: inherit; }

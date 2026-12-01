@@ -8,10 +8,10 @@
 <body th:if="${channelTitle != null and channel != 'projects' and channel != 'blog' and channel != 'growth'}" class="personal-page" th:insert="~{fragments/channel :: content(${channel},${channelTitle})}"></body>
 <body th:unless="${channelTitle != null}" class="creation-home" th:with="home=${theme.config?.home}, exhibit=${theme.config?.exhibition},
                stages=${exhibit?.sections != null ? exhibit.sections : {'postcard','exhibition','letter','draw'}},
-               cover1=${home?.cover1 ?: #theme.assets('/covers/tide-portrait.webp')},
-               cover2=${home?.cover2 ?: #theme.assets('/covers/festival.webp')},
-               cover3=${home?.cover3 ?: #theme.assets('/covers/atelier.webp')},
-               cover4=${home?.cover4 ?: #theme.assets('/covers/comet.webp')},
+               cover1=${home?.cover1 ?: #theme.assets('/immersive/hero-1.webp')},
+               cover2=${home?.cover2 ?: #theme.assets('/immersive/hero-2.webp')},
+               cover3=${home?.cover3 ?: #theme.assets('/immersive/hero-3.webp')},
+               cover4=${home?.cover4 ?: #theme.assets('/immersive/hero-4.webp')},
                label1=${home?.label1 ?: '海岸夜风'},
                label2=${home?.label2 ?: '山城灯会'},
                label3=${home?.label3 ?: '晴窗画室'},
@@ -21,11 +21,11 @@
     <strong class="hero-wordmark hero-wordmark-under" aria-hidden="true" th:text="${site.title}"></strong>
     <div class="hero-frame"><div class="hero-media" aria-hidden="true">
       <img class="hero-image" data-hero-image th:src="${cover1}"
-           th:attr="data-fallback=${#theme.assets('/covers/tide-portrait.webp')}" alt="" fetchpriority="high">
+           th:attr="data-fallback=${#theme.assets('/immersive/hero-1.webp')}" alt="" fetchpriority="high">
     </div>
     <div class="hero-content">
       <h1 id="hero-title" th:text="${home?.headline ?: 'WELCOME'}">WELCOME</h1>
-      <p th:text="${home?.introduction ?: '记录所学，也收藏日常里的微光。'}">记录所学，也收藏日常里的微光。</p>
+      <p th:text="${home?.introduction ?: 'This is only the beginning'}">记录所学，也收藏日常里的微光。</p>
       <button type="button" class="explore" data-explore aria-expanded="false" aria-controls="scroll-hint" hidden>➤ EXPLORE</button>
       <a id="scroll-hint" class="scroll-hint" th:href="${#lists.isEmpty(stages) ? '/?channel=blog' : '#' + stages[0]}">↓ 下滑探索</a>
     </div>

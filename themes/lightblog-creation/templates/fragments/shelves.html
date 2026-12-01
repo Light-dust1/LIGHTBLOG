@@ -10,17 +10,6 @@
   <section class="glimmer-notes" aria-label="碎语"><div class="glimmer-section-head"><h2>碎语</h2><span>All Notes</span></div>
     <div class="glimmer-notes-grid" th:unless="${#strings.isEmpty(library?.notes)}"><article class="glimmer-note" th:each="entry : ${postFinder.listByCategory(1,0,library.notes).items}"><div class="glimmer-note-meta"><time th:if="${entry.spec.publishTime != null}" th:text="${#temporals.format(entry.spec.publishTime,'yyyy · MM.dd')}"></time></div><div class="glimmer-note-lines"><a th:href="@{${entry.status.permalink}}" th:text="${entry.spec.title}"></a><p th:text="${entry.status.excerpt}"></p></div></article></div>
   </section></div>
-<div th:fragment="winter" th:with="library=${theme.config?.collections}">
-  <section><p class="seasonal-hero__kicker">Friends Grid</p><h2>小伙伴卡片</h2>
-    <p th:if="${#strings.isEmpty(library?.friends)}">友链册暂时为空。</p>
-    <th:block th:unless="${#strings.isEmpty(library?.friends)}"><div class="friend-grid" th:each="menu : ${menuFinder.getByNames({library.friends})}">
-      <a class="friends-winter-card" th:each="item : ${menu.menuItems}" th:href="@{${item.status.href}}" th:target="${item.spec.target?.value}" rel="noopener"><span class="friends-winter-avatar" th:text="${#strings.abbreviate(item.status.displayName,4)}"></span><strong th:text="${item.status.displayName}"></strong> ↗</a></div></th:block>
-  </section><section><p class="seasonal-hero__kicker">My Link</p><h2>我的友链</h2>
-  <div class="friends-verse-panel friends-winter-link-panel"><div class="friends-verse-panel__chrome friends-winter-link-panel__chrome"><span>friend-card.yaml</span><button data-copy-friend class="friends-winter-copy-button" type="button">复制</button></div>
-  <pre data-friend-card th:text="|name: ${site.title}
-url: ${site.url}
-avatar: ${site.logo ?: #theme.assets('/covers/tide-avatar.webp')}
-description: ${library?.bio ?: site.subtitle ?: ''}|"></pre></div></section></div>
 <section th:fragment="autumn" class="owner-videos" th:with="category=${theme.config?.collections?.videos}, entries=${#strings.isEmpty(category) ? {} : postFinder.listByCategory(1,0,category).items}">
   <div data-bili-stage><a th:each="video : ${theme.config?.collections?.biliUploads}" th:data-bvid="${video.bvid}" th:data-title="${video.title}" th:data-cover="${video.cover}" th:data-description="${video.description}" th:data-duration="${video.duration}" th:data-published-at="${video.publishedAt}" th:href="|${'https://www.bilibili.com/video/'}${video.bvid}/|" th:text="${video.title}"></a></div>
   <header th:if="${#lists.isEmpty(theme.config?.collections?.biliUploads) or not #lists.isEmpty(entries)}" class="owner-videos__heading"><div><p class="owner-videos__eyebrow">MY UPLOADS</p><h2>我的视频 <span th:text="|${#lists.size(entries)} 条投稿|"></span></h2></div></header>

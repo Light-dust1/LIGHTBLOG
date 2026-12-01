@@ -10,7 +10,7 @@ spec:
         - $formkit: text
           name: introduction
           label: 首屏简介
-          value: 记录所学，也收藏日常里的微光。
+          value: This is only the beginning
         - $formkit: attachment
           name: cover1
           label: 默认封面
@@ -236,3 +236,26 @@ spec:
           clearable: true
           autoSelect: false
           help: 到「菜单」维护友链名称、顺序和目标地址。
+        - $formkit: repeater
+          name: friendCards
+          label: 友链卡片
+          help: 按展示顺序填写。配置卡片后优先展示卡片，留空时使用上方友链菜单。
+          addLabel: 添加友链
+          items:
+            - $formkit: text
+              name: displayName
+              label: 站名
+              validation: required
+            - $formkit: url
+              name: url
+              label: 网站地址
+              validation: required
+            - $formkit: attachment
+              name: avatar
+              label: 头像
+            - $formkit: text
+              name: note
+              label: 短标签
+            - $formkit: textarea
+              name: description
+              label: 简介

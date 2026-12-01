@@ -12,7 +12,7 @@
   <section th:fragment="postcard" class="postcard" id="postcard">
     <p class="edition" th:text="|WELCOME TO ${site.title}|"></p>
     <h2 th:text="${exhibit?.postcardTitle ?: 'FEEL FREE TO KEEP <br /> SCROLLING DOWN'}"></h2>
-    <div class="postcard-track"><figure><img loading="lazy" th:src="${exhibit?.postcardImage ?: cover3}" alt=""><figcaption><span th:text="${site.title}"></span><small>SCROLL TO IMMERSE</small></figcaption></figure></div>
+    <div class="postcard-track"><figure><img loading="lazy" th:src="${exhibit?.postcardImage ?: #theme.assets('/immersive/about.webp')}" alt=""><figcaption><span th:text="${site.title}"></span><small>SCROLL TO IMMERSE</small></figcaption></figure></div>
   </section>
   <section th:fragment="exhibition" class="exhibit-section" id="exhibition">
     <header class="exhibit-intro"><div><p class="edition">VISUAL ARCHIVE</p><h2>影像展厅</h2></div>
@@ -33,7 +33,7 @@
   </section>
   <section th:fragment="letter" id="letter" class="letter-stage">
     <div class="story-heading"><p class="edition">FOLLOW-UP PLAN</p><h2>下一封来信</h2></div>
-    <figure class="story-photo"><img loading="lazy" th:src="${exhibit?.storyImage ?: cover4}" alt=""><figcaption th:text="${site.title}"></figcaption></figure>
+    <figure class="story-photo"><img loading="lazy" th:src="${exhibit?.storyImage ?: #theme.assets('/immersive/entrance.webp')}" alt=""><figcaption th:text="${site.title}"></figcaption></figure>
     <details class="letter"><summary th:text="${exhibit?.letterTitle ?: '写给路过的你'}"></summary>
       <p th:text="${exhibit?.letterText ?: '在这里，翻开最近写下的一页。'}"></p>
       <a th:href="@{${exhibit?.letterLink ?: '/?channel=blog'}}">打开看看 ↗</a>

@@ -12,7 +12,7 @@
 </head>
 <body>
   <header th:fragment="navigation(immersive)"
-          class="site-nav" th:data-avatar="${#theme.assets('/covers/tide-avatar.webp')}"
+          class="site-nav" th:data-avatar="${#theme.assets('/immersive/logo.png')}"
           th:classappend="${immersive} ? 'site-nav--hero' : ''"
           th:with="menu=${menuFinder.getPrimary()}, personalNav=${immersive and theme.config?.home?.usePrimary != true}, links=${theme.config?.collections}">
     <a class="site-brand" th:href="@{/}" aria-label="站点首页">
@@ -48,7 +48,7 @@
       </th:block>
     </nav>
     <th:block th:if="${immersive}">
-      <audio class="home-music" preload="none" loop th:src="${theme.config?.home?.music ?: #theme.assets('/night-chimes.wav')}"></audio>
+      <audio class="home-music" preload="none" loop th:src="${theme.config?.home?.music ?: #theme.assets('/immersive/loop.mp3')}"></audio>
       <button type="button" class="music-toggle" aria-label="播放背景音乐" aria-pressed="false" hidden><i></i><i></i><i></i><i></i></button>
     </th:block>
   </header>
