@@ -631,6 +631,36 @@ spec:
 apiVersion: v1alpha1
 kind: AnnotationSetting
 metadata:
+  name: theme-lightblog-creation-glimmer-note
+spec:
+  targetRef:
+    group: content.halo.run
+    kind: Post
+  formSchema:
+    - $formkit: text
+      name: lightblog.run/glimmer-type
+      label: 浮光集 · 碎语类型
+      help: 留空时显示首个标签或文章标题。
+    - $formkit: select
+      name: lightblog.run/glimmer-tone
+      label: 浮光集 · 碎语卡片样式
+      options:
+        - {label: 自动, value: auto}
+        - {label: 彩虹, value: rainbow}
+        - {label: 极光, value: aurora}
+        - {label: 票根, value: ticket}
+        - {label: 水彩, value: watercolor}
+        - {label: 雾蓝, value: mist}
+        - {label: 手记, value: journal}
+        - {label: 薄荷, value: mint}
+    - $formkit: text
+      name: lightblog.run/glimmer-photo-alt
+      label: 浮光集 · 碎语配图替代文字
+      help: 留空时使用原图替代文字或文章标题。
+---
+apiVersion: v1alpha1
+kind: AnnotationSetting
+metadata:
   name: theme-lightblog-creation-chronicle
 spec:
   targetRef:

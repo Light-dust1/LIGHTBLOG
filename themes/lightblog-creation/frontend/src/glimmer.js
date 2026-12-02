@@ -1,7 +1,7 @@
 import { albumPictures } from "./glimmerContent";
 
 async function fillCard(card, signal) {
-  const link = card.matches("a") ? card : card.querySelector("a");
+  const permalink = new URL(card.dataset.permalink || card.href, document.baseURI);
   const response = await fetch(card.dataset.postEndpoint, { signal, headers: { Accept: "application/json" } });
   if (!response.ok) throw new Error("Post unavailable");
   const post = await response.json();
@@ -9,7 +9,7 @@ async function fillCard(card, signal) {
 
   const body = document.createElement("template");
   body.innerHTML = post.content.content;
-  const pictures = albumPictures(body.content, link.href);
+  const pictures = albumPictures(body.content, permalink);
   if (card.classList.contains("glimmer-polaroid")) {
     card.querySelector("span").textContent = post.spec.title + " [" + pictures.length + "]";
     if (!post.spec.cover && pictures.length) card.querySelector("img").src = pictures[0].src;
@@ -34,7 +34,7 @@ async function fillCard(card, signal) {
   figure.className = "glimmer-note-photo";
   const img = document.createElement("img");
   img.src = photo.src;
-  img.alt = photo.alt || post.spec.title;
+  img.alt = card.dataset.noteAlt || photo.alt || post.spec.title;
   img.loading = "lazy";
   figure.append(img);
   card.append(figure);

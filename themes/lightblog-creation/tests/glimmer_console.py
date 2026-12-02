@@ -11,9 +11,11 @@ def verify_glimmer(console, visitor, base, publish, category):
     category("glimmer-qa-notes", "碎语验收")
     publish("post", "Post", "posts", "glimmer-qa-album", "四张照片", body=images,
             categories=["glimmer-qa-albums"], tags=[])
-    publish("post", "Post", "posts", "glimmer-qa-note", "日常记录",
-            body="<p>第一行<br>第二行</p><p>第三行</p>" + images,
-            categories=["glimmer-qa-notes"], tags=[])
+    note_name = "glimmer-qa-note"
+    note_images = images.replace('src="/themes/', 'src="../themes/', 1)
+    publish("post", "Post", "posts", note_name, "日常记录",
+            body="<p>第一行<br>第二行</p><p>第三行</p>" + note_images,
+            categories=["glimmer-qa-notes"], tags=[], publishTime="2025-12-31T16:30:00Z", pinned=True)
     for slug in ("gallery", "moments"):
         publish("page", "SinglePage", "singlepages", slug, "浮光集旧入口", template="page_glimmer_alias.html")
     console.goto(base + "/console/creation-content")
@@ -25,6 +27,27 @@ def verify_glimmer(console, visitor, base, publish, category):
     with console.expect_response(lambda r: r.request.method == "PUT" and "/themes/" in r.url) as saved:
         console.get_by_role("button", name="保存", exact=True).click()
     assert saved.value.ok
+    console.goto(base + "/console/posts/editor?name=" + note_name)
+    console.get_by_role("button", name="设置", exact=True).click()
+    console.get_by_label("浮光集 · 碎语类型", exact=True).fill("心愿")
+    console.get_by_label("浮光集 · 碎语配图替代文字", exact=True).fill("窗边的晨光")
+    tone = console.locator(".formkit-outer").filter(has=console.get_by_text("浮光集 · 碎语卡片样式", exact=True))
+    tone.locator(".select-container").click()
+    console.locator(".select-container-dropdown:visible").get_by_text("水彩", exact=True).click()
+    console.get_by_role("dialog").get_by_role("button", name="保存", exact=True).click()
+    public_post = base + "/apis/api.content.halo.run/v1alpha1/posts/" + note_name
+    console.wait_for_function("""async url => {
+      const result = await fetch(url, {cache:'no-store', credentials:'omit'});
+      if (!result.ok) return false;
+      const annotations = (await result.json()).metadata?.annotations;
+      return annotations?.['lightblog.run/glimmer-tone'] === 'watercolor' &&
+             annotations?.['lightblog.run/glimmer-type'] === '心愿' &&
+             annotations?.['lightblog.run/glimmer-photo-alt'] === '窗边的晨光';
+    }""", arg=public_post)
+    newer_name = "glimmer-qa-new-note"
+    publish("post", "Post", "posts", newer_name, "新记",
+            body="<p>新纪录</p>", cover=folder + "03.webp",
+            categories=["glimmer-qa-notes"], tags=[], publishTime="2026-01-02T00:30:00Z")
     for width, columns in [(390, "1"), (800, "2"), (1440, "3")]:
         visitor.set_viewport_size({"width": width, "height": 860})
         assert visitor.goto(base + "/?channel=glimmer").ok
@@ -32,11 +55,20 @@ def verify_glimmer(console, visitor, base, publish, category):
         card.scroll_into_view_if_needed()
         expect(card).to_have_text("四张照片 [4]")
         expect(card.locator("img")).to_have_attribute("src", base + folder + "02.webp")
-        note = visitor.locator(".glimmer-note")
+        notes = visitor.locator(".glimmer-note")
+        expect(notes.locator(".glimmer-note-meta span")).to_have_text(["新记", "心愿"])
+        expect(notes.locator(".glimmer-note-meta a")).to_have_count(0)
+        expect(notes.first).to_have_class(re.compile(r"\bglimmer-note--rainbow\b"))
+        expect(notes.first.locator("figure img")).to_have_attribute("alt", "新记")
+        note = notes.nth(1)
         note.scroll_into_view_if_needed()
+        expect(note).to_have_class(re.compile(r"\bglimmer-note--watercolor\b"))
+        expect(note).to_have_css("--note-accent", "144, 211, 197")
         expect(note.locator(".glimmer-note-lines p")).to_have_text(["第一行", "第二行", "第三行"])
-        expect(note.locator("figure img")).to_have_attribute("alt", "窗边")
-        expect(note.locator("time")).to_have_attribute("datetime", re.compile(r"\d{4}-\d\d-\d\d"))
+        expect(note.locator("figure img")).to_have_attribute("src", base + folder + "02.webp")
+        expect(note.locator("figure img")).to_have_attribute("alt", "窗边的晨光")
+        expect(note.locator("time")).to_have_attribute("datetime", "2026-01-01")
+        expect(note.locator("time")).to_have_text("2026 · 1.1")
         assert note.locator("figure img").evaluate("img=>img.decode().then(()=>img.naturalWidth>0)")
         card.click()
         gallery = visitor.locator(".album-view section:has(figure)")
@@ -51,4 +83,17 @@ def verify_glimmer(console, visitor, base, publish, category):
         visitor.goto(base + alias)
         visitor.wait_for_url(base + "/?channel=glimmer")
         expect(visitor.locator(".glimmer-page-hero h1")).to_have_text("浮光集")
-    print("Published album, photo count and order, responsive columns, multiline photo note and legacy entry points passed.", flush=True)
+
+    # Keep the shared note and blog index fixtures in their expected state for the next checks.
+    unpinned = console.request.patch(base + "/apis/content.halo.run/v1alpha1/posts/" + note_name,
+                                     headers={"Content-Type": "application/json-patch+json"},
+                                     data=[{"op": "replace", "path": "/spec/pinned", "value": False}])
+    assert unpinned.ok, unpinned.text()
+    unpublished = console.request.put(base + "/apis/api.console.halo.run/v1alpha1/posts/" + newer_name + "/unpublish")
+    assert unpublished.ok, unpublished.text()
+    visitor.wait_for_function("""async ({original, newer}) => {
+      const options = {cache: 'no-store', credentials: 'omit'};
+      const [oldNote, newNote] = await Promise.all([fetch(original, options), fetch(newer, options)]);
+      return oldNote.ok && !(await oldNote.json()).spec.pinned && newNote.status === 404;
+    }""", arg={"original": public_post, "newer": public_post.removesuffix(note_name) + newer_name})
+    print("Glimmer: album navigation, responsive columns, authored note tone and type, Shanghai dates and photo descriptions passed.", flush=True)
