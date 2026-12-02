@@ -12,11 +12,12 @@ COMMENT_TASK_LIST = "3. [ ] 待核对\n4. [X] **已核对**\n   - [x] 子任务"
 COMMENT_ORDERED_CONTINUATION = "4) 开始\n   8. 正文继续\n   9. **同一条目**"
 COMMENT_EMOJI = "表情 :smile: :heart: :) :unknown:"
 COMMENT_EMOJI_PUBLISHED = "表情 😄 ❤️ 😃 :unknown:"
-COMMENT_BARE_URL = "https://example.org/qa-bare/%E8%B7%AF%E5%BE%84:%3F?term=a_b~#part:"
-COMMENT_BARE_LABEL = "https://example.org/qa-bare/路径:%3F?term=a_b~#part:"
-COMMENT_BARE_HISTORICAL = "https://xn--fsq092h.xn--0zwm56d/%E8%B7%AF%E5%BE%84:"
-COMMENT_BARE_HISTORICAL_LABEL = "https://示例.测试/路径:"
+COMMENT_BARE_URL = "https://example.org/qa-bare/%E8%B7%AF%E5%BE%84%27s:%3F?term=a_b~#part:"
+COMMENT_BARE_LABEL = "https://example.org/qa-bare/路径's:%3F?term=a_b~#part:"
+COMMENT_BARE_HISTORICAL = "https://xn--fsq092h.xn--0zwm56d/%E8%B7%AF%E5%BE%84%27s:"
+COMMENT_BARE_HISTORICAL_LABEL = "https://示例.测试/路径's:"
 COMMENT_EMPHASIZED_URL = "https://example.org/said?"
+COMMENT_EMAIL_AFTER_URL = "https://x:y@example.org/a"
 COUNT_REPLIES = (
     ("count-direct", 0, "直接回复", None, True, False),
     ("count-nested", 0, "嵌套回复", "count-direct", True, False),
@@ -123,6 +124,7 @@ def verify_blog_comments(console, visitor, base, publish):
                f'剧透 !!试验结果!! 与 a~~~删除~~~b\n\n"新留言" -- 测试... (tm)\n\n{COMMENT_EMOJI}\n\n'
                f"裸网址 {COMMENT_BARE_URL}。紧接正文，另有 www.example.org\n\n"
                f"强调 *{COMMENT_EMPHASIZED_URL}*\n\n"
+               f"网址边界 {COMMENT_EMAIL_AFTER_URL}\n\n"
                f"新网址 <{LINK_PUNCTUATION_URL}> 和 <code>... -- 'box'</code>\n\n"
                f"{COMMENT_TASK_LIST}\n\n{COMMENT_ORDERED_CONTINUATION}")
         wrap.locator(".wl-editor").fill(raw)
@@ -192,6 +194,10 @@ def verify_blog_comments(console, visitor, base, publish):
         expect(bare_paragraph).to_have_text(f"裸网址 {COMMENT_BARE_LABEL}。紧接正文，另有 www.example.org")
         emphasized_link = comment.locator("em").get_by_role("link", name=COMMENT_EMPHASIZED_URL)
         expect(emphasized_link).to_have_attribute("href", COMMENT_EMPHASIZED_URL)
+        email_boundary = comment.locator("p").filter(has_text="网址边界")
+        expect(email_boundary).to_have_text(f"网址边界 {COMMENT_EMAIL_AFTER_URL}")
+        expect(email_boundary.locator("a")).to_have_count(1)
+        expect(email_boundary.locator("a")).to_have_attribute("href", "https://x")
         expect(comment.get_by_role("link", name=LINK_PUNCTUATION_LABEL)).to_have_attribute("href", LINK_PUNCTUATION_URL)
         expect(comment.locator("p").last.locator("code")).to_have_text("… – ‘box’")
         expect(comment.locator("math")).to_have_count(2)

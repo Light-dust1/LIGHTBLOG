@@ -10,7 +10,7 @@ const entities = {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&
 const emphasis = new WeakMap();
 const escapedSeparators = new Set(';/?:@&=+$,#%');
 
-export const hasBareWebLink = raw => /https?:\/\/|\/\/|\bwww\./iu.test(raw);
+export const hasPublishedLinkSyntax = raw => /\/\/|\bwww\.|:[^\s:@]+@/iu.test(raw);
 
 function pairedEnd(text, start, open, close) {
   const limit = Math.min(text.length, start + (open === close ? 102 : 1002));
@@ -166,8 +166,15 @@ export const publishedWebLinks = {
     start: source => source.search(/(?:https?:)?\/\//iu),
     tokenizer(source, tokens) {
       const scheme = prefix.exec(source)?.[0];
-      if (!scheme || this.lexer.state.inLink) return;
+      if (this.lexer.state.inLink) return;
       const previous = tokens.at(-1);
+      if (!scheme) {
+        // A colon cannot introduce a new bare email address in the current text.
+        if (previous?.type !== 'text' || !previous.raw.endsWith(':')) return;
+        const email = this.lexer.tokenizer.rules.inline.url.exec(source);
+        if (email?.[2] === '@') return {type: 'text', raw: email[0], text: email[0]};
+        return;
+      }
       if (previous?.type === 'text' && (scheme === '//' ? /[\p{L}\p{N}:/]$/u : /[a-z\d]$/iu).test(previous.raw)) return;
       const boundary = scheme !== '//' && emphasis.get(this.lexer)?.endsWith(source) ? '*' : undefined;
       return parseBareWebLink(source, scheme, boundary);

@@ -1,5 +1,5 @@
 const version = new URL(import.meta.url).search;
-const [{hasCommentEmoji, splitCommentEmoji}, {hasBareWebLink, publishedWebLinks}] = await Promise.all([
+const [{hasCommentEmoji, splitCommentEmoji}, {hasPublishedLinkSyntax, publishedWebLinks}] = await Promise.all([
   import(new URL('comment-emoji.mjs' + version, import.meta.url)),
   import(new URL('comment-links.mjs' + version, import.meta.url)),
 ]);
@@ -183,7 +183,7 @@ export function createCommentMarkdown(MarkdownParser, mathExtensions, renderMath
     {extensions: mathExtensions(renderMath), walkTokens: applyPublicationTypography});
   return {
     usesDisplayMarkdown: raw => listMarkdown.test(raw) || numberedLine.test(raw) ||
-      /[$~^'"]|!!|\((?:c|r|tm)\)/iu.test(raw) || rarePunctuation.test(raw) || hasCommentEmoji(raw) || hasBareWebLink(raw),
+      /[$~^'"]|!!|\((?:c|r|tm)\)/iu.test(raw) || rarePunctuation.test(raw) || hasCommentEmoji(raw) || hasPublishedLinkSyntax(raw),
     previousListMarkdown: raw => listMarkdown.test(raw) ? previous.parse(raw) : undefined,
     previousNumberedMarkdown: raw => numberedLine.test(raw) ? previousNumbered.parse(raw) : undefined,
     markdown: raw => stored.parse(raw),
@@ -205,13 +205,15 @@ function replacePunctuation(text) {
 
 function applyPublicationTypography(block) {
   if (block.type === 'table') {
-    for (const cell of [...block.header, ...block.rows.flat()]) formatInlineTypography(cell.tokens);
+    for (const cell of [...block.header, ...block.rows.flat()]) formatInlineTypography(cell.tokens, cell.text);
   } else if (['paragraph', 'heading', 'text'].includes(block.type) && block.tokens) {
-    formatInlineTypography(block.tokens);
+    formatInlineTypography(block.tokens, block.text);
   }
 }
 
-function formatInlineTypography(tokens) {
+function formatInlineTypography(tokens, source) {
+  // The reference checks the source block before scanning its decoded text for quotes.
+  const smartQuotes = /['"]/u.test(source);
   const nodes = [];
   const fields = [];
   let rawTag;
@@ -253,7 +255,7 @@ function formatInlineTypography(tokens) {
           const parts = automaticLink ? [{text: line}] : splitCommentEmoji(line, token.type !== 'scriptText');
           return parts.map(({text, literal}) => ({
             level: depth, text: automaticLink || literal ? text : replacePunctuation(text),
-            changes: literal ? undefined : [],
+            changes: literal || !smartQuotes ? undefined : [],
           }));
         });
         for (const [index, parts] of lines.entries()) {

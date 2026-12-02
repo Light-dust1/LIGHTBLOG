@@ -203,3 +203,23 @@ test('explicit URLs retain punctuation just before closing asterisk emphasis', (
   assert.equal(displayMarkdown('See **//example.org/path?**!'),
     '<p>See <strong><a href="//example.org/path">//example.org/path</a>?</strong>!</p>\n');
 });
+
+test('decoded URL quotes follow the literal quote context of their own block', () => {
+  const url = 'https://example.org/it%27s';
+  const straight = `<a href="${url}">https://example.org/it&#39;s</a>`;
+  const curly = `<a href="${url}">https://example.org/it’s</a>`;
+  assert.equal(displayMarkdown(url), `<p>${straight}</p>\n`);
+  assert.equal(displayMarkdown(`<${url}> and &quot;title&quot;`), `<p>${straight} and &quot;title&quot;</p>\n`);
+  assert.equal(displayMarkdown(`"title" ${url}`), `<p>“title” ${curly}</p>\n`);
+  assert.equal(displayMarkdown(`"title"\n\n${url}`), `<p>“title”</p>\n<p>${straight}</p>\n`);
+  assert.match(displayMarkdown(`| ${url} | "title" |\n| - | - |`), new RegExp(`<th>${straight}</th>\\s*<th>“title”</th>`, 'u'));
+});
+
+test('publication does not create an email link immediately after a colon', () => {
+  const adjacent = 'Note:person@example.org';
+  assert.ok(usesDisplayMarkdown(adjacent));
+  assert.equal(displayMarkdown(adjacent), `<p>${adjacent}</p>\n`);
+  assert.equal(displayMarkdown('Note: person@example.org'), '<p>Note: <a href="mailto:person@example.org">person@example.org</a></p>\n');
+  assert.equal(displayMarkdown('https://x:y@example.org/a'), '<p><a href="https://x">https://x</a>:y@example.org/a</p>\n');
+  assert.equal(markdown(adjacent), '<p>Note:<a href="mailto:person@example.org">person@example.org</a></p>\n');
+});
