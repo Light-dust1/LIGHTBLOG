@@ -137,12 +137,26 @@
     <aside th:replace="~{fragments/butterfly :: blogSidebar}"></aside>
   </main><footer th:replace="~{fragments/butterfly :: blogFooter}"></footer>
 </th:block>
-<footer th:fragment="blogFooter" id="footer" style="background:transparent">
+<th:block th:fragment="blogFooter">
+<footer id="footer" style="background:transparent">
   <div class="footer-other"><div class="footer-copyright"><span class="copyright" th:text="|© ${#temporals.year(#temporals.createNow())} By ${theme.config?.reader?.authorName ?: site.title}|"></span>
     <span class="framework-info"><span>框架 </span><a href="https://www.halo.run/" target="_blank" rel="noopener" th:text="|Halo ${site.version}|"></a><span class="footer-separator">|</span><span>主题 </span><a href="https://github.com/jerryc127/hexo-theme-butterfly" target="_blank" rel="noopener">Butterfly</a></span></div>
     <div class="footer_custom_text" th:text="${theme.config?.exhibition?.footerNote ?: 'Hello,welcome to my blog!'}"></div></div>
   <halo:footer />
 </footer>
+<div>
+  <canvas class="fireworks" mobile="true"></canvas>
+  <script defer th:src="${#theme.assets('/butterfly/effects/fireworks.min.js')}"></script>
+  <script defer id="ribbon" size="150" alpha="0.6" zIndex="-1" mobile="true" data-click="false"
+          th:src="${#theme.assets('/butterfly/effects/canvas-ribbon.min.js')}"></script>
+  <script defer id="fluttering_ribbon" mobile="true"
+          th:src="${#theme.assets('/butterfly/effects/canvas-fluttering-ribbon.min.js')}"></script>
+  <script defer id="canvas_nest" color="0,0,255" opacity="0.7" zIndex="-1" count="99" mobile="true"
+          th:src="${#theme.assets('/butterfly/effects/canvas-nest.min.js')}"></script>
+  <script defer th:src="${#theme.assets('/butterfly/effects/activate-power-mode.min.js')}"></script>
+  <script defer th:src="${#theme.assets('/butterfly/effects/power-mode-config.js')}"></script>
+</div>
+</th:block>
 <div th:fragment="sortedEntry(entry)" class="article-sort-item" th:classappend="${#strings.isEmpty(entry.spec.cover) ? 'no-article-cover' : ''}">
   <a class="article-sort-item-img" th:if="${not #strings.isEmpty(entry.spec.cover)}" th:href="@{${entry.status.permalink}}" th:title="${entry.spec.title}">
     <img loading="lazy" th:alt="${entry.spec.title}" th:src="${entry.spec.cover}" th:data-error-cover="${#theme.assets('/butterfly/404.jpg')}">

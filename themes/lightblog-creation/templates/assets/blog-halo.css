@@ -1,5 +1,6 @@
 .butterfly { display: block; min-height: 100vh; margin: 0; background: var(--global-bg); color: var(--font-color); }
-html:has(.butterfly) { scrollbar-gutter: auto; color-scheme: light; background: var(--global-bg); }
+/* Let the body supply the root background so the negative-z-index canvases paint above it. */
+html:has(.butterfly) { scrollbar-gutter: auto; color-scheme: light; background: transparent; }
 html[data-theme="dark"]:has(.butterfly) { color-scheme: dark; }
 .butterfly [hidden] { display: none !important; }
 .butterfly #page-header { position: relative; }
@@ -13,4 +14,6 @@ html[data-theme="dark"]:has(.butterfly) { color-scheme: dark; }
 /* Pug emits adjacent inline elements. Ignore template indentation between menu items. */
 .butterfly #nav #menus, .butterfly #nav:not(.hide-menu) .menus_items { display: inline-flex; align-items: baseline; }
 .butterfly #nav.hide-menu #menus { align-items: flex-start; }
+/* The unmeasured menu must not widen the mobile viewport before the effects initialize. */
+.butterfly #nav:not(.show) { overflow-x: clip; }
 .DocSearch-Modal:has(.halo-search-error) .DocSearch-NoResults { display: none; }

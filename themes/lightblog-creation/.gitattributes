@@ -3,3 +3,6 @@ templates/assets/showcase/*.svg text eol=lf
 templates/assets/showcase/*.txt text eol=lf
 templates/assets/showcase/*.json text eol=lf
 templates/assets/showcase/*.css text eol=lf
+
+# Preserve the exact Butterfly distribution bytes.
+templates/assets/butterfly/effects/*.min.js -text
