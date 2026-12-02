@@ -34,12 +34,15 @@ const drop = new Set(['SCRIPT', 'STYLE', 'IFRAME', 'OBJECT', 'SVG', 'TEMPLATE', 
 const mathNamespace = 'http://www.w3.org/1998/Math/MathML';
 const mathTags = new Set('math semantics mrow mi mn mo ms mtext mfrac msqrt mroot mstyle mspace mpadded mphantom mfenced menclose mtable mtr mtd msub msup msubsup munder mover munderover mmultiscripts mprescripts none'.split(' '));
 const mathAttributes = new Set('display displaystyle scriptlevel mathvariant mathsize mathcolor mathbackground stretchy fence separator form lspace rspace width height depth accent accentunder linethickness rowspan columnspan rowalign columnalign rowspacing columnspacing notation movablelimits'.split(' '));
+// Waline's built-in highlighter emits a single color per token.
+const tokenColor = /^color:\s*(#(?:23AC69|91C132|F19726|E8552D|1AAB8E|E1147F|2980C1|1BA1E6|9FA0A0|E30B20|A3338B)|slategray)\s*;?$/i;
+const codeLanguage = /^language-[a-z0-9_+.#-]+$/i;
 
 function safeHTML(html, display = false, preview = false) {
   const source = document.createElement('template');
   source.innerHTML = html;
   const result = document.createElement('div');
-  function copy(nodes, destination) {
+  function copy(nodes, destination, inCode = false) {
     for (const node of nodes) {
       if (node.nodeType === Node.TEXT_NODE) { destination.append(node.textContent); continue; }
       if (node.nodeType !== Node.ELEMENT_NODE || drop.has(node.tagName)) continue;
@@ -54,8 +57,20 @@ function safeHTML(html, display = false, preview = false) {
         continue;
       }
       if (node.namespaceURI !== 'http://www.w3.org/1999/xhtml') continue;
-      if (!allowed.has(node.tagName)) { copy(node.childNodes, destination); continue; }
+      if (preview && inCode && node.tagName === 'SPAN') {
+        const color = tokenColor.exec(node.getAttribute('style') || '');
+        if (color) {
+          const token = document.createElement('span');
+          token.setAttribute('style', `color: ${color[1]}`);
+          copy(node.childNodes, token, true);
+          destination.append(token);
+          continue;
+        }
+      }
+      if (!allowed.has(node.tagName)) { copy(node.childNodes, destination, inCode); continue; }
       const element = document.createElement(node.tagName === 'DEL' ? 's' : node.localName);
+      const codeBlock = node.tagName === 'CODE' && destination.tagName === 'PRE';
+      if (codeBlock && codeLanguage.test(node.className)) element.className = node.className;
       if (node.tagName === 'A') {
         const href = safeURL(node.getAttribute('href'));
         if (href) element.href = href;
@@ -69,7 +84,7 @@ function safeHTML(html, display = false, preview = false) {
           element.className = 'wl-emoji';
         }
       }
-      copy(node.childNodes, element);
+      copy(node.childNodes, element, inCode || codeBlock);
       destination.append(element);
     }
   }

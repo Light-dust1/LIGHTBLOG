@@ -1,6 +1,7 @@
 """Verify Waline's blog controls use the genuine Halo theme comment endpoints."""
 from base64 import b64decode
 import re
+from urllib.parse import parse_qs, urlsplit
 from playwright.sync_api import expect
 
 
@@ -37,12 +38,23 @@ def verify_blog_comments(console, visitor, base, publish):
         name = "blog-comment-qa"
         publish("post", "Post", "posts", name, "博客评论验收")
         article = base + "/archives/" + name
+        module_requests = []
+
+        def capture_module(request):
+            if "/butterfly/waline/" in request.url and urlsplit(request.url).path.endswith(".mjs"):
+                module_requests.append(request.url)
+
+        visitor.on("request", capture_module)
         assert visitor.goto(article).ok
         wrap = visitor.locator("[data-blog-comment]")
         expect(wrap).to_have_attribute("data-comment-kind", "Post")
         expect(wrap).to_have_attribute("data-comment-name", name)
         wrap.scroll_into_view_if_needed()
         expect(wrap.locator(".wl-editor")).to_be_visible()
+        visitor.remove_listener("request", capture_module)
+        versioned = {urlsplit(url).path.rsplit("/", 1)[-1]: parse_qs(urlsplit(url).query) for url in module_requests}
+        assert set(versioned) == {"mount.mjs", "transport.mjs", "attachment.mjs", "waline-halo.mjs"}, versioned
+        assert versioned["mount.mjs"].get("v") and all(query == versioned["mount.mjs"] for query in versioned.values())
         login = wrap.get_by_role("button", name="登录", exact=True)
         login.click()
         visitor.wait_for_url("**/login?**")
@@ -52,14 +64,27 @@ def verify_blog_comments(console, visitor, base, publish):
         wrap.locator(".wl-nick").fill("博客访客")
         wrap.locator(".wl-mail").fill("blog-comment@example.invalid")
         wrap.locator(".wl-link").fill("https://example.org/")
-        wrap.locator(".wl-editor").fill("**重点** 和 $x^2$\n\n<form><input name=\"preview-fixture\"></form>")
+        wrap.locator(".wl-editor").fill("**重点** 和 $x^2$\n\n```js\nconst answer = 42;\n```\n\n"
+                                        '<form><input name="preview-fixture"></form>')
         wrap.get_by_title("预览").click()
         preview = wrap.locator(".wl-preview")
         expect(preview.locator("strong")).to_have_text("重点")
         expect(preview.locator("math")).to_be_attached()
         expect(preview.locator("form, input")).to_have_count(0)
+        code = preview.locator("pre code.language-js")
+        expect(code.locator("span[style]")).to_have_count(3)
+        cleaned = visitor.evaluate("""async () => {
+          const loader = document.querySelector('script[src*="/waline/mount.mjs"]').src;
+          const transport = new URL('transport.mjs', loader);
+          transport.search = new URL(loader).search;
+          const {sanitizeCommentPreview} = await import(transport.href);
+          return sanitizeCommentPreview(`<span style="color: #23AC69">outside</span><pre><code class="language-js"><span
+          style="color: #23AC69; position: fixed" onmouseover="void 0">bad</span><span style="color: #91C132">good</span></code></pre>`);
+        }""")
+        assert cleaned == 'outside<pre><code class="language-js">bad<span style="color: #91C132">good</span></code></pre>'
         wrap.get_by_title("预览").click()
-        wrap.locator(".wl-editor").fill("论证 **重点**")
+        raw = "论证 **重点**\n\n```js\nconst answer = 42;\n```"
+        wrap.locator(".wl-editor").fill(raw)
         with visitor.expect_response(lambda r: r.url == public and r.request.method == "POST") as posted:
             wrap.get_by_role("button", name="提交", exact=True).click()
         assert posted.value.ok, posted.value.text()
@@ -68,6 +93,7 @@ def verify_blog_comments(console, visitor, base, publish):
         assert created["spec"]["subjectRef"] == {"group":"content.halo.run", "version":"v1alpha1", "kind":"Post", "name":name}
         assert not created["spec"]["approved"]
         assert "<strong>重点</strong>" in created["spec"]["content"]
+        assert '<code class="language-js">' in created["spec"]["content"]
         expect(wrap.locator(".wl-card-item").filter(has_text="博客访客")).to_contain_text("审核")
         query = f"?group=content.halo.run&version=v1alpha1&kind=Post&name={name}"
         listed = visitor.request.get(public + query)
@@ -87,6 +113,7 @@ def verify_blog_comments(console, visitor, base, publish):
         wrap.scroll_into_view_if_needed()
         card = wrap.locator(".wl-card-item").filter(has_text="博客访客")
         expect(card.locator("strong")).to_have_text("重点")
+        expect(card.locator("pre code.language-js")).to_have_text("const answer = 42;")
         expect(card.locator(".wl-head a.wl-nick")).to_have_attribute("href", "https://example.org/")
         assert "blog-comment@example.invalid" not in visitor.request.get(public + query).text()
         with visitor.expect_response("**/trackers/upvote") as liked:
@@ -114,7 +141,7 @@ def verify_blog_comments(console, visitor, base, publish):
         expect(pending_reply.locator(".wl-waiting")).to_be_disabled()
         entry.get_by_role("button", name="Edit comment").first.click()
         draft = editor.locator(".wl-editor")
-        expect(draft).to_have_value("论证 **重点**")
+        expect(draft).to_have_value(raw)
         expect(editor.get_by_title("预览")).to_have_count(0)
         draft.fill("管理员已修改\n\n")
         draft.press("End")

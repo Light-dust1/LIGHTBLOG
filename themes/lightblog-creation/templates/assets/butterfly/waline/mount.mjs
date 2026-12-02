@@ -1,10 +1,11 @@
-import {configure, serverURL} from './transport.mjs';
-import {uploadCommentImage} from './attachment.mjs';
-
 const root = document.querySelector('#post-comment #waline-wrap[data-blog-comment]');
+const version = new URL(import.meta.url).search;
+const loadAsset = name => import(new URL(name + version, import.meta.url));
 
 async function load() {
-  const {init, haloUser, renderMarkdown} = await import('./waline-halo.mjs');
+  const [{init, haloUser, renderMarkdown}, {configure, serverURL}, {uploadCommentImage}] = await Promise.all([
+    loadAsset('waline-halo.mjs'), loadAsset('transport.mjs'), loadAsset('attachment.mjs'),
+  ]);
   const {commentKind, commentName, comments, userEndpoint, login, logout, profile, trackers, avatar,
     commentResources, moderation, attachmentConsole, attachmentUc} = root.dataset;
   const data = await fetch(userEndpoint, {headers: {Accept: 'application/json'}})

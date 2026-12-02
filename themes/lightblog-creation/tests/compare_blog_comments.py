@@ -40,11 +40,17 @@ def measure(browser, url, width, reference):
                 ...[r.x-origin.x, r.y-origin.y, r.width, r.height].map(Math.round)];
             })];
         }""")
-        editor.fill("试试 **加粗**")
+        draft = "试试 **加粗**\n\n```js\nconst answer = 42;\n// sample\n```"
+        editor.fill(draft)
         panel.get_by_title("预览").click()
         expect(panel.locator(".wl-preview strong")).to_have_text("加粗")
+        code = panel.locator(".wl-preview pre code")
+        expect(code).to_have_class("language-js")
+        expect(code.locator("span")).to_have_count(4)
+        layout.append(code.evaluate("""code => [code.className, code.textContent,
+          ...[...code.querySelectorAll('span')].map(token => [token.textContent, getComputedStyle(token).color])]"""))
         panel.get_by_title("预览").click()
-        expect(editor).to_have_value("试试 **加粗**")
+        expect(editor).to_have_value(draft)
         heading = wrap.locator(".wl-sort")
         expect(heading.get_by_role("button")).to_have_text(["按正序", "按倒序", "按热度"])
         heading.get_by_role("button", name="按热度").click()
@@ -128,7 +134,7 @@ if __name__ == "__main__":
             reference = measure(browser, args.reference, width, True)
             local = measure(browser, args.local, width, False)
             assert reference == local, (width, [(a, b) for a, b in zip(reference, local) if a != b])
-            print(width, "Waline composer layout, Markdown preview and sort controls matched", flush=True)
+            print(width, "Waline composer layout, Markdown and code preview, and sorting matched", flush=True)
             if args.pagination_url:
                 reference = pagination(browser, args.reference, width, True)
                 local = pagination(browser, args.pagination_url, width, False)
