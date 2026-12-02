@@ -105,8 +105,8 @@ def verify(port, package, upgrade_from=None, audit_output=None):
             def check_asset_version(files):
                 for filename in files:
                     suffix = "/assets/" + filename
-                    attribute = "href" if filename.endswith(".css") else "src"
-                    url = visitor.locator(f'[{attribute}*="{suffix}"]').get_attribute(attribute)
+                    asset = visitor.locator(f'[href*="{suffix}"], [src*="{suffix}"]')
+                    url = asset.get_attribute("href") or asset.get_attribute("src")
                     assert parse_qs(urlsplit(url).query) == {"v": [upgraded["spec"]["version"]]}, url
             check_asset_version(["creation.css", "journal.css", "home-motion.css", "journal.mjs", "home-motion.js"])
             expect(visitor.locator(".visitor-network-chip--address")).to_have_text("测试地区")

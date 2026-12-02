@@ -70,8 +70,9 @@ const GalleryAlbumPage = ({ album, back }) => {
   );
 };
 
-const host = document.querySelector("[data-album-view]");
-if (host) {
+export function mountView() {
+  const host = document.querySelector("[data-album-view]");
+  if (!host) return;
   const content = host.querySelector("[data-album-original]");
   const images = albumPictures(content, document.baseURI);
   const cover = host.dataset.cover || images[0]?.src || host.dataset.placeholder;
@@ -84,7 +85,8 @@ if (host) {
   };
   const mount = document.createElement("div");
   host.prepend(mount);
-  createRoot(mount).render(<GalleryAlbumPage album={album} back={host.dataset.back} />);
+  const root = createRoot(mount);
+  root.render(<GalleryAlbumPage album={album} back={host.dataset.back} />);
   host.querySelector("[data-album-heading]").hidden = true;
   if (content.textContent.trim()) {
     const details = document.createElement("details");
@@ -96,4 +98,5 @@ if (host) {
   } else {
     content.hidden = true;
   }
+  return () => root.unmount();
 }

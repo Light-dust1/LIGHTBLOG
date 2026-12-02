@@ -185,5 +185,10 @@ function GuestbookPage({ subject }) {
   );
 };
 
-const root = document.querySelector("[data-guestbook]");
-if (root) createRoot(root).render(<GuestbookPage subject={root.dataset.subject} />);
+export function mountView() {
+  const host = document.querySelector("[data-guestbook]");
+  if (!host) return;
+  const root = createRoot(host);
+  root.render(<GuestbookPage subject={host.dataset.subject} />);
+  return () => root.unmount();
+}

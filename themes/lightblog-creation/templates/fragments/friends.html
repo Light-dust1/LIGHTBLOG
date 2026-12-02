@@ -26,6 +26,6 @@ avatar: ${site.logo ?: #theme.assets('/covers/tide-avatar.webp')}|"></pre>
        th:data-account-only="${site.comment.systemUserOnly}" th:data-site-title="${site.title}" th:data-guestbook="@{/(channel='guestbook')}">
     <div th:if="${singlePage != null}" class="article-body" th:utext="${singlePage.content.content}"></div>
   </div>
-  <script type="module" th:src="${#theme.assets('/friends.js')}"></script>
+  <link rel="modulepreload" data-immersive-view th:href="${#theme.assets('/friends.js')}">
 </th:block>
 </body></html>

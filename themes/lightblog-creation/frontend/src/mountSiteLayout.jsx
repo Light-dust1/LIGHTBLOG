@@ -2,7 +2,7 @@ import { createRoot } from "react-dom/client";
 import NavBar from "./NavBar";
 import Footer from "./Footer";
 
-export function mountSiteLayout() {
+export function mountSiteLayout(header, navigate) {
   const site = document.querySelector(".site-brand span:last-child").textContent;
   const channel = document.querySelector("[data-layout-channel]")?.dataset.layoutChannel || "home";
   const nav = document.querySelector(".site-nav--hero");
@@ -23,18 +23,18 @@ export function mountSiteLayout() {
     id:a.dataset.shortcut, label:a.textContent, href:a.getAttribute("href"), note:a.dataset.note
   }));
   const siteNav = <NavBar navLinks={navLinks} logoSrc={nav.querySelector(".brand-avatar")?.src || nav.dataset.avatar}
-    loopAudioSrc={nav.querySelector("audio").src} content={{channel,site,networkEndpoint:nav.dataset.networkEndpoint,homepage:nav.querySelector(".site-brand").getAttribute("href"),drawHref:room.querySelector(".room-shortcuts a").getAttribute("href"),fragments,updates,shortcuts}} />;
-  const headerRoot = document.createElement("div");
-  headerRoot.className = "motion-navigation";
-  nav.replaceWith(headerRoot);
-  createRoot(headerRoot).render(siteNav);
+    navigate={navigate} loopAudioSrc={nav.querySelector("audio").src} content={{channel,site,networkEndpoint:nav.dataset.networkEndpoint,homepage:nav.querySelector(".site-brand").getAttribute("href"),drawHref:room.querySelector(".room-shortcuts a").getAttribute("href"),fragments,updates,shortcuts}} />;
+  (nav.closest("[data-layout-channel]") || nav).remove();
+  header.render(siteNav);
   room.remove();
   const footer = document.querySelector(".site-footer");
   const social = Array.from(footer.querySelectorAll(".footer-social a"), a => ({href:a.href, label:a.textContent}));
   const note = footer.querySelector("small")?.textContent;
   const mount = document.createElement("div");
   footer.before(mount);
-  createRoot(mount).render(<Footer channel={channel} site={site} note={note} links={social} />);
+  const footerRoot = createRoot(mount);
+  footerRoot.render(<Footer channel={channel} site={site} note={note} links={social} />);
   for (const child of footer.querySelectorAll(":scope > a, :scope > small, .footer-social")) child.remove();
   footer.className = "halo-footer";
+  return () => footerRoot.unmount();
 }

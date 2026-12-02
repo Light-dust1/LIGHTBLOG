@@ -67,7 +67,7 @@
     <link rel="stylesheet" th:href="${#theme.assets('/home-motion.css')}">
     <div th:data-layout-channel="${kind}"><header th:replace="~{fragments/site :: navigation(true)}"></header></div>
     <th:block th:replace="~{fragments/exhibition :: room}"></th:block>
-    <script type="module" th:src="${#theme.assets('/personal.js')}"></script>
+    <script type="module" data-immersive-shell th:src="${#theme.assets('/personal.js')}"></script>
   </th:block>
   <footer th:fragment="footer" class="site-footer">
     <a th:href="@{/}" th:text="${site.title}">LIGHTBLOG</a>

@@ -13,7 +13,7 @@ const floatingClasses = {
   bili:"floating-nav-bili", friends:"floating-nav-friends", guestbook:"floating-nav-guestbook",
 };
 
-const NavBar = ({ navLinks, logoSrc, loopAudioSrc, content }) => {
+const NavBar = ({ navLinks, logoSrc, loopAudioSrc, content, navigate }) => {
   const [isAudioPlaying, setIsAudioPlaying] = useState(false);
   const [isIndicatorActive, setIsIndicatorActive] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -97,7 +97,7 @@ const NavBar = ({ navLinks, logoSrc, loopAudioSrc, content }) => {
       else {
         const home = new URL(content.homepage, location.href);
         home.searchParams.set("cover","select");
-        location.assign(home);
+        navigate(home);
       }
     });
   };
@@ -153,7 +153,7 @@ const NavBar = ({ navLinks, logoSrc, loopAudioSrc, content }) => {
     setDrawerMounted(false);
     setConsoleOpen(false);
     document.body.style.overflow = "";
-  }, []);
+  }, [content.channel]);
 
   useEffect(() => {
     const desktop = window.matchMedia("(min-width: 768px)");

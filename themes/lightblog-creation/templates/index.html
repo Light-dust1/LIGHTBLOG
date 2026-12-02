@@ -62,6 +62,7 @@
   <template id="home-covers" th:attr="data-still-four=${#theme.assets('/exhibits/feature-4.mp4')},data-still-five=${#theme.assets('/exhibits/feature-5.mp4')},data-site=${site.title},data-blog=@{/(channel='blog')},data-avatar=${#theme.assets('/covers/tide-avatar.webp')}">
     <i th:each="item,it : ${ {cover1,cover2,cover3,cover4} }" data-cover th:attr="data-src=${item},data-label=${ {label1,label2,label3,label4}[it.index]}"></i>
   </template>
-  <script type="module" th:src="${#theme.assets('/home-motion.js')}"></script>
+  <link rel="modulepreload" data-immersive-view th:href="${#theme.assets('/home-motion.js')}">
+  <script type="module" data-immersive-shell th:src="${#theme.assets('/personal.js')}"></script>
 </body>
 </html>

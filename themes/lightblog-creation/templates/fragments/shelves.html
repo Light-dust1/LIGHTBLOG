@@ -26,7 +26,7 @@
       </article>
     </div>
   </section>
-  <script type="module" th:src="${#theme.assets('/glimmer.js')}"></script>
+  <link rel="modulepreload" data-immersive-view th:href="${#theme.assets('/glimmer.js')}">
 </div>
 <th:block th:fragment="autumn" th:with="category=${theme.config?.collections?.videos}, entries=${#strings.isEmpty(category) ? {} : postFinder.listByCategory(1,0,category).items}">
   <div data-bili-stage th:data-owner-name="${theme.config?.collections?.biliOwnerName ?: site.title}" th:data-owner-url="${theme.config?.collections?.biliOwnerUrl}" th:data-feed-url="${theme.config?.collections?.biliFeedEndpoint}"><a th:each="video : ${theme.config?.collections?.biliUploads}" th:data-bvid="${video.bvid}" th:data-title="${video.title}" th:data-cover="${video.cover}" th:data-description="${video.description}" th:data-duration="${video.duration}" th:data-published-at="${video.publishedAt}" th:href="|${'https://www.bilibili.com/video/'}${video.bvid}/|" th:text="${video.title}"></a></div>
@@ -40,5 +40,5 @@
       <h3 th:text="${item.title}"></h3>
     </article>
   </div>
-  <script type="module" th:src="${#theme.assets('/videos.js')}"></script>
+  <link rel="modulepreload" data-immersive-view th:href="${#theme.assets('/videos.js')}">
 </th:block></body></html>

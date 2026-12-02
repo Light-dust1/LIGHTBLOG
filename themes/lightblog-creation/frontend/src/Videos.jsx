@@ -253,13 +253,19 @@ function MyBiliVideos({ videos, ownerName, ownerUrl, feedUrl }) {
   );
 }
 
-const mount = document.querySelector("[data-bili-stage]");
-if (mount) {
-  const videos = Array.from(mount.querySelectorAll("[data-bvid]"), node => ({ ...node.dataset }));
-  createRoot(mount).render(<MyBiliVideos videos={videos} ownerName={mount.dataset.ownerName}
-    ownerUrl={mount.dataset.ownerUrl} feedUrl={mount.dataset.feedUrl} />);
-}
-const watchlist = document.querySelector("[data-watchlist]");
-if (watchlist) {
-  createRoot(watchlist).render(<AcgNavigation initialItems={readWatchlist(watchlist)} />);
+export function mountView() {
+  const mount = document.querySelector("[data-bili-stage]");
+  const watchlist = document.querySelector("[data-watchlist]");
+  const mediaRoot = mount && createRoot(mount);
+  const watchRoot = watchlist && createRoot(watchlist);
+  if (mediaRoot) {
+    const videos = Array.from(mount.querySelectorAll("[data-bvid]"), node => ({ ...node.dataset }));
+    mediaRoot.render(<MyBiliVideos videos={videos} ownerName={mount.dataset.ownerName}
+      ownerUrl={mount.dataset.ownerUrl} feedUrl={mount.dataset.feedUrl} />);
+  }
+  watchRoot?.render(<AcgNavigation initialItems={readWatchlist(watchlist)} />);
+  return () => {
+    watchRoot?.unmount();
+    mediaRoot?.unmount();
+  };
 }

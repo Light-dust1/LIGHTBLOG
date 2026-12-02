@@ -201,8 +201,9 @@ const FriendsPage = ({ friendCards, copyBlock, title, board }) => {
   );
 };
 
-const shell = document.querySelector("[data-friends-stage]");
-if (shell) {
+export function mountView() {
+  const shell = document.querySelector("[data-friends-stage]");
+  if (!shell) return;
   const friendCards = [...shell.querySelectorAll("[data-friend]")].map(link => ({
     name: link.textContent.trim(),
     url: link.href,
@@ -216,5 +217,7 @@ if (shell) {
   );
   const board = document.querySelector("[data-friends-board]");
   const title = shell.querySelector("h1").textContent;
-  createRoot(shell).render(<FriendsPage {...{ friendCards, copyBlock, title, board }} />);
+  const root = createRoot(shell);
+  root.render(<FriendsPage {...{ friendCards, copyBlock, title, board }} />);
+  return () => root.unmount();
 }

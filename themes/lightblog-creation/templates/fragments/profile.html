@@ -195,5 +195,5 @@
     <div slot="server-status" data-server-panel th:data-endpoint="${library?.serverInfoEndpoint}"></div>
     <div slot="comments" th:if="${singlePage != null}"><halo:comment group="content.halo.run" kind="SinglePage" th:attr="name=${singlePage.metadata.name}"/></div>
   </div>
-  <script type="module" th:src="${#theme.assets('/profile.js')}"></script>
+  <link rel="modulepreload" data-immersive-view th:href="${#theme.assets('/profile.js')}">
 </section></body></html>

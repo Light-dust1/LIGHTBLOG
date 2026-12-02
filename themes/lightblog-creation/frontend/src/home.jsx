@@ -3,7 +3,9 @@ import { createRoot } from "react-dom/client";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import BlogAssistant from "./BlogAssistant";
-import { mountSiteLayout } from "./mountSiteLayout";
+import "./site-console/site-console.css";
+import "./site-console/console-themes.css";
+import "./cover-picker/cover-entry.css";
 import About from "./About";
 import Features from "./Features";
 import Story from "./Story";
@@ -11,18 +13,24 @@ import Contact from "./Contact";
 import { httpUrl } from "./wallpaperGiftLoader";
 
 gsap.registerPlugin(ScrollTrigger);
-function replaceStage(id, component) {
+function replaceStage(id, component, render) {
   const fallback = document.getElementById(id);
   const stage = document.createElement("div");
   stage.id = id;
   stage.className = "motion-stage";
   fallback.replaceWith(stage);
-  createRoot(stage).render(component);
+  render(stage, component);
 }
 
-function mountHomepage() {
+export function mountView() {
   const data = document.querySelector("#home-covers");
   if (!data) return;
+  const roots = [];
+  const render = (target, view) => {
+    const root = createRoot(target);
+    roots.push(root);
+    root.render(view);
+  };
   const site = data.dataset.site;
   const covers = [...data.content.querySelectorAll("[data-cover]")].map((item, i) =>
     ({ index: i + 1, src: item.dataset.src, label: item.dataset.label }));
@@ -32,7 +40,7 @@ function mountHomepage() {
   const signature = fallback.querySelector(".hero-signature").textContent;
   const mount = document.createElement("div");
   fallback.replaceWith(mount);
-  createRoot(mount).render(<Hero covers={covers} site={site} headline={headline}
+  render(mount, <Hero covers={covers} site={site} headline={headline}
     description={description} signature={signature} />);
 
   const gallery = document.querySelector(".gallery-invite")?.href;
@@ -42,19 +50,18 @@ function mountHomepage() {
     linkUrl: a.getAttribute("href"), linkText: a.dataset.action, subtitle: a.dataset.subtitle,
     poster: a.querySelector("img").src, src: a.querySelector("video")?.dataset.src
   }));
-  mountSiteLayout();
   const finder = document.querySelector("[data-finder]");
   const assistantRoot = document.createElement("div");
   document.querySelector("[data-finder-open]").replaceWith(assistantRoot);
   const articles = [...finder.querySelectorAll("li a")].map(a => ({href:a.href,label:a.textContent}));
-  createRoot(assistantRoot).render(<BlogAssistant site={site} avatar={data.dataset.avatar} articles={articles} covers={covers} />);
+  render(assistantRoot, <BlogAssistant site={site} avatar={data.dataset.avatar} articles={articles} covers={covers} />);
   finder.remove();
   const postcard = document.getElementById("postcard");
-  if (postcard) replaceStage("postcard", <About site={site} image={postcard.querySelector("img").src} title={postcard.querySelector("h2").textContent} />);
-  if (cards.length) replaceStage("exhibition", <Features cards={cards} gallery={gallery} stills={[covers[0].src, covers[3].src]} stillVideos={[data.dataset.stillFour,data.dataset.stillFive]} />);
+  if (postcard) replaceStage("postcard", <About site={site} image={postcard.querySelector("img").src} title={postcard.querySelector("h2").textContent} />, render);
+  if (cards.length) replaceStage("exhibition", <Features cards={cards} gallery={gallery} stills={[covers[0].src, covers[3].src]} stillVideos={[data.dataset.stillFour,data.dataset.stillFive]} />, render);
   const letter = document.getElementById("letter");
   if (letter) replaceStage("letter", <Story site={site} image={letter.querySelector("img").src} title={letter.querySelector("summary").textContent}
-    description={letter.querySelector(".letter p").textContent} href={letter.querySelector("a").href} />);
+    description={letter.querySelector(".letter p").textContent} href={letter.querySelector("a").href} />, render);
   const draw = document.getElementById("draw");
   if (draw) {
     const posts = [...draw.querySelectorAll("[data-draw-post]")].map(link => ({title: link.textContent, href: link.href}));
@@ -84,9 +91,15 @@ function mountHomepage() {
     })).filter(wall => wall.url);
     const fallback = covers.map(c => ({url: c.src, label: c.label, album: site}));
     replaceStage("draw", <Contact prizes={prizes} wallpapers={wallpapers.length ? wallpapers : fallback}
-      wallpaperEndpoint={draw.dataset.wallpaperEndpoint} />);
+      wallpaperEndpoint={draw.dataset.wallpaperEndpoint} />, render);
   }
 
-  window.addEventListener("load", () => ScrollTrigger.refresh(), {once:true});
+  const refresh = () => ScrollTrigger.refresh();
+  const frame = requestAnimationFrame(refresh);
+  if (document.readyState !== "complete") window.addEventListener("load", refresh, {once:true});
+  return () => {
+    cancelAnimationFrame(frame);
+    window.removeEventListener("load", refresh);
+    roots.reverse().forEach(root => root.unmount());
+  };
 }
-mountHomepage();

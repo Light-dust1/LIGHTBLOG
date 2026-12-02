@@ -7,5 +7,5 @@
   <link rel="stylesheet" th:href="${#theme.assets('/album.css')}">
   <header data-album-heading><a th:href="@{${theme.config?.collections?.glimmerPath ?: '/?channel=glimmer'}}">浮光集</a><h1 th:text="${title}"></h1></header>
   <div data-album-original><th:block th:if="${content != null}" th:utext="${content}"></th:block><img th:if="${content == null}" th:src="${cover}" th:alt="${title}"></div>
-  <script type="module" th:src="${#theme.assets('/album.js')}"></script>
+  <link rel="modulepreload" data-immersive-view th:href="${#theme.assets('/album.js')}">
 </main></body></html>

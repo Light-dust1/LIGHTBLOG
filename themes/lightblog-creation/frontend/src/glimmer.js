@@ -1,11 +1,8 @@
 import { albumPictures } from "./glimmerContent";
 
-const canonical = document.querySelector("[data-glimmer-canonical]");
-if (canonical) history.replaceState(history.state, "", canonical.href + location.hash);
-
-async function fillCard(card) {
+async function fillCard(card, signal) {
   const link = card.matches("a") ? card : card.querySelector("a");
-  const response = await fetch(card.dataset.postEndpoint, { headers: { Accept: "application/json" } });
+  const response = await fetch(card.dataset.postEndpoint, { signal, headers: { Accept: "application/json" } });
   if (!response.ok) throw new Error("Post unavailable");
   const post = await response.json();
   if (typeof post.content?.content !== "string") return;
@@ -44,15 +41,24 @@ async function fillCard(card) {
 }
 
 // Keep the server-rendered title, cover and excerpt usable when the public API is unavailable.
-const pending = new WeakSet();
-const observer = new IntersectionObserver(entries => {
-  for (const entry of entries) {
-    const card = entry.target;
-    if (!entry.isIntersecting || pending.has(card)) continue;
-    pending.add(card);
-    fillCard(card).then(() => observer.unobserve(card), () => {
-      // Retry a temporarily unavailable post when its card next enters the viewport.
-    }).finally(() => pending.delete(card));
-  }
-}, { rootMargin: "400px" });
-for (const card of document.querySelectorAll("[data-post-endpoint]")) observer.observe(card);
+export function mountView() {
+  const canonical = document.querySelector("[data-glimmer-canonical]");
+  if (canonical) history.replaceState(history.state, "", canonical.href + location.hash);
+  const requests = new AbortController();
+  const pending = new WeakSet();
+  const observer = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      const card = entry.target;
+      if (!entry.isIntersecting || pending.has(card)) continue;
+      pending.add(card);
+      fillCard(card, requests.signal).then(() => observer.unobserve(card), () => {
+        // Retry a temporarily unavailable post when its card next enters the viewport.
+      }).finally(() => pending.delete(card));
+    }
+  }, { rootMargin: "400px" });
+  for (const card of document.querySelectorAll("[data-post-endpoint]")) observer.observe(card);
+  return () => {
+    observer.disconnect();
+    requests.abort();
+  };
+}
