@@ -6,6 +6,7 @@ from blog_indexes_console import verify_blog_indexes
 from blog_collections_console import verify_blog_collections
 from blog_comments_console import verify_blog_comments
 from blog_article_share_console import verify_blog_article_share
+from blog_code_console import verify_blog_code
 from blog_pages_console import verify_blog_pages
 from blog_search_console import verify_blog_search
 from gallery_reader_console import verify_gallery_reader
@@ -141,3 +142,4 @@ def verify_profile(console, visitor, base):
     verify_chronicle(console, visitor, base, publish, category)
     verify_legacy_routes(visitor, base, publish)
     verify_blog_article_share(console, visitor, base, publish)
+    verify_blog_code(console, visitor, base, publish)

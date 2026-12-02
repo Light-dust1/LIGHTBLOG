@@ -54,7 +54,7 @@ document.addEventListener('DOMContentLoaded', () => {
    * 代碼
    * 只適用於Hexo默認的代碼渲染
    */
-  const addHighlightTool = () => {
+  const addHighlightTool = originals => {
     const highLight = GLOBAL_CONFIG.highlight
     if (!highLight) return
 
@@ -139,7 +139,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const preCodeSelector = isNotHighlightJs ? 'pre code' : 'table .code pre'
       const codeElement = $buttonParent.querySelector(preCodeSelector)
       if (!codeElement) return
-      copy(codeElement.innerText, clickEle)
+      copy(originals?.get($buttonParent) ?? codeElement.innerText, clickEle)
       $buttonParent.classList.remove('copy-true')
     }
 
@@ -220,6 +220,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     $figureHighlight.forEach(item => {
+      if (item.querySelector(':scope > .highlight-tools')) return
       let langName = ''
       if (isNotHighlightJs) {
         const newClassName = isPrismjs ? 'prismjs' : 'default'
@@ -949,7 +950,8 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   const forPostFn = () => {
-    addHighlightTool()
+    if (window.blogCodeReady) window.blogCodeReady.then(addHighlightTool)
+    else addHighlightTool()
     addPhotoFigcaption()
     addJustifiedGallery(document.querySelectorAll('#article-container .gallery-container'))
     runLightbox()

@@ -47,18 +47,14 @@
     document.getElementById("mobile-toc-button").hidden = false;
   }
 
-  for (const code of article?.querySelectorAll("pre > code:only-child:not(.hljs)") || []) {
-    const pre = code.parentElement;
-    if (pre.closest("figure.highlight")) continue;
-    const figure = document.createElement("figure");
-    const language = Array.from(code.classList).find(name => /^language-[\w+-]+$/.test(name));
-    figure.className = "highlight " + (language?.slice(9) || "plain");
-    const table = document.createElement("table");
-    const cell = table.insertRow().insertCell();
-    cell.className = "code";
-    pre.replaceWith(figure);
-    cell.append(pre);
-    figure.append(table);
+  const codeBlocks = [...(article?.querySelectorAll("pre > code:only-child") || [])]
+    .filter(code => !code.closest("figure.highlight"))
+    .map(code => ({ code, text: code.textContent }));
+  if (codeBlocks.length) {
+    const formatter = new URL("../blog-code.js", document.currentScript.src);
+    window.blogCodeReady = import(formatter.href)
+      .then(({ formatCodeBlocks }) => formatCodeBlocks(codeBlocks))
+      .catch(() => undefined);
   }
 
   window.GLOBAL_CONFIG = {
