@@ -25,8 +25,9 @@ Compress-Archive -Path theme.yaml, settings.yaml, templates, ui-plugin -Destinat
 | `SPRING_R2DBC_URL` | 指向本站专用的 MySQL 数据库，格式为 `r2dbc:pool:mysql://数据库主机:3306/库名`。 |
 | `SPRING_R2DBC_USERNAME`、`SPRING_R2DBC_PASSWORD` | 由服务运行环境提供本站的数据库账号和密码。该账号需要在本站数据库内完成初始化和日常读写。 |
 | `HALO_WORK_DIR` | 指向独立的持久化目录，用于保存主题和本地附件等文件。备份与迁移时同时保存该目录及数据库。 |
+| `HALO_EXTERNAL_URL` | 填写访客访问的站点地址，包含 `https://` 和域名。 |
 
-在目标域名的 `/system/setup` 完成首次设置，填写访客实际使用的站点地址，再从管理台安装并激活主题。重启服务后复查首页、预先发布的文章和主题设置，再核对旧链接、静态资源与缓存、地区代理及真实同步源。每个环境的验收结果见 `tests/ALIGNMENT.md`。
+如果 TLS 由反向代理处理，代理需传递公开的 `Host`，并用实际连接信息覆盖 `X-Forwarded-Host`、`X-Forwarded-Proto`、`X-Forwarded-Port` 和 `X-Forwarded-For`。在目标域名的 `/system/setup` 完成首次设置，再从管理台安装并激活主题。重启服务后复查首页、预先发布的文章和主题设置，再核对旧链接、静态资源与缓存、地区代理及真实同步源。每个环境的验收结果见 `tests/ALIGNMENT.md`。
 
 ## 配置前台栏目
 
