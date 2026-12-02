@@ -183,3 +183,23 @@ test('published bare links follow the reference URL boundaries', () => {
   }
   assert.equal(markdown('A https://example.org/route: B'), '<p>A <a href="https://example.org/route">https://example.org/route</a>: B</p>\n');
 });
+
+test('published URL labels decode international domains and encoded paths independently of the address', () => {
+  const destination = 'https://xn--fsq092h.xn--0zwm56d/%E8%B7%AF%E5%BE%84%20x%2f%25:';
+  const label = 'https://示例.测试/路径 x%2F%25:';
+  const anchor = `<a href="${destination}">${label}</a>`;
+  assert.equal(displayMarkdown(destination), `<p>${anchor}</p>\n`);
+  assert.equal(displayMarkdown(`<${destination}>`), `<p>${anchor}</p>\n`);
+  const authoredLabel = destination.replaceAll('--', '–');
+  assert.equal(displayMarkdown(`[${destination}](${destination})`), `<p><a href="${destination}">${authoredLabel}</a></p>\n`);
+  assert.equal(displayMarkdown('https://example.org/%E3%80'), '<p><a href="https://example.org/%E3%80">https://example.org/��</a></p>\n');
+});
+
+test('explicit URLs retain punctuation just before closing asterisk emphasis', () => {
+  assert.equal(displayMarkdown('See **https://example.org/path?**!'),
+    '<p>See <strong><a href="https://example.org/path?">https://example.org/path?</a></strong>!</p>\n');
+  assert.equal(displayMarkdown('See *https://example.org/#*'),
+    '<p>See <em><a href="https://example.org/#">https://example.org/#</a></em></p>\n');
+  assert.equal(displayMarkdown('See **//example.org/path?**!'),
+    '<p>See <strong><a href="//example.org/path">//example.org/path</a>?</strong>!</p>\n');
+});

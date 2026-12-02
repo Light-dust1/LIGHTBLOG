@@ -7,6 +7,8 @@ const pathSeparator = /[\p{P}\p{Z}\p{Cc}<>｜]/u;
 const pathPunctuation = new Set('\\/:%@#&=_~*-');
 const pairs = new Map([['[', ']'], ['(', ')'], ['{', '}'], ['"', '"'], ["'", "'"]]);
 const entities = {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'};
+const emphasis = new WeakMap();
+const escapedSeparators = new Set(';/?:@&=+$,#%');
 
 export const hasBareWebLink = raw => /https?:\/\/|\/\/|\bwww\./iu.test(raw);
 
@@ -25,13 +27,14 @@ function pairedEnd(text, start, open, close) {
   return start;
 }
 
-function webPath(source) {
+function webPath(source, nextAfterSource) {
   if (!/^[/#?]/u.test(source)) return '';
   const text = source.slice(0, 10000);
+  const boundary = text.length === source.length ? nextAfterSource : undefined;
   let index = 1;
   while (index < text.length) {
     const character = text[index];
-    const next = text[index + 1];
+    const next = text[index + 1] ?? boundary;
     const close = pairs.get(character);
     if (close) {
       const end = pairedEnd(text, index, character, close);
@@ -47,7 +50,11 @@ function webPath(source) {
       continue;
     } else if (character === '!') {
       const end = text.slice(index).search(/[^!]/u);
-      if (end < 0 || space.test(text[index + end])) break;
+      if (end < 0) {
+        if (boundary) index = text.length;
+        break;
+      }
+      if (space.test(text[index + end])) break;
       index += end;
       continue;
     } else if (character === '?' || character === '.' || character === ',' || character === ';') {
@@ -57,11 +64,87 @@ function webPath(source) {
     }
     index++;
   }
-  if (index === 1 && text[0] !== '/') return '';
+  if (index === 1 && text[0] !== '/' && !(boundary && text.length === 1)) return '';
   return text.slice(0, index).replace(/\*+$/u, '');
 }
 
-function parseBareWebLink(source, scheme) {
+// RFC 3492 decoding for the visible form of an ASCII host label.
+function unicodeLabel(label) {
+  if (!label.startsWith('xn--')) return label;
+  const encoded = label.slice(4).toLowerCase();
+  const delimiter = encoded.lastIndexOf('-');
+  const points = [...encoded.slice(0, Math.max(0, delimiter))].map(character => character.codePointAt(0));
+  let offset = delimiter < 0 ? 0 : delimiter + 1;
+  let codePoint = 128;
+  let position = 0;
+  let bias = 72;
+  while (offset < encoded.length) {
+    const start = position;
+    let weight = 1;
+    for (let step = 36; ; step += 36) {
+      const code = encoded.charCodeAt(offset++);
+      const digit = code >= 97 && code <= 122 ? code - 97 : code >= 48 && code <= 57 ? code - 22 : NaN;
+      position += digit * weight;
+      if (!Number.isSafeInteger(position)) return label;
+      const threshold = Math.min(26, Math.max(1, step - bias));
+      if (digit < threshold) break;
+      weight *= 36 - threshold;
+    }
+    const length = points.length + 1;
+    let delta = Math.floor((position - start) / (start === 0 ? 700 : 2));
+    delta += Math.floor(delta / length);
+    bias = 0;
+    while (delta > 455) {
+      delta = Math.floor(delta / 35);
+      bias += 36;
+    }
+    bias += Math.floor(36 * delta / (delta + 38));
+    codePoint += Math.floor(position / length);
+    if (codePoint > 0x10ffff || (codePoint >= 0xd800 && codePoint <= 0xdfff)) return label;
+    position %= length;
+    points.splice(position++, 0, codePoint);
+  }
+  return points.length ? String.fromCodePoint(...points) : label;
+}
+
+function displayPath(path) {
+  return path.replace(/(?:%[\da-f]{2})+/giu, run => {
+    let text = '';
+    for (let index = 0; index < run.length; index += 3) {
+      const byte = Number.parseInt(run.slice(index + 1, index + 3), 16);
+      if (byte < 128) {
+        const character = String.fromCharCode(byte);
+        text += escapedSeparators.has(character) ? run.slice(index, index + 3).toUpperCase() : character;
+        continue;
+      }
+      const size = byte >= 0xf0 ? 4 : byte >= 0xe0 ? 3 : byte >= 0xc0 ? 2 : 1;
+      try {
+        text += decodeURIComponent(run.slice(index, index + size * 3));
+        index += (size - 1) * 3;
+      } catch {
+        text += '\ufffd';
+      }
+    }
+    return text;
+  });
+}
+
+function webLink(raw, scheme, authority, path) {
+  const [rawAuthority, host, port] = authority;
+  try {
+    const address = new URL((scheme === '//' ? 'http:' : '') + scheme + rawAuthority);
+    const hostname = /[^\u0000-\u007f]/u.test(host) ? address.hostname : host;
+    const suffix = port ? ':' + port : '';
+    const encodedPath = encodeURI(path.replace(/[\ud800-\udfff]/gu, '\ufffd')).replace(/%25(?=[\da-f]{2})/giu, '%');
+    const href = scheme + hostname + suffix + encodedPath;
+    const text = scheme + host.split('.').map(unicodeLabel).join('.') + suffix + displayPath(path);
+    return {type: 'bareWebLink', raw, text, href, autolink: true};
+  } catch {
+    return undefined;
+  }
+}
+
+function parseBareWebLink(source, scheme, boundary) {
   const rest = source.slice(scheme.length);
   const authority = authorityPattern.exec(rest);
   if (!authority) return;
@@ -70,17 +153,8 @@ function parseBareWebLink(source, scheme) {
   if (tail && (!pathSeparator.test(tail[0]) || /^(?:[-_]|:\d|\.-|\.(?!$|[\p{P}\p{Z}\p{Cc}]))/u.test(tail))) return;
   if (port && (Number(port) > 65535 || /^0\d{4}$/u.test(port))) return;
   if (scheme === '//' && host.toLowerCase() !== 'localhost' && !host.includes('.') && !host.startsWith('[')) return;
-
-  try {
-    const address = new URL((scheme === '//' ? 'http:' : '') + scheme + rawAuthority);
-    const hostname = /[^\u0000-\u007f]/u.test(host) ? address.hostname : host;
-    const path = webPath(tail);
-    const raw = scheme + rawAuthority + path;
-    const href = scheme + hostname + (port ? ':' + port : '') + encodeURI(path).replace(/%25(?=[\da-f]{2})/giu, '%');
-    return {type: 'bareWebLink', raw, text: raw, href, autolink: true};
-  } catch {
-    return undefined;
-  }
+  const path = webPath(tail, boundary);
+  return webLink(scheme + rawAuthority + path, scheme, authority, path);
 }
 
 const escape = text => text.replace(/[&<>"']/gu, character => entities[character]);
@@ -95,13 +169,42 @@ export const publishedWebLinks = {
       if (!scheme || this.lexer.state.inLink) return;
       const previous = tokens.at(-1);
       if (previous?.type === 'text' && (scheme === '//' ? /[\p{L}\p{N}:/]$/u : /[a-z\d]$/iu).test(previous.raw)) return;
-      return parseBareWebLink(source, scheme);
+      const boundary = scheme !== '//' && emphasis.get(this.lexer)?.endsWith(source) ? '*' : undefined;
+      return parseBareWebLink(source, scheme, boundary);
     },
     renderer({href, text}) {
       return `<a href="${escape(href)}">${escape(text)}</a>`;
     },
   }],
   tokenizer: {
+    autolink(source) {
+      const token = Object.getPrototypeOf(this).autolink.call(this, source);
+      const scheme = token && /^https?:\/\//iu.exec(token.href)?.[0];
+      if (!scheme) return token;
+      const rest = token.href.slice(scheme.length);
+      const authority = authorityPattern.exec(rest);
+      if (!authority) return token;
+      const path = rest.slice(authority[0].length);
+      if (path && !/^[/#?]/u.test(path)) return token;
+      return webLink(token.raw, scheme, authority, path) || token;
+    },
+    emStrong(source, maskedSource, previous) {
+      if (source[0] !== '*') return false;
+      const lexer = this.lexer;
+      const tokenizer = Object.create(this);
+      tokenizer.lexer = Object.create(lexer);
+      tokenizer.lexer.inlineTokens = (text, tokens) => {
+        const outer = emphasis.get(lexer);
+        emphasis.set(lexer, text);
+        try {
+          return lexer.inlineTokens(text, tokens);
+        } finally {
+          if (outer === undefined) emphasis.delete(lexer);
+          else emphasis.set(lexer, outer);
+        }
+      };
+      return Object.getPrototypeOf(this).emStrong.call(tokenizer, source, maskedSource, previous);
+    },
     url(source) {
       // The reference enables explicit URLs, while leaving fuzzy domain names as text.
       if (!/^(?:https?:\/\/|www\.)/iu.test(source)) return false;

@@ -12,8 +12,11 @@ COMMENT_TASK_LIST = "3. [ ] 待核对\n4. [X] **已核对**\n   - [x] 子任务"
 COMMENT_ORDERED_CONTINUATION = "4) 开始\n   8. 正文继续\n   9. **同一条目**"
 COMMENT_EMOJI = "表情 :smile: :heart: :) :unknown:"
 COMMENT_EMOJI_PUBLISHED = "表情 😄 ❤️ 😃 :unknown:"
-COMMENT_BARE_URL = "https://example.org/qa-bare/path:?term=a_b~#part:"
-COMMENT_BARE_HISTORICAL = "https://example.org/old-comment/path:"
+COMMENT_BARE_URL = "https://example.org/qa-bare/%E8%B7%AF%E5%BE%84:%3F?term=a_b~#part:"
+COMMENT_BARE_LABEL = "https://example.org/qa-bare/路径:%3F?term=a_b~#part:"
+COMMENT_BARE_HISTORICAL = "https://xn--fsq092h.xn--0zwm56d/%E8%B7%AF%E5%BE%84:"
+COMMENT_BARE_HISTORICAL_LABEL = "https://示例.测试/路径:"
+COMMENT_EMPHASIZED_URL = "https://example.org/said?"
 COUNT_REPLIES = (
     ("count-direct", 0, "直接回复", None, True, False),
     ("count-nested", 0, "嵌套回复", "count-direct", True, False),
@@ -119,6 +122,7 @@ def verify_blog_comments(console, visitor, base, publish):
                f'[站外]({external_url} "引用资料") [站内](/archives) [正文](#article-container)\n\n'
                f'剧透 !!试验结果!! 与 a~~~删除~~~b\n\n"新留言" -- 测试... (tm)\n\n{COMMENT_EMOJI}\n\n'
                f"裸网址 {COMMENT_BARE_URL}。紧接正文，另有 www.example.org\n\n"
+               f"强调 *{COMMENT_EMPHASIZED_URL}*\n\n"
                f"新网址 <{LINK_PUNCTUATION_URL}> 和 <code>... -- 'box'</code>\n\n"
                f"{COMMENT_TASK_LIST}\n\n{COMMENT_ORDERED_CONTINUATION}")
         wrap.locator(".wl-editor").fill(raw)
@@ -183,9 +187,11 @@ def verify_blog_comments(console, visitor, base, publish):
         expect(comment.locator("p").filter(has_text="表情")).to_have_text(COMMENT_EMOJI_PUBLISHED)
         bare_paragraph = comment.locator("p").filter(has_text="裸网址")
         expect(bare_paragraph.locator("a")).to_have_count(1)
-        bare_link = bare_paragraph.get_by_role("link", name=COMMENT_BARE_URL)
+        bare_link = bare_paragraph.get_by_role("link", name=COMMENT_BARE_LABEL)
         expect(bare_link).to_have_attribute("href", COMMENT_BARE_URL)
-        expect(bare_paragraph).to_have_text(f"裸网址 {COMMENT_BARE_URL}。紧接正文，另有 www.example.org")
+        expect(bare_paragraph).to_have_text(f"裸网址 {COMMENT_BARE_LABEL}。紧接正文，另有 www.example.org")
+        emphasized_link = comment.locator("em").get_by_role("link", name=COMMENT_EMPHASIZED_URL)
+        expect(emphasized_link).to_have_attribute("href", COMMENT_EMPHASIZED_URL)
         expect(comment.get_by_role("link", name=LINK_PUNCTUATION_LABEL)).to_have_attribute("href", LINK_PUNCTUATION_URL)
         expect(comment.locator("p").last.locator("code")).to_have_text("… – ‘box’")
         expect(comment.locator("math")).to_have_count(2)
@@ -468,7 +474,7 @@ def verify_blog_comment_counts(console, visitor, base, publish):
     expect(roots.first).to_have_attribute("id", "count-root-10")
     previous_link = wrap.locator("#count-root-01 > .wl-card .wl-content a")
     expect(previous_link).to_have_attribute("href", COMMENT_BARE_HISTORICAL)
-    expect(previous_link).to_have_text(COMMENT_BARE_HISTORICAL)
+    expect(previous_link).to_have_text(COMMENT_BARE_HISTORICAL_LABEL)
     expect(wrap.locator("#count-root-02 > .wl-card .wl-content")).to_have_text(COMMENT_EMOJI_PUBLISHED)
     expect(wrap.locator("#count-root-03 > .wl-card .wl-content ol")).to_have_attribute("start", "7")
     numbered = wrap.locator('#count-root-04 > .wl-card .wl-content ol[start="4"]')
