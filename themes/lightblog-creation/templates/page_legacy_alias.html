@@ -16,6 +16,6 @@
     <p role="status">正在打开旧链接对应的页面。</p>
     <a th:href="@{/}">打开所属栏目</a>
   </main>
-  <script type="module" th:src="${#theme.assets('/legacy-entry.js')}"></script>
+  <script type="module" th:src="${#theme.assets('/legacy-entry.js')} + '?v=' + ${theme.spec.version}"></script>
 </body>
 </html>

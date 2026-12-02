@@ -70,6 +70,21 @@ test("dated blog links match both public slug and Halo archive labels", async ()
   assert.equal(legacyTarget("blog/2025/08/28/invalid,slug"), null);
 });
 
+test("imported dated links preserve the source day across server time zones", async () => {
+  const slug = "summer";
+  const current = website + "/2025/08/28/summer?source=old#sunset";
+  const using = {fetchImpl: async () => Response.json({items: [{
+    spec: {slug}, metadata: {
+      annotations: {"lightblog.run/hexo-legacy-date": "2025-08-28"},
+      labels: {"content.halo.run/archive-year": "2025", "content.halo.run/archive-month": "08", "content.halo.run/archive-day": "27"},
+    }, status: {permalink: "/archives/summer"},
+  }]})};
+  assert.equal(await resolveLegacyRoute(data, legacyTarget("2025/08/28/summer"), current, using),
+    website + "/archives/summer?source=old#sunset");
+  assert.equal(await resolveLegacyRoute(data, legacyTarget("2025/08/27/summer"), current, using),
+    website + "/?source=old&channel=blog#sunset");
+});
+
 test("prefixed index paths preserve years, terms and pagination after a prefix change", async () => {
   const examples = {
     "blog/index.html": "/?preview-theme=creation&channel=blog",

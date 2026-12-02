@@ -119,7 +119,7 @@ export async function resolveLegacyRoute(data, target, current, {fetchImpl = fet
   const result = await response.json();
   const post = result.items.find(item => item.spec.slug === target.id &&
     (!category || item.spec.categories?.includes(category)) &&
-    (!target.date || archiveLabels.every((label, index) => item.metadata?.labels?.[label] === target.date[index])));
+    (!target.date || matchesDate(item.metadata, target.date)));
   if (!post) return fallback;
   if (target.kind === "growth") {
     return legacyHref(data.home, {channel: "growth", view: "post", entry: post.metadata.name}, currentURL);
@@ -129,4 +129,10 @@ export async function resolveLegacyRoute(data, target, current, {fetchImpl = fet
   }
   const destination = legacyHref(post.status.permalink, {}, currentURL);
   return samePath(new URL(destination), currentURL) ? fallback : destination;
+}
+
+function matchesDate(metadata, date) {
+  const original = metadata?.annotations?.["lightblog.run/hexo-legacy-date"];
+  return original ? original === date.join("-") :
+    archiveLabels.every((label, index) => metadata?.labels?.[label] === date[index]);
 }

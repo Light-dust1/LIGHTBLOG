@@ -84,6 +84,16 @@ Compress-Archive -Path theme.yaml, settings.yaml, templates, ui-plugin -Destinat
 
 ## 旧链接迁移
 
+可用参考博客锁定的 Hexo 依赖在本机导出迁移包。在仓库根目录执行以下命令，末尾可按需附上指定的文章文件名。
+
+```powershell
+node themes/lightblog-creation/tools/export-hexo-posts.mjs --bundle 'D:/Desktop/taozhiyy-master/blog' 'https://bistutzyy.github.io/' > hexo-migration.json
+```
+
+迁移包中的 `categories` 和 `tags` 是 Halo 分类及标签记录，`posts[].draft` 是文章草稿请求。导入已有站点时，先按别名核对分类、标签和文章是否已存在，有同一分类或标签时将草稿中的对应标识映射到现有记录。使用现有 Halo 接口创建待导入的分类、标签和草稿，再从文章列表核对并发布。导出命令只生成本地文件。
+
+发布文章后，将 `legacyPaths` 中的地址逐行粘贴到旧链接迁移表单。迁移包内文章互链会使用这些站内地址。导出草稿沿用参考站的文章别名和日期，旧入口会打开 Halo 按当前永久链接设置生成的阅读地址。
+
 在「创世内容 → 旧链接迁移」点击「发布旧入口」可批量补齐旧版首页栏目、相册、博客列表和创造纪事的固定路径。此操作需要独立页面管理权限，每次只提交尚未占用的地址。前台核验可打开 `/gallery`、`/projects` 和 `/build/articles`。
 
 旧文章、相册详情和索引地址也可以批量发布。在「旧链接路径」每行粘贴一条以 `/` 开头的路径，例如 `/blog/2025/08/28/文章别名/`、`/gallery/tide-portrait/` 或 `/blog/categories/相册/`。普通和百分号编码的中文地址会合并，查询参数与锚点会从待发布的别名中去除，访客访问时携带的参数和锚点会随跳转保留。页面会指出无法识别的行，已占用的路径会保留。

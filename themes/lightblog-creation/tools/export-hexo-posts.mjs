@@ -3,8 +3,15 @@ import { cp, mkdir, mkdtemp, realpath, rm, symlink } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
+import { parseArgs } from "node:util";
+import { legacyTarget } from "../frontend/src/legacyRoutes.js";
 
-const usage = "用法：node export-hexo-posts.mjs <Hexo 目录> <博客公开 URL> [文章文件名 ...]";
+const usage = "用法：node export-hexo-posts.mjs [--bundle] <Hexo 目录> <博客公开 URL> [文章文件名 ...]";
+const contentApi = 'content.halo.run/v1alpha1';
+
+function identifier(prefix, value) {
+  return `${prefix}-${createHash('sha256').update(value).digest('hex').slice(0, 16)}`;
+}
 
 function webBase(value) {
   const url = new URL(value);
@@ -28,7 +35,34 @@ function mediaUrl(value, permalink, link = false) {
   }
 }
 
-function prepareHtml({ parseFragment, serialize }, html, permalink) {
+function referencePath(path) {
+  return decodeURIComponent(path).replace(/\/index\.html$/, '').replace(/\/$/, '');
+}
+
+function describePost(post, base) {
+  const url = new URL(post.permalink);
+  const relative = url.pathname.slice(base.pathname.length);
+  const target = legacyTarget(referencePath('/' + relative));
+  if (url.origin !== base.origin || !url.pathname.startsWith(base.pathname) || target?.kind !== 'blogPost') {
+    throw new Error(`文章地址与参考站的日期链接格式不匹配：${post.permalink}`);
+  }
+  const path = `/${target.date.join('/')}/${encodeURIComponent(target.id)}`;
+  return { post, slug: target.id, date: target.date.join('-'), path };
+}
+
+function articleLink(value, references, origin) {
+  if (!/^https?:\/\//i.test(value)) return value;
+  const url = new URL(value);
+  if (url.origin !== origin) return value;
+  try {
+    const path = references.get(referencePath(url.pathname));
+    return path ? path + url.search + url.hash : value;
+  } catch {
+    return value;
+  }
+}
+
+function prepareHtml({ parseFragment, serialize }, html, permalink, references, origin) {
   const fragment = parseFragment(html);
   const urlAttributes = new Set(['href', 'src', 'poster']);
   function visit(parent) {
@@ -44,7 +78,9 @@ function prepareHtml({ parseFragment, serialize }, html, permalink) {
         node.attrs = node.attrs.filter(attr => {
           if (attr.name.startsWith('on') || attr.name === 'srcdoc') return false;
           if (!urlAttributes.has(attr.name)) return true;
-          attr.value = mediaUrl(attr.value, permalink, attr.name === 'href');
+          const link = attr.name === 'href';
+          attr.value = mediaUrl(attr.value, permalink, link);
+          if (link) attr.value = articleLink(attr.value, references, origin);
           return Boolean(attr.value);
         });
       }
@@ -55,9 +91,34 @@ function prepareHtml({ parseFragment, serialize }, html, permalink) {
   return serialize(fragment);
 }
 
-function toDraft(post, frontMatter, html) {
-  const name = 'hexo-' + createHash('sha256').update(post.source).digest('hex').slice(0, 16);
-  const annotations = {};
+function addTerm(term, kind, records, categoryModel) {
+  const category = kind === 'Category';
+  const parent = category && term.parent
+    ? addTerm(categoryModel.findById(term.parent), kind, records, categoryModel)
+    : undefined;
+  const name = identifier(category ? 'hexo-category' : 'hexo-tag', JSON.stringify([parent, term.name]));
+  if (!records.has(name)) {
+    const slug = term.slug.replaceAll('/', '-');
+    records.set(name, {
+      apiVersion: contentApi, kind, metadata: { name },
+      spec: { displayName: term.name, slug, ...(category ? { priority: 0, parent } : {}) },
+    });
+  }
+  return name;
+}
+
+function checkUniqueSlugs(records, kind) {
+  const seen = new Set();
+  for (const slug of records) {
+    const key = slug.toLowerCase();
+    if (seen.has(key)) throw new Error(`${kind}别名重复：${slug}`);
+    seen.add(key);
+  }
+}
+
+function toDraft({ post, slug, date, path }, frontMatter, html, taxonomy) {
+  const name = identifier('hexo', post.source);
+  const annotations = { 'lightblog.run/hexo-legacy-date': date };
   if (frontMatter.updated && post.updated?.isValid()) {
     annotations['lightblog.run/blog-updated-date'] = post.updated.format('YYYY-MM-DD');
   }
@@ -75,20 +136,23 @@ function toDraft(post, frontMatter, html) {
   return {
     source: post.source,
     referenceUrl: post.permalink,
+    legacyPath: path,
     categoryNames: post.categories.map(category => category.name),
     tagNames: post.tags.map(tag => tag.name),
     draft: {
       post: {
-        apiVersion: 'content.halo.run/v1alpha1', kind: 'Post',
+        apiVersion: contentApi, kind: 'Post',
         metadata: { name, annotations },
         spec: {
-          title: post.title, slug: name, cover: mediaUrl(post.cover, post.permalink),
+          title: post.title, slug, cover: mediaUrl(post.cover, post.permalink),
           publish: false, publishTime: post.date.toISOString(), deleted: false, visible: 'PUBLIC',
           allowComment: post.comments !== false, pinned: sticky > 0, priority: sticky,
-          categories: [], tags: [], htmlMetas: [], excerpt: { autoGenerate: !description, raw: description },
+          categories: taxonomy ? post.categories.map(category => addTerm(category, 'Category', taxonomy.categories, taxonomy.categoryModel)) : [],
+          tags: taxonomy ? post.tags.map(tag => addTerm(tag, 'Tag', taxonomy.tags)) : [],
+          htmlMetas: [], excerpt: { autoGenerate: !description, raw: description },
         },
       },
-    content: { raw: html, content: html, rawType: 'HTML_SOURCE' },
+      content: { raw: html, content: html, rawType: 'HTML_SOURCE' },
     },
   };
 }
@@ -101,7 +165,7 @@ async function copyIfPresent(from, to) {
   }
 }
 
-async function exportPosts(directory, publishedUrl, selectedFiles) {
+async function exportPosts(directory, publishedUrl, selectedFiles, bundle) {
   const checkout = await realpath(resolve(directory));
   const base = webBase(publishedUrl);
   const loadFromCheckout = createRequire(join(checkout, 'package.json'));
@@ -140,13 +204,23 @@ async function exportPosts(directory, publishedUrl, selectedFiles) {
       if (!post) throw new Error(`找不到文章：${source}`);
       return post;
     }) : collection.find({ published: true }).sort('source', 1).toArray();
-    const result = [];
-    for (const post of posts) {
+    const entries = posts.map(post => describePost(post, base));
+    checkUniqueSlugs(entries.map(entry => entry.slug), '文章');
+    const references = new Map(bundle ? entries.map(({ post, path }) => [referencePath(new URL(post.permalink).pathname), path]) : []);
+    const taxonomy = bundle && { categories: new Map(), tags: new Map(), categoryModel: site.model('Category') };
+    const drafts = [];
+    for (const entry of entries) {
+      const { post } = entry;
       const rendered = await site.post.render(post.full_source, { ...post.toObject(), content: post._content });
-      const html = prepareHtml(htmlParser, rendered.content, post.permalink);
-      result.push(toDraft(post, parse(post.raw), html));
+      const html = prepareHtml(htmlParser, rendered.content, post.permalink, references, base.origin);
+      drafts.push(toDraft(entry, parse(post.raw), html, taxonomy));
     }
-    return result;
+    if (!bundle) return drafts;
+    const categories = [...taxonomy.categories.values()];
+    const tags = [...taxonomy.tags.values()];
+    checkUniqueSlugs(categories.map(item => item.spec.slug), '分类');
+    checkUniqueSlugs(tags.map(item => item.spec.slug), '标签');
+    return { categories, tags, legacyPaths: entries.flatMap(({ path }) => [path, '/blog' + path]), posts: drafts };
   } finally {
     const target = await realpath(scratch);
     if (dirname(target) !== tempRoot) throw new Error(`临时目录不在预期位置：${target}`);
@@ -154,18 +228,16 @@ async function exportPosts(directory, publishedUrl, selectedFiles) {
   }
 }
 
-const [directory, publishedUrl, ...files] = process.argv.slice(2);
-if (!directory || !publishedUrl) {
-  console.error(usage);
-  process.exitCode = 1;
-} else {
+try {
+  const { values, positionals: [directory, publishedUrl, ...files] } = parseArgs({
+    options: { bundle: { type: 'boolean' } }, allowPositionals: true,
+  });
+  if (!directory || !publishedUrl) throw new Error(usage);
   // This blog's source dates are local to Shanghai unless Hexo specifies a zone.
   process.env.TZ = 'Asia/Shanghai';
-  try {
-    const posts = await exportPosts(directory, publishedUrl, files);
-    console.log(JSON.stringify(posts, null, 2));
-  } catch (error) {
-    console.error(error.message);
-    process.exitCode = 1;
-  }
+  const output = await exportPosts(directory, publishedUrl, files, values.bundle);
+  console.log(JSON.stringify(output, null, 2));
+} catch (error) {
+  console.error(error.message);
+  process.exitCode = 1;
 }
