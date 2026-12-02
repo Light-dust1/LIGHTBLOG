@@ -319,6 +319,8 @@ async function submit(session, draft) {
   const {settings, known} = session;
   const raw = typeof draft.comment === 'string' ? draft.comment.trim() : '';
   if (!raw || draft.url !== settings.path) return reply(null, '请填写评论内容。');
+  await settings.identityReady;
+  settings.signal?.throwIfAborted();
   const content = safeHTML(settings.markdown(raw));
   if (!content.trim()) return reply(null, '请填写评论内容。');
   const root = draft.rid;

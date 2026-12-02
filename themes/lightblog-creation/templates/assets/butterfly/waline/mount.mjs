@@ -2,6 +2,20 @@ const root = document.querySelector('#post-comment:not([data-comment-manual]) #w
 const version = new URL(import.meta.url).search;
 const loadAsset = name => import(new URL(name + version, import.meta.url));
 
+async function readIdentity(userEndpoint, signal) {
+  const read = path => fetch(path, {headers: {Accept: 'application/json'}, signal})
+    .then(response => response.ok ? response.json() : null).catch(() => null);
+  const data = await read(userEndpoint);
+  const account = data?.user;
+  if (!account?.metadata?.name || account.metadata.name === 'anonymousUser') return {};
+  const permissions = await read(userEndpoint + '/permissions');
+  const actions = new Set(Array.isArray(permissions?.uiPermissions) ? permissions.uiPermissions : []);
+  const can = name => actions.has('*') || actions.has(name);
+  return {account, canManage: can('system:comments:manage'),
+    attachment: can('system:attachments:manage') ? 'attachmentConsole' :
+      can('uc:attachments:manage') ? 'attachmentUc' : undefined};
+}
+
 export async function mountComment(root, {signal, returnTo} = {}) {
   const [{init, haloUser, renderMarkdown}, {configure}, {uploadCommentImage}] = await Promise.all([
     loadAsset('waline-halo.mjs'), loadAsset('transport.mjs'), loadAsset('attachment.mjs'),
@@ -11,39 +25,51 @@ export async function mountComment(root, {signal, returnTo} = {}) {
   const apiPath = name => new URL(root.dataset[name], location.href).pathname;
   const userEndpoint = apiPath('userEndpoint');
   signal?.throwIfAborted();
-  const data = await fetch(userEndpoint, {headers: {Accept: 'application/json'}, signal})
-    .then(response => response.ok ? response.json() : null).catch(() => null);
-  signal?.throwIfAborted();
-  const account = data?.user;
-  const user = Boolean(account?.metadata?.name && account.metadata.name !== 'anonymousUser');
-  let canManage = false;
-  let uploadEndpoint;
-  if (user) {
-    const permissions = await fetch(userEndpoint + '/permissions', {headers: {Accept: 'application/json'}, signal})
-      .then(response => response.ok ? response.json() : null).catch(() => null);
-    signal?.throwIfAborted();
-    const actions = new Set(permissions?.uiPermissions || []);
-    const can = name => actions.has('*') || actions.has(name);
-    canManage = can('system:comments:manage');
-    uploadEndpoint = can('system:attachments:manage') ? apiPath('attachmentConsole') :
-      can('uc:attachments:manage') ? apiPath('attachmentUc') : undefined;
-    haloUser.value = {token: 'halo-session', display_name: account.spec.displayName || account.metadata.name,
-      url: '', email: account.spec.email || '', avatar: account.spec.avatar || avatar,
-      type: canManage ? 'administrator' : undefined};
-  }
   const path = '/' + commentKind + '/' + commentName;
-  const {serverURL, close} = configure({path, login, logout, profile, avatar, user, canManage, returnTo,
+  const settings = {path, login, logout, profile, avatar, user: false, canManage: false, returnTo, signal,
     comments: apiPath('comments'), trackers: apiPath('trackers'),
     commentResources: apiPath('commentResources'), moderation: apiPath('moderation'),
     subject: {group: 'content.halo.run', version: 'v1alpha1', kind: commentKind, name: commentName},
     markdown: raw => renderMarkdown(raw, {emojiMap: {}, highlighter: null, texRenderer: null}),
-  });
+  };
+  const identityRequest = new AbortController();
+  const timeout = setTimeout(() => identityRequest.abort(), 5000);
+  let session = configure(settings);
+  let panel;
+  const close = () => {
+    clearTimeout(timeout);
+    identityRequest.abort();
+    panel?.destroy();
+    panel = undefined;
+    session.close();
+  };
+  haloUser.value = {};
+  settings.identityReady = readIdentity(userEndpoint, identityRequest.signal).then(result => {
+    const {account, canManage} = result;
+    if (!panel || signal?.aborted || !account) return result;
+    settings.user = true;
+    if (canManage) {
+      // Keep outstanding public reads separate from the newly authorized moderation reads.
+      const publicSession = session;
+      session = configure({...settings, canManage});
+      panel.update({path, serverURL: session.serverURL});
+      publicSession.close();
+    }
+    haloUser.value = {token: 'halo-session', display_name: account.spec.displayName || account.metadata.name,
+      url: '', email: account.spec.email || '', avatar: account.spec.avatar || avatar,
+      type: canManage ? 'administrator' : undefined};
+    return result;
+  }).finally(() => clearTimeout(timeout));
   try {
-    const panel = init({el: root, serverURL, path, dark: 'html[data-theme="dark"]', noRss: true,
+    panel = init({el: root, serverURL: session.serverURL, path, dark: 'html[data-theme="dark"]', noRss: true,
       login: root.dataset.accountOnly === 'true' ? 'force' : 'enable',
-      imageUploader: file => uploadCommentImage(file, uploadEndpoint, user),
+      imageUploader: async file => {
+        const {attachment, account} = await settings.identityReady;
+        signal?.throwIfAborted();
+        return uploadCommentImage(file, attachment ? apiPath(attachment) : undefined, Boolean(account));
+      },
       emoji: ['https://cdn.jsdelivr.net/npm/@waline/emojis@1.4.0/weibo']});
-    signal?.addEventListener('abort', () => { panel.destroy(); close(); }, {once: true});
+    signal?.addEventListener('abort', close, {once: true});
   } catch (error) {
     close();
     throw error;

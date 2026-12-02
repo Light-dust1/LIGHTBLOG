@@ -260,9 +260,9 @@ def verify_blog_comments(console, visitor, base, publish):
             return response.total === 1 && response.items.every(item => item.metadata.name !== root);
         }""", arg={"url": public + query, "root": root_id})
         print("Blog comments: pending roots and replies, preview filtering, upload, edit, pin, hidden reload, restore and delete after conflict verified.", flush=True)
+        verify_blog_comment_counts(console, visitor, base, publish)
     finally:
         assert admin.put(preferences, data=before, timeout=10000).ok
-    verify_blog_comment_counts(console, visitor, base, publish)
 
 
 def verify_blog_comment_counts(console, visitor, base, publish):
@@ -328,8 +328,31 @@ def verify_blog_comment_counts(console, visitor, base, publish):
         expect(roots.first).to_have_attribute("id", first)
         expect(more).to_be_visible()
 
-    console.goto(article)
     editor = console.locator("[data-blog-comment]")
+    permissions = []
+    endpoint = "**/apis/api.console.halo.run/v1alpha1/users/-/permissions"
+
+    def hold(route):
+        permissions.append(route)
+
+    console.route(endpoint, hold)
+    try:
+        assert console.goto(article, wait_until="domcontentloaded").ok
+        editor.scroll_into_view_if_needed()
+        expect(editor.locator(".wl-count .wl-num")).to_have_text("15")
+        expect(editor.locator("#count-root-11, #count-root-12, .wl-edit")).to_have_count(0)
+        draft = "权限确认前正在输入的草稿"
+        editor.locator(".wl-editor").fill(draft)
+        editor.locator(".wl-operation .wl-btn").click()
+        expect(editor.locator(".wl-cards > .wl-card-item")).to_have_count(11)
+        assert len(permissions) == 1
+        permissions[0].continue_()
+        expect(editor.locator(".wl-count .wl-num")).to_have_text("19")
+        expect(editor.locator(".wl-editor")).to_have_value(draft)
+        editor.locator(".wl-editor").fill("")
+    finally:
+        console.unroute(endpoint, hold)
+
     expect(editor.locator(".wl-count .wl-num")).to_have_text("19")
     expect(editor.locator(".wl-cards > .wl-card-item")).to_have_count(10)
     editor.locator(".wl-operation .wl-btn").click()
@@ -337,4 +360,4 @@ def verify_blog_comment_counts(console, visitor, base, publish):
     expect(editor.locator(".wl-count .wl-num")).to_have_text("19")
     expect(editor.locator("#count-waiting .wl-waiting")).to_be_disabled()
     expect(editor.locator("#count-hidden .wl-spam")).to_be_disabled()
-    print("Blog comment totals: public and moderation totals, two pages, three sorts and direct/nested targets verified.", flush=True)
+    print("Blog comments: public loading before identity, draft preservation, moderation totals, paging and links verified.", flush=True)
