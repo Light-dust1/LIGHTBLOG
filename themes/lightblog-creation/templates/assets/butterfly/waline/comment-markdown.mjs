@@ -39,11 +39,15 @@ function enclosedText(source, lexer) {
 
 const whitespace = /[\p{Zs}\t\n\f\r\v]/u;
 const punctuation = /[\p{P}\p{S}]/u;
-const possibleCloser = /[^!\p{Zs}\t\n\f\r\v]!!/u;
+const pairedDelimiters = {
+  '!': {pair: '!!', open: '<span class="spoiler" tabindex="-1">', close: '</span>',
+    possibleCloser: /[^!\p{Zs}\t\n\f\r\v]!!/u},
+  '~': {pair: '~~', open: '<s>', close: '</s>', possibleCloser: /[^~\p{Zs}\t\n\f\r\v]~~/u},
+};
 
-function spoilerDelimiters(source, start, previousRaw = '') {
+function delimiters(source, start, marker, previousRaw = '') {
   let end = start;
-  while (source[end] === '!') end++;
+  while (source[end] === marker) end++;
   const before = start ? source.slice(Math.max(0, start - 2), start) : previousRaw.slice(-2);
   const left = before.match(/.$/su)?.[0] || ' ';
   const right = source.slice(end, end + 2).match(/^./su)?.[0] || ' ';
@@ -56,17 +60,18 @@ function spoilerDelimiters(source, start, previousRaw = '') {
   };
 }
 
-function spoilerToken(source, lexer, previous) {
-  const first = spoilerDelimiters(source, 0, previous);
+function pairedToken(source, lexer, previous, syntax) {
+  const marker = source[0];
+  const first = delimiters(source, 0, marker, previous);
   let depth = first.count;
   let matched;
-  if (first.opens && possibleCloser.test(source.slice(first.end))) {
+  if (first.opens && syntax.possibleCloser.test(source.slice(first.end))) {
     for (let index = first.end; index < source.length;) {
-      if (!source.startsWith('!!', index)) {
+      if (!source.startsWith(syntax.pair, index)) {
         index += literalInlineLength(source.slice(index), lexer);
         continue;
       }
-      const run = spoilerDelimiters(source, index);
+      const run = delimiters(source, index, marker);
       const closed = run.closes ? Math.min(run.count, depth) : 0;
       depth -= closed;
       if (closed && depth < first.count && (!matched || depth < matched.unclosed)) {
@@ -79,28 +84,28 @@ function spoilerToken(source, lexer, previous) {
       index = run.end;
     }
   }
-  if (!matched) return {type: 'spoilerText', raw: source.slice(0, first.end)};
-  // In an odd closing run, move the unmatched marker after the paired spans.
+  if (!matched) return {type: 'pairedText', raw: source.slice(0, first.end)};
+  // Markdown-it moves any unmatched marker after the closing tags of its run.
   const inner = source.slice(matched.start + matched.nesting * 2, matched.index)
-    + '!!'.repeat(matched.closed - matched.nesting);
-  return {type: 'spoilerText', raw: source.slice(0, matched.end), prefix: source.slice(0, matched.start),
-    suffix: matched.odd ? '!' : '', nesting: matched.nesting, tokens: lexer.inlineTokens(inner)};
+    + syntax.pair.repeat(matched.closed - matched.nesting);
+  return {type: 'pairedText', syntax, raw: source.slice(0, matched.end), prefix: source.slice(0, matched.start),
+    suffix: matched.odd ? marker : '', nesting: matched.nesting, tokens: lexer.inlineTokens(inner)};
 }
 
-const publicationSpoilers = {
+const publicationPairs = {
   extensions: [{
-    name: 'spoilerText',
+    name: 'pairedText',
     level: 'inline',
-    start: source => source.indexOf('!!'),
+    start: source => source.search(/!!|~~/u),
     tokenizer(source, tokens) {
-      if (source.startsWith('!!') && !this.lexer.state.inRawBlock) {
-        return spoilerToken(source, this.lexer, tokens.at(-1)?.raw);
+      const syntax = pairedDelimiters[source[0]];
+      if (syntax && source.startsWith(syntax.pair) && !this.lexer.state.inRawBlock) {
+        return pairedToken(source, this.lexer, tokens.at(-1)?.raw, syntax);
       }
     },
-    renderer({raw, prefix, suffix, nesting, tokens}) {
+    renderer({raw, prefix, suffix, nesting, syntax, tokens}) {
       if (!tokens) return raw;
-      const opened = '<span class="spoiler" tabindex="-1">'.repeat(nesting);
-      return prefix + opened + this.parser.parseInline(tokens) + '</span>'.repeat(nesting) + suffix;
+      return prefix + syntax.open.repeat(nesting) + this.parser.parseInline(tokens) + syntax.close.repeat(nesting) + suffix;
     },
   }],
 };
@@ -136,7 +141,7 @@ const publicationScripts = {
 
 export function createCommentMarkdown(MarkdownParser, mathExtensions, renderMath) {
   const stored = new MarkdownParser({breaks: true}, publicationScripts);
-  const displayed = new MarkdownParser({breaks: true}, publicationScripts, publicationSpoilers,
+  const displayed = new MarkdownParser({breaks: true}, publicationScripts, publicationPairs,
     {extensions: mathExtensions(renderMath)});
   return {
     markdown: raw => stored.parse(raw),

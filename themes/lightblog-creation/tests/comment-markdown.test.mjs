@@ -53,3 +53,19 @@ test('published spoilers match Waline marker pairing while storage retains the M
   for (const [raw, expected] of fixtures) assert.equal(displayMarkdown(raw), `<p>${expected}</p>\n`, raw);
   assert.equal(markdown('!!a **b**!!'), '<p>!!a <strong>b</strong>!!</p>\n');
 });
+
+test('published strikethrough pairs grouped tildes and keeps the remaining markers', () => {
+  const fixtures = [
+    ['a~~~b~~~c', 'a~<s>b</s>~c'],
+    ['a~~b~~~c', 'a<s>b</s>~c'],
+    ['a~~~b~~c', 'a~<s>b</s>c'],
+    ['a~~~~b~~~~c', 'a<s><s>b</s></s>c'],
+    ['a~~b~~ and H~2~O', 'a<s>b</s> and H<sub>2</sub>O'],
+    ['!!a ~~b!! c~~', '<span class="spoiler" tabindex="-1">a ~~b</span> c~~'],
+    ['~~a !!b~~ c!!', '<s>a !!b</s> c!!'],
+    ['a `~~~b~~~` c', 'a <code>~~~b~~~</code> c'],
+    [String.raw`a\~~~ b ~~~c`, 'a~~~ b ~~~c'],
+  ];
+  for (const [raw, expected] of fixtures) assert.equal(displayMarkdown(raw), `<p>${expected}</p>\n`, raw);
+  assert.equal(markdown('a~~~b~~~c'), '<p>a~~~b~~~c</p>\n');
+});

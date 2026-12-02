@@ -160,7 +160,7 @@ function commentContent(settings, spec) {
   if (raw && /[$~^]|!!/u.test(raw)) {
     const stored = safeHTML(settings.markdown(raw));
     if (content === stored || content === safeHTML(settings.legacyMarkdown(raw))) {
-      return (raw.includes('$') || raw.includes('!!')) ? safeHTML(settings.displayMarkdown(raw), true) : safeHTML(stored, true);
+      return safeHTML(settings.displayMarkdown(raw), true);
     }
   }
   return safeHTML(content, true);

@@ -109,7 +109,7 @@ def reference_thread(route):
             root["comment"] = ("<p>旧公式 <math><semantics><mrow><msup><mi>x</mi><mn>3</mn></msup></mrow>"
                                '<annotation encoding="application/x-tex">x^3</annotation></semantics></math>'
                                ' 和 H<sub>2</sub>O 19<sup>th</sup> <span class="spoiler" tabindex="-1">'
-                               '外层 <span class="spoiler" tabindex="-1">内层</span> 尾</span></p>')
+                               '外层 <span class="spoiler" tabindex="-1">内层</span> 尾</span> 和 a~<s>历史</s>~b</p>')
         root["children"] = [{
             **comment(child, label, 20 + minute), "rid": name, "pid": quoted or name,
             "reply_user": {"nick": names[quoted] if quoted else nick},
@@ -140,11 +140,14 @@ def pagination(browser, url, width, reference):
         expect(formula.locator("msup mn")).to_have_text("3")
         expect(published.locator("sub")).to_have_text("2")
         expect(published.locator("sup")).to_have_text("th")
+        expect(published.locator("s")).to_have_text("历史")
+        expect(published.locator("s")).to_have_css("text-decoration-line", "line-through")
+        expect(published.locator("p")).to_contain_text("a~历史~b")
         page.evaluate("document.fonts.ready")
-        formatting = published.locator("math, sub, sup").evaluate_all("""nodes => nodes.map(node => {
+        formatting = published.locator("math, sub, sup, s").evaluate_all("""nodes => nodes.map(node => {
           const rect = node.getBoundingClientRect(), style = getComputedStyle(node);
           return [node.localName, Math.round(rect.width), Math.round(rect.height),
-            style.fontSize, style.verticalAlign];
+            style.fontSize, style.verticalAlign, style.textDecorationLine];
         })""")
         spoiler = published.locator("p > .spoiler")
         nested = spoiler.locator(":scope > .spoiler")
@@ -205,4 +208,4 @@ if __name__ == "__main__":
                 reference = pagination(browser, args.reference, width, True)
                 local = pagination(browser, args.pagination_url, width, False)
                 assert reference == local, (width, reference, local)
-                print(width, "Waline comment total, reply targets, formula, scripts and spoiler interaction matched", flush=True)
+                print(width, "Waline comment total, reply targets, formula, scripts, strike and spoiler interaction matched", flush=True)
