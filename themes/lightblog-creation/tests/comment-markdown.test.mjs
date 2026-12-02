@@ -139,3 +139,25 @@ test('nested numbered lines continue a paragraph unless they open a list under C
   assert.equal(displayMarkdown('- first\n\n  8. nested'), '<ul>\n<li><p>first</p>\n<ol start="8">\n<li>nested</li>\n</ol>\n</li>\n</ul>\n');
   assert.match(displayMarkdown('- first\n  8. continuation\n  $$\n  x^2\n  $$'), /first<br>8\. continuation[\s\S]*<math[^>]* display="block"/u);
 });
+
+test('published comments resolve Unicode emoji shortcodes and bounded shortcuts', () => {
+  const fixtures = [
+    ['A :smile::heart: :) abc:) :unknown: B', 'A 😄❤️ 😃 abc:) :unknown: B'],
+    ['A :100: :+1: :england: B', 'A 💯 👍 🏴󠁧󠁢󠁥󠁮󠁧󠁿 B'],
+    ['A **:smile:** !!:wave:!! ~~:joy:~~ B',
+      'A <strong>😄</strong> <span class="spoiler" tabindex="-1">👋</span> <s>😂</s> B'],
+    ['A <:> :unknown:smile: and :ocean: B', 'A &lt;:&gt; :unknown😄 and 🌊 B'],
+    ['H~:smile:~ and x^:star:^', 'H<sub>😄</sub> and x<sup>⭐</sup>'],
+    ['A [:smile:](https://example.org) <https://example.org/:heart:> B',
+      'A <a href="https://example.org">😄</a> <a href="https://example.org/:heart:">https://example.org/:heart:</a> B'],
+    ['A `:smile:` ![:heart:](https://example.org/a.png) B',
+      'A <code>:smile:</code> <img src="https://example.org/a.png" alt=":heart:"> B'],
+    [String.raw`A \:smile: :smile\: <\3 </3 B`, String.raw`A :smile: :smile: &lt;\3 💔 B`],
+  ];
+  for (const [raw, expected] of fixtures) {
+    assert.ok(usesDisplayMarkdown(raw), raw);
+    assert.equal(displayMarkdown(raw), `<p>${expected}</p>\n`, raw);
+  }
+  assert.equal(markdown('A :smile: :) B'), '<p>A :smile: :) B</p>\n');
+  assert.equal(displayMarkdown('```md\n:smile: :)\n```'), '<pre><code class="language-md">:smile: :)\n</code></pre>\n');
+});

@@ -1,3 +1,6 @@
+const version = new URL(import.meta.url).search;
+const {hasCommentEmoji, splitCommentEmoji} = await import(new URL('comment-emoji.mjs' + version, import.meta.url));
+
 const scriptTags = {'~': 'sub', '^': 'sup'};
 const unescapedSpace = /(?:^|[^\\])(?:\\\\)*\s/u;
 const escapedCharacter = /\\([ !"#$%&'()*+,./:;<=>?@[\]\\^_`{|}~-])/gu;
@@ -177,7 +180,7 @@ export function createCommentMarkdown(MarkdownParser, mathExtensions, renderMath
     {extensions: mathExtensions(renderMath), walkTokens: applyPublicationTypography});
   return {
     usesDisplayMarkdown: raw => listMarkdown.test(raw) || numberedLine.test(raw) ||
-      /[$~^'"]|!!|\((?:c|r|tm)\)/iu.test(raw) || rarePunctuation.test(raw),
+      /[$~^'"]|!!|\((?:c|r|tm)\)/iu.test(raw) || rarePunctuation.test(raw) || hasCommentEmoji(raw),
     previousListMarkdown: raw => listMarkdown.test(raw) ? previous.parse(raw) : undefined,
     previousNumberedMarkdown: raw => numberedLine.test(raw) ? previousNumbered.parse(raw) : undefined,
     markdown: raw => stored.parse(raw),
@@ -243,14 +246,18 @@ function formatInlineTypography(tokens) {
       if (token.type === 'scriptText' || plainText(token) || automaticLink || codeText) {
         const depth = level + (token.type === 'scriptText' || automaticLink ? 1 : 0);
         // Waline applies smart quotes to link labels and skips punctuation replacements there.
-        const parts = token.text.split('\n').map(text => ({
-          level: depth, text: automaticLink ? text : replacePunctuation(text), changes: [],
-        }));
-        for (const [index, part] of parts.entries()) {
+        const lines = token.text.split('\n').map(line => {
+          const parts = automaticLink ? [{text: line}] : splitCommentEmoji(line, token.type !== 'scriptText');
+          return parts.map(({text, literal}) => ({
+            level: depth, text: automaticLink || literal ? text : replacePunctuation(text),
+            changes: literal ? undefined : [],
+          }));
+        });
+        for (const [index, parts] of lines.entries()) {
           if (index) nodes.push({level: depth, boundary: true});
-          nodes.push(part);
+          for (const part of parts) nodes.push(part);
         }
-        fields.push({token, parts});
+        fields.push({token, lines});
         if (depth !== level) nodes.push({level});
       } else if (token.tokens && token.type !== 'image') {
         if (token.prefix) nodes.push({level, text: token.prefix});
@@ -303,10 +310,11 @@ function formatInlineTypography(tokens) {
     }
   }
 
-  for (const {token, parts} of fields) {
-    token.text = parts.map(({text, changes}) => {
+  for (const {token, lines} of fields) {
+    token.text = lines.map(parts => parts.map(({text, changes}) => {
+      if (!changes?.length) return text;
       const quotes = new Map(changes);
       return text.replace(/['"]/g, (quote, position) => quotes.get(position) || quote);
-    }).join('\n');
+    }).join('')).join('\n');
   }
 }

@@ -10,6 +10,8 @@ LINK_PUNCTUATION_URL = "https://example.org/a--b/it's"
 LINK_PUNCTUATION_LABEL = "https://example.org/a--b/it’s"
 COMMENT_TASK_LIST = "3. [ ] 待核对\n4. [X] **已核对**\n   - [x] 子任务"
 COMMENT_ORDERED_CONTINUATION = "4) 开始\n   8. 正文继续\n   9. **同一条目**"
+COMMENT_EMOJI = "表情 :smile: :heart: :) :unknown:"
+COMMENT_EMOJI_PUBLISHED = "表情 😄 ❤️ 😃 :unknown:"
 COUNT_REPLIES = (
     ("count-direct", 0, "直接回复", None, True, False),
     ("count-nested", 0, "嵌套回复", "count-direct", True, False),
@@ -58,7 +60,7 @@ def verify_blog_comments(console, visitor, base, publish):
         visitor.remove_listener("request", capture_module)
         versioned = {urlsplit(url).path.rsplit("/", 1)[-1]: parse_qs(urlsplit(url).query) for url in module_requests}
         assert set(versioned) == {"mount.mjs", "transport.mjs", "attachment.mjs", "waline-halo.mjs",
-                                  "comment-markdown.mjs"}, versioned
+                                  "comment-markdown.mjs", "comment-emoji.mjs"}, versioned
         assert versioned["mount.mjs"].get("v") and all(query == versioned["mount.mjs"] for query in versioned.values())
         login = wrap.get_by_role("button", name="登录", exact=True)
         login.click()
@@ -113,7 +115,7 @@ def verify_blog_comments(console, visitor, base, publish):
         raw = ('论证 **重点** 和 H~2~O、x^2^、~~划掉~~，行内公式 $x^2$，代码 `$x^2$`\n\n'
                '$$\\frac{1}{2}$$\n\n```js\nconst answer = 42;\n```\n\n'
                f'[站外]({external_url} "引用资料") [站内](/archives) [正文](#article-container)\n\n'
-               '剧透 !!试验结果!! 与 a~~~删除~~~b\n\n"新留言" -- 测试... (tm)\n\n'
+               f'剧透 !!试验结果!! 与 a~~~删除~~~b\n\n"新留言" -- 测试... (tm)\n\n{COMMENT_EMOJI}\n\n'
                f"新网址 <{LINK_PUNCTUATION_URL}> 和 <code>... -- 'box'</code>\n\n"
                f"{COMMENT_TASK_LIST}\n\n{COMMENT_ORDERED_CONTINUATION}")
         wrap.locator(".wl-editor").fill(raw)
@@ -134,6 +136,7 @@ def verify_blog_comments(console, visitor, base, publish):
         assert "!!试验结果!!" in created["spec"]["content"] and 'class="spoiler"' not in created["spec"]["content"]
         assert '"新留言" -- 测试... (tm)' in created["spec"]["raw"]
         assert ' -- 测试... (tm)' in created["spec"]["content"]
+        assert COMMENT_EMOJI in created["spec"]["raw"] and COMMENT_EMOJI in created["spec"]["content"]
         assert "<code>... -- 'box'</code>" in created["spec"]["content"]
         assert '<ol start="3">' in created["spec"]["content"] and '[ ] 待核对' in created["spec"]["content"]
         assert '开始<br>8. 正文继续<br>9. <strong>同一条目</strong>' in created["spec"]["content"]
@@ -173,6 +176,7 @@ def verify_blog_comments(console, visitor, base, publish):
         expect(comment.locator("s")).to_have_text(["划掉", "删除"])
         expect(comment.locator("p").filter(has_text="剧透")).to_contain_text("a~删除~b")
         expect(comment.locator("p").filter(has_text="新留言")).to_have_text("“新留言” – 测试… ™")
+        expect(comment.locator("p").filter(has_text="表情")).to_have_text(COMMENT_EMOJI_PUBLISHED)
         expect(comment.get_by_role("link", name=LINK_PUNCTUATION_LABEL)).to_have_attribute("href", LINK_PUNCTUATION_URL)
         expect(comment.locator("p").last.locator("code")).to_have_text("… – ‘box’")
         expect(comment.locator("math")).to_have_count(2)
@@ -241,8 +245,32 @@ def verify_blog_comments(console, visitor, base, publish):
         expect(wrap.locator(".wl-sort .active")).to_have_text("按正序")
         expect(wrap.locator(".wl-edit")).to_have_count(0)
 
-        assert console.reload().ok
+        console.add_init_script("""(() => {
+          if (!new URL(location.href).searchParams.has('qa-late-public-comment')) return;
+          const original = window.fetch.bind(window);
+          window.fetch = async (input, options) => {
+            const url = new URL(input, location.href);
+            if (url.pathname !== '/apis/api.halo.run/v1alpha1/comments' ||
+                url.searchParams.get('name') !== 'blog-comment-qa') return original(input, options);
+            const response = await original(input, {...options, signal: undefined});
+            const snapshot = await response.json();
+            const buffered = Response.json(snapshot, {status: response.status});
+            buffered.json = () => {
+              window.qaPublicBodyRead = true;
+              return Promise.resolve(snapshot);
+            };
+            return new Promise(resolve => { window.qaReleasePublic = () => resolve(buffered); });
+          };
+        })()""")
+        assert console.goto(article + "?qa-late-public-comment=1#post-comment").ok
+        editor.scroll_into_view_if_needed()
+        console.wait_for_function("typeof window.qaReleasePublic === 'function'")
         pending_reply = entry.locator(".wl-quote .wl-card-item").filter(has_text="这里是楼中楼")
+        expect(pending_reply.locator(".wl-waiting")).to_be_disabled()
+        console.evaluate("window.qaReleasePublic()")
+        console.wait_for_function("window.qaPublicBodyRead === true")
+        console.evaluate("new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
+        expect(editor.locator(f'[id="{root_id}"]')).to_have_count(1)
         expect(pending_reply.locator(".wl-waiting")).to_be_disabled()
         expect(pending_reply.locator("math msup mi")).to_have_text("y")
         entry.get_by_role("button", name="Edit comment").first.click()
@@ -365,6 +393,8 @@ def verify_blog_comment_counts(console, visitor, base, publish):
     subject = {"group": "content.halo.run", "version": "v1alpha1", "kind": "Post", "name": COUNT_SUBJECT}
     for index in range(13):
         extra = {}
+        if index == 2:
+            extra = {"raw": COMMENT_EMOJI, "content": f"<p>{COMMENT_EMOJI}</p>\n"}
         if index == 3:
             extra = {"raw": "7. 自定义起始\n8. 普通条目",
                      "content": "<ol>\n<li>自定义起始</li>\n<li>普通条目</li>\n</ol>\n"}
@@ -411,6 +441,7 @@ def verify_blog_comment_counts(console, visitor, base, publish):
     expect(total).to_have_text("15")
     expect(roots).to_have_count(10)
     expect(roots.first).to_have_attribute("id", "count-root-10")
+    expect(wrap.locator("#count-root-02 > .wl-card .wl-content")).to_have_text(COMMENT_EMOJI_PUBLISHED)
     expect(wrap.locator("#count-root-03 > .wl-card .wl-content ol")).to_have_attribute("start", "7")
     numbered = wrap.locator('#count-root-04 > .wl-card .wl-content ol[start="4"]')
     expect(numbered.locator("li")).to_have_text("开始 8. 正文继续 9. 同一条目", use_inner_text=True)

@@ -4,7 +4,10 @@ from contextlib import ExitStack
 from urllib.parse import parse_qs, urlsplit
 
 from playwright.sync_api import expect, sync_playwright
-from blog_comments_console import COMMENT_TASK_LIST, COUNT_REPLIES, LINK_PUNCTUATION_LABEL, LINK_PUNCTUATION_URL
+from blog_comments_console import (
+    COMMENT_EMOJI, COMMENT_EMOJI_PUBLISHED, COMMENT_TASK_LIST, COUNT_REPLIES,
+    LINK_PUNCTUATION_LABEL, LINK_PUNCTUATION_URL,
+)
 
 
 def measure(browser, url, width, reference):
@@ -56,7 +59,8 @@ def measure(browser, url, width, reference):
         }""")
         draft = ('试试 **加粗** 和 H<sub>2</sub>O、x<sup>2</sup>、$x^2$\n\n$$\\frac{1}{2}$$\n\n'
                  '```js\nconst answer = 42;\n// sample\n```\n\n'
-                 '[站外](https://example.org/ "链接说明") [站内](/link/) [章节](#part "页内")')
+                 '[站外](https://example.org/ "链接说明") [站内](/link/) [章节](#part "页内")\n\n'
+                 + COMMENT_EMOJI)
         editor.fill(draft)
         panel.get_by_title("预览").click()
         expect(panel.locator(".wl-preview strong")).to_have_text("加粗")
@@ -75,6 +79,7 @@ def measure(browser, url, width, reference):
           ...[...code.querySelectorAll('span')].map(token => [token.textContent, getComputedStyle(token).color])]"""))
         layout.append(panel.locator(".wl-preview a").evaluate_all("""links => links.map(link =>
           [link.textContent, link.getAttribute('href'), link.title, link.target, link.rel])"""))
+        layout.append(panel.locator(".wl-preview p").filter(has_text="表情").text_content())
         panel.get_by_title("预览").click()
         expect(editor).to_have_value(draft)
         editor.fill(COMMENT_TASK_LIST)
@@ -115,6 +120,8 @@ def reference_thread(route):
         name = f"count-root-{index:02d}"
         nick = f"分页留言 {index:02d}"
         root = comment(name, nick, index)
+        if index == 2:
+            root["comment"] = f"<p>{COMMENT_EMOJI_PUBLISHED}</p>"
         if index == 4:
             root["comment"] = '<ol start="4"><li>开始<br>8. 正文继续<br>9. <strong>同一条目</strong></li></ol>'
         if index == 6:
@@ -154,6 +161,7 @@ def pagination(browser, url, width, reference):
         expect(cards).to_have_count(10)
         expect(count).to_have_text("15")
         expect(load_more).to_be_visible()
+        expect(panel.locator("#count-root-02 .wl-content p")).to_have_text(COMMENT_EMOJI_PUBLISHED)
         numbered = panel.locator('#count-root-04 .wl-content ol[start="4"]')
         expect(numbered.locator("li")).to_have_text("开始 8. 正文继续 9. 同一条目", use_inner_text=True)
         expect(numbered.locator("ol")).to_have_count(0)
