@@ -102,6 +102,25 @@ node themes/lightblog-creation/tools/export-hexo-posts.mjs --bundle 'D:/Desktop/
 
 需要沿用站长工作台书签时，可在「旧链接路径」单独提交 `/app`。这个地址会打开本站的「创世内容」，登录和操作权限由 Halo 原生管理台校验。
 
+要启用可安装的站长应用，在主题设置的「站长应用」填写自己的独立 HTTPS 主机名，然后在该域名的现有反向代理配置中提供以下路径。示例用 `halo_backend` 指代已配置的 Halo 上游，其他请求仍按该域名现有的 Halo 反代转发。
+
+```nginx
+if ($request_uri = "/") { return 302 /app; }
+
+location = /manifest.webmanifest {
+    proxy_pass http://halo_backend/themes/theme-lightblog-creation/assets/owner-app/manifest.webmanifest;
+    proxy_hide_header Content-Type;
+    add_header Content-Type application/manifest+json;
+}
+
+location ~ ^/(sw\.js|owner-app\.css|pwa-icon-(192|512)\.png)$ {
+    rewrite ^ /themes/theme-lightblog-creation/assets/owner-app$uri break;
+    proxy_pass http://halo_backend;
+}
+```
+
+用浏览器打开该域名的 `/app`，即可通过浏览器菜单安装。应用从 `/app` 启动，点击「打开创世内容管理台」走 Halo 登录。首次联网打开后，离线启动会显示重连入口。清单提供留言板和投稿入口，沿用「旧链接迁移」发布的 `/guestbook` 和 `/bili`。
+
 旧文章、相册详情和索引地址也可以批量发布。在「旧链接路径」每行粘贴一条以 `/` 开头的路径，例如 `/blog/2025/08/28/文章别名/`、`/gallery/tide-portrait/` 或 `/blog/categories/相册/`。普通和百分号编码的中文地址会合并，查询参数与锚点会从待发布的别名中去除，访客访问时携带的参数和锚点会随跳转保留。页面会指出无法识别的行，已占用的路径会保留。
 
 也可在 Halo 新建独立页面，在「设置」的别名填入旧路径，选择「旧链接跳转」模板并公开发布。Halo 会归一化来访地址，因此别名 `build` 同时接收 `/build` 和 `/build/`。

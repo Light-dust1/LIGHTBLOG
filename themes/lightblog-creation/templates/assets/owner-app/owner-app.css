@@ -1,0 +1,29 @@
+.owner-app {
+  min-height: 100svh;
+  margin: 0;
+  display: grid;
+  place-items: center;
+  background: #fffaf2;
+  color: #241c17;
+  font: 1rem/1.6 system-ui, sans-serif;
+}
+
+.owner-app main {
+  box-sizing: border-box;
+  width: min(29rem, calc(100% - 2rem));
+  padding: clamp(1.25rem, 5vw, 2rem);
+  border: 1px solid #dfd4c9;
+  border-radius: 1rem;
+  background: #fff;
+}
+
+.owner-app h1 { margin: 0; font-size: 1.5rem; }
+
+.owner-app a {
+  display: inline-block;
+  padding: .55rem 1rem;
+  border-radius: .5rem;
+  background: #382e27;
+  color: #fff;
+  text-decoration: none;
+}

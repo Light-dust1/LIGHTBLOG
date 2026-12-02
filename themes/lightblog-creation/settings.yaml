@@ -508,6 +508,15 @@ spec:
         - $formkit: url
           name: licenseUrl
           label: 许可协议链接
+    - group: ownerApp
+      label: 站长应用
+      formSchema:
+        - $formkit: text
+          name: hostname
+          label: 站长应用域名
+          value: ""
+          placeholder: app.example.com
+          help: 填写独立站长应用的 HTTPS 域名，只填主机名。部署安装资源并发布 /app 后生效。
 ---
 apiVersion: v1alpha1
 kind: AnnotationSetting

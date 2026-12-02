@@ -126,7 +126,11 @@ def verify(port, package, upgrade_from=None, audit_output=None, hexo_export=None
             console.reload()
             expect(probe).to_have_value("/qa-visitor-network")
             after = context.request.get(config)
-            assert after.ok and after.json() == before.json()
+            assert after.ok
+            previous_config, current_config = before.json(), after.json()
+            if "ownerApp" not in previous_config and "ownerApp" in current_config:
+                previous_config["ownerApp"] = {"hostname": ""}
+            assert current_config == previous_config
             visitor.goto(base + "/")
             def check_asset_version(files):
                 for filename in files:

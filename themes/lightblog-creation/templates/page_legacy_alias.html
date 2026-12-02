@@ -9,11 +9,13 @@
 <body>
   <main th:data-legacy-route="${singlePage.spec.slug}" th:data-home="@{/}"
         th:data-management="@{/console/creation-content}"
+        th:data-owner-app-host="${singlePage.spec.slug == 'app' ? theme.config?.ownerApp?.hostname : null}"
         th:data-posts="@{/apis/api.content.halo.run/v1alpha1/posts}"
         th:data-archives="@{${site.routes.archivesUri}}" th:data-tags="@{${site.routes.tagsUri}}"
         th:data-categories="@{${site.routes.categoriesUri}}"
         th:data-growth="${theme.config?.exhibition?.growth}" th:data-albums="${theme.config?.collections?.albums}"
         th:data-projects="${theme.config?.collections?.projects}">
+    <h1 th:if="${singlePage.spec.slug == 'app'}" hidden>站长工作台</h1>
     <p role="status">正在打开旧链接对应的页面。</p>
     <a th:if="${singlePage.spec.slug == 'app'}" th:href="@{/console/creation-content}">打开创世内容管理台</a>
     <a th:unless="${singlePage.spec.slug == 'app'}" th:href="@{/}">打开所属栏目</a>
