@@ -83,7 +83,8 @@ function display(record, root, previous) {
     avatar: safeURL(owner?.avatar || owner?.annotations?.avatar) || settings.avatar,
     link: safeURL(spec.owner?.annotations?.website, {website: true}),
     comment: safeHTML(spec.content || '', true),
-    status: spec.approved && !spec.hidden ? 'approved' : 'waiting',
+    orig: spec.raw || '',
+    status: spec.hidden ? 'spam' : spec.approved ? 'approved' : 'waiting',
     like: record.stats?.upvote || 0,
     ...(root ? {pid: quote || root, rid: root, reply_user: replyName ? {nick: replyName} : null} : {children: [], sticky: spec.top}),
   };
@@ -133,16 +134,47 @@ async function list(params, signal) {
 
 const reply = (data, errmsg) => Response.json(errmsg ? {errno: 1, errmsg} : {errno: 0, data});
 
-async function send(path, body) {
+async function send(path, body, method = 'POST') {
   const response = await browserFetch(path, {
-    method: 'POST', credentials: 'same-origin', headers: {Accept: 'application/json', 'Content-Type': 'application/json'},
-    body: JSON.stringify(body),
+    method, credentials: 'same-origin', headers: {
+      Accept: 'application/json',
+      ...(body === undefined ? {} : {'Content-Type': method === 'PATCH' ? 'application/json-patch+json' : 'application/json'}),
+    },
+    ...(body === undefined ? {} : {body: JSON.stringify(body)}),
   });
   if (!response.ok) {
     const error = await response.json().catch(() => ({}));
     throw new Error(error.detail || '操作失败，请稍后重试。');
   }
   return response;
+}
+
+async function manage(name, record, method, draft) {
+  const target = `${settings.commentResources}/${record.plural}/${encodeURIComponent(name)}`;
+  if (method === 'DELETE') {
+    await send(target, undefined, 'DELETE');
+    known.delete(name);
+    return reply({});
+  }
+  const fields = {};
+  if (typeof draft.comment === 'string') {
+    const raw = draft.comment.trim();
+    const content = safeHTML(settings.markdown(raw));
+    if (!raw || !content.trim()) return reply(null, '请填写评论内容。');
+    fields.raw = raw;
+    fields.content = content;
+  }
+  if (['approved', 'waiting', 'spam'].includes(draft.status)) {
+    fields.approved = draft.status === 'approved';
+    fields.hidden = draft.status === 'spam';
+    fields.approvedTime = fields.approved ? new Date().toISOString() : '';
+  }
+  if (!record.root && (draft.sticky === 0 || draft.sticky === 1)) fields.top = draft.sticky === 1;
+  const patch = Object.entries(fields).map(([key, value]) => ({op: 'add', path: `/spec/${key}`, value}));
+  if (!patch.length) return reply(null, '没有需要保存的修改。');
+  const response = await send(target, patch, 'PATCH');
+  const {spec} = await response.json();
+  return reply(fields.raw === undefined ? {} : {comment: safeHTML(spec.content || '', true), orig: spec.raw || ''});
 }
 
 async function submit(draft) {
@@ -177,14 +209,16 @@ export async function walineFetch(input, init) {
       return reply(await list(url.searchParams, init?.signal));
     }
     if (resource === 'comment' && method === 'POST') return await submit(JSON.parse(init.body));
-    if (method === 'PUT' && resource.startsWith('comment/')) {
+    if (resource.startsWith('comment/') && (method === 'PUT' || method === 'DELETE')) {
       const name = decodeURIComponent(resource.slice('comment/'.length));
-      const plural = known.get(name)?.plural;
-      const {like} = JSON.parse(init.body);
-      if (plural && typeof like === 'boolean') {
-        await send(`${settings.trackers}/${like ? 'upvote' : 'downvote'}`, {group: settings.subject.group, plural, name});
+      const record = known.get(name);
+      const draft = method === 'PUT' ? JSON.parse(init.body) : {};
+      if (record && typeof draft.like === 'boolean') {
+        await send(`${settings.trackers}/${draft.like ? 'upvote' : 'downvote'}`,
+          {group: settings.subject.group, plural: record.plural, name});
         return reply({});
       }
+      if (record && settings.canManage) return await manage(name, record, method, draft);
     }
     return reply(null, '此操作请在 Halo 评论管理中处理。');
   } catch (error) {

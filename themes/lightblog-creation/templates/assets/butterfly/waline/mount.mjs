@@ -1,26 +1,37 @@
 import {configure, serverURL} from './transport.mjs';
+import {uploadCommentImage} from './attachment.mjs';
 
 const root = document.querySelector('#post-comment #waline-wrap[data-blog-comment]');
 
 async function load() {
   const {init, haloUser, renderMarkdown} = await import('./waline-halo.mjs');
-  const {commentKind, commentName, comments, userEndpoint, login, logout, profile, trackers, avatar} = root.dataset;
+  const {commentKind, commentName, comments, userEndpoint, login, logout, profile, trackers, avatar,
+    commentResources, attachmentConsole, attachmentUc} = root.dataset;
   const data = await fetch(userEndpoint, {headers: {Accept: 'application/json'}})
     .then(response => response.ok ? response.json() : null).catch(() => null);
   const account = data?.user;
-  const user = account?.metadata?.name && account.metadata.name !== 'anonymousUser';
+  const user = Boolean(account?.metadata?.name && account.metadata.name !== 'anonymousUser');
+  let canManage = false;
+  let uploadEndpoint;
   if (user) {
+    const permissions = await fetch(userEndpoint + '/permissions', {headers: {Accept: 'application/json'}})
+      .then(response => response.ok ? response.json() : null).catch(() => null);
+    const actions = new Set(permissions?.uiPermissions || []);
+    const can = name => actions.has('*') || actions.has(name);
+    canManage = can('system:comments:manage');
+    uploadEndpoint = can('system:attachments:manage') ? attachmentConsole : can('uc:attachments:manage') ? attachmentUc : undefined;
     haloUser.value = {token: 'halo-session', display_name: account.spec.displayName || account.metadata.name,
-      url: '', email: account.spec.email || '', avatar: account.spec.avatar || avatar};
+      url: '', email: account.spec.email || '', avatar: account.spec.avatar || avatar,
+      type: canManage ? 'administrator' : undefined};
   }
   const path = '/' + commentKind + '/' + commentName;
-  configure({path, comments, login, logout, profile, trackers, avatar, user,
+  configure({path, comments, login, logout, profile, trackers, avatar, user, canManage, commentResources,
     subject: {group: 'content.halo.run', version: 'v1alpha1', kind: commentKind, name: commentName},
     markdown: raw => renderMarkdown(raw, {emojiMap: {}, highlighter: null, texRenderer: null}),
   });
   init({el: root, serverURL, path, dark: 'html[data-theme="dark"]', noRss: true,
     login: root.dataset.accountOnly === 'true' ? 'force' : 'enable',
-    uploadImage: async () => { throw new Error('Halo 评论支持 Markdown 图片链接。请先上传图片，再粘贴其网址。'); },
+    imageUploader: file => uploadCommentImage(file, uploadEndpoint, user),
     emoji: ['https://cdn.jsdelivr.net/npm/@waline/emojis@1.4.0/weibo']});
 }
 

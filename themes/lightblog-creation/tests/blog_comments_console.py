@@ -1,7 +1,14 @@
 """Verify Waline's blog controls use the genuine Halo theme comment endpoints."""
+from base64 import b64decode
+import re
 from time import monotonic, sleep
 
 from playwright.sync_api import expect
+
+
+def comment_image():
+    return {"name": "comment-fixture.png", "mimeType": "image/png", "buffer": b64decode(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=")}
 
 
 def verify_blog_comments(console, visitor, base, publish):
@@ -84,6 +91,50 @@ def verify_blog_comments(console, visitor, base, publish):
         expect(card.locator(".wl-quote")).to_contain_text("这里是楼中楼")
         wrap.get_by_role("button", name="按正序").click()
         expect(wrap.locator(".wl-sort .active")).to_have_text("按正序")
-        print("Blog comments: shared Link thread, same-site sign-in, guest submission, moderation, Markdown, replies, and sorting verified.", flush=True)
+        expect(wrap.locator(".wl-edit")).to_have_count(0)
+
+        assert console.goto(article + "#post-comment").ok
+        editor = console.locator("[data-blog-comment]")
+        entry = editor.locator(".wl-card-item").filter(has_text="博客访客").first
+        entry.get_by_role("button", name="Edit comment").click()
+        draft = editor.locator(".wl-editor")
+        expect(draft).to_have_value("论证 **重点**")
+        draft.fill("管理员已修改\n\n")
+        draft.press("End")
+        with console.expect_response("**/console.api.storage.halo.run/v1alpha1/attachments/-/upload") as attached:
+            editor.locator('input[type="file"]').set_input_files(comment_image())
+        assert attached.value.ok, attached.value.text()
+        image_path = attached.value.json()["status"]["permalink"]
+        assert image_path
+        expect(draft).to_have_value(re.compile(re.escape(image_path)))
+        resource = base + "/apis/content.halo.run/v1alpha1/comments/" + root_id
+        with console.expect_response(lambda r: r.url == resource and r.request.method == "PATCH") as edited:
+            editor.get_by_role("button", name="提交", exact=True).click()
+        assert edited.value.ok, edited.value.text()
+        expect(entry.locator(".wl-content").first).to_contain_text("管理员已修改")
+        picture = entry.locator(".wl-content img").first
+        expect(picture).to_be_visible()
+        assert picture.evaluate("image => image.decode().then(() => image.naturalWidth === 1)")
+
+        with console.expect_response(lambda r: r.url == resource and r.request.method == "PATCH") as pinned:
+            entry.locator(".wl-sticky").first.click()
+        assert pinned.value.ok, pinned.value.status
+        assert admin.get(resource).json()["spec"]["top"] is True
+        with console.expect_response(lambda r: r.url == resource and r.request.method == "PATCH") as hidden:
+            entry.locator(".wl-spam").first.click()
+        assert hidden.value.ok, hidden.value.status
+        assert admin.get(resource).json()["spec"]["hidden"] is True
+        with console.expect_response(lambda r: r.url == resource and r.request.method == "PATCH") as restored:
+            entry.locator(".wl-approved").first.click()
+        assert restored.value.ok, restored.value.status
+        approved = admin.get(resource).json()["spec"]
+        assert approved["approved"] is True and approved["hidden"] is False
+
+        console.once("dialog", lambda dialog: dialog.accept())
+        with console.expect_response(lambda r: r.url == resource and r.request.method == "DELETE") as deleted:
+            entry.get_by_role("button", name="Delete comment").first.click()
+        assert deleted.value.ok, deleted.value.text()
+        visitor.wait_for_function("async url => (await (await fetch(url, {cache: 'no-store'})).json()).total === 0", arg=public + query)
+        print("Blog comments: guest moderation, Markdown, reply, vote, order, authorized upload, edit, pin, hide, restore and delete verified.", flush=True)
     finally:
-        assert admin.put(preferences, data=before).ok
+        assert admin.put(preferences, data=before, timeout=10000).ok
