@@ -8,6 +8,13 @@
       <th:block th:switch="${view}">
         <th:block th:case="'links'"><th:block th:replace="~{fragments/blog-pages :: links}"></th:block></th:block>
         <th:block th:case="'notes'"><th:block th:replace="~{fragments/blog-pages :: notes}"></th:block></th:block>
+        <th:block th:case="'bangumi'"><th:block th:replace="~{fragments/blog-bangumi :: list}"></th:block></th:block>
+        <th:block th:case="'gallery'"><th:block th:replace="~{fragments/blog-gallery :: groups}"></th:block></th:block>
+        <th:block th:case="'gallery-group'"><th:block th:replace="~{fragments/blog-gallery :: albums}"></th:block></th:block>
+        <th:block th:case="'gallery-photo'">
+          <th:block th:if="${blogAlbum != null}"><th:block th:replace="~{fragments/blog-gallery :: photos(${blogAlbum})}"></th:block></th:block>
+          <th:block th:unless="${blogAlbum != null}"><th:block th:replace="~{fragments/blog-gallery :: albums}"></th:block></th:block>
+        </th:block>
       </th:block>
     </div>
     <aside th:replace="~{fragments/butterfly :: blogSidebar}"></aside>

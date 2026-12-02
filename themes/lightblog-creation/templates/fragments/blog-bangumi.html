@@ -1,0 +1,44 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org"><body>
+<div th:fragment="list" id="article-container" class="container" data-blog-bangumi
+     th:with="library=${theme.config?.collections}, catalog=${library?.watchlist ?: {}},
+       statuses=${ {'wanted','watching','watched'} }, labels=${ {'想看','在看','已看'} }">
+  <blockquote><p th:text="${library?.blogBangumiQuote ?: '摸鱼是第一生产力 🐟'}"></p></blockquote>
+  <link rel="stylesheet" th:href="${#theme.assets('/butterfly/bangumi.min.css')}">
+  <div class="bangumi-tabs" role="tablist" aria-label="追番状态">
+    <a class="bangumi-tab" role="tab" th:each="state, step : ${statuses}" th:id="|bangumi-tab${step.count}|"
+       th:classappend="${step.count == 2 ? 'bangumi-active' : ''}" th:aria-selected="${step.count == 2 ? 'true' : 'false'}"
+       th:aria-controls="|bangumi-item${step.count}|" th:href="|#bangumi-item${step.count}|"><span th:text="${labels[step.index]}"></span>
+      <span data-bangumi-count></span></a>
+  </div>
+  <div>
+    <div th:each="state, step : ${statuses}" th:id="|bangumi-item${step.count}|" role="tabpanel"
+         th:aria-labelledby="|bangumi-tab${step.count}|" th:class="${step.count == 2 ? 'bangumi-show' : 'bangumi-hide'}">
+      <th:block th:each="item : ${catalog}"><th:block th:if="${(item.status ?: 'watching') == state}">
+        <div th:replace="~{fragments/blog-bangumi :: card(${item})}"></div>
+      </th:block></th:block>
+      <div class="bangumi-pagination" aria-label="追番分页">
+        <a class="bangumi-button bangumi-firstpage" href="#" data-bangumi-page="first">首页</a><a class="bangumi-button bangumi-previouspage" href="#" data-bangumi-page="previous">上一页</a><span class="bangumi-pagenum" aria-live="polite">1 / 1</span><a class="bangumi-button bangumi-nextpage" href="#" data-bangumi-page="next">下一页</a><a class="bangumi-button bangumi-lastpage" href="#" data-bangumi-page="last">尾页</a>
+      </div>
+    </div>
+  </div>
+  <script defer th:src="${#theme.assets('/butterfly/bangumi.js')}"></script>
+</div>
+
+<div th:fragment="card(item)" class="bangumi-item bangumi-hide"
+     th:with="external=${not #strings.isEmpty(item.url) and (#strings.startsWith(item.url,'https://') or #strings.startsWith(item.url,'http://'))},
+       metrics=${ {{'views','bangumi-play','总播放'},{'followers','bangumi-follow','关注'},{'coins','bangumi-coin','硬币'},{'danmaku','bangumi-danmaku','弹幕'}} }">
+  <div class="bangumi-picture"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+       referrerpolicy="no-referrer" loading="lazy" width="110" style="width:110px;margin:20px auto;"
+       th:data-src="${item.cover ?: #theme.assets('/butterfly/404.jpg')}" th:alt="${item.title}"></div>
+  <div class="bangumi-info">
+    <div class="bangumi-title"><a th:if="${external}" th:href="${item.url}" target="_blank" rel="noopener" th:text="${item.title}"></a><span th:unless="${external}" th:text="${item.title}"></span></div>
+    <div class="bangumi-meta"><span class="bangumi-info-items"><span class="bangumi-info-item"><span class="bangumi-info-total"
+         th:data-total="${item.total}" th:data-latest="${item.latestEpisode}">-</span><em class="bangumi-info-label-em">0</em></span><span
+      class="bangumi-info-item bangumi-area"><span class="bangumi-info-label" th:text="${item.kind ?: '番剧'}"></span><em th:text="${item.region ?: '-'}"></em></span><th:block
+      th:each="metric : ${metrics}"><span class="bangumi-info-item" th:classappend="${metric[1]}"><span class="bangumi-info-label" th:text="${metric[2]}"></span><em th:data-bangumi-number="${item[metric[0]]}">-</em></span></th:block><span
+      class="bangumi-info-item bangumi-info-item-score"><span class="bangumi-info-label">评分</span><em th:text="${item.score ?: '-'}"></em></span></span></div>
+    <div class="bangumi-comments" style="margin-top: 10px;"><p th:text="|简介：${item.synopsis ?: '-'}|"></p></div>
+  </div>
+</div>
+</body></html>

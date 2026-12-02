@@ -99,11 +99,18 @@ def verify_chronicle(console, visitor, base, publish, category):
     visitor.get_by_role("button", name="重试").click()
     expect(visitor.locator(".post-title")).to_have_text("这一天的记录")
     publish_url = base + "/apis/api.console.halo.run/v1alpha1/posts/"
-    assert api.put(publish_url + translation + "/unpublish").ok
+    public_url = base + "/apis/api.content.halo.run/v1alpha1/posts/"
+
+    def withdraw(name):
+        assert api.put(publish_url + name + "/unpublish").ok
+        visitor.wait_for_function("async url => (await fetch(url, {cache: 'no-store'})).status === 404",
+                                  arg=public_url + name, polling=200)
+
+    withdraw(translation)
     visitor.get_by_role("button", name="Switch to English").click()
     expect(visitor.locator(".post-title")).to_have_text("这一天的记录")
     expect(visitor.locator(".prose p")).to_contain_text("当天的简报")
-    assert api.put(publish_url + slug + "/unpublish").ok
+    withdraw(slug)
     visitor.reload()
     expect(visitor.locator(".page-lead")).to_have_text("Post not found.")
     print("Chronicle: editor translation, collection binding, three entry points, both languages, reload and withdrawal passed.", flush=True)

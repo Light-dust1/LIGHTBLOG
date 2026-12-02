@@ -6,7 +6,12 @@
                glimmerAlias=${requestedChannel == 'gallery' or requestedChannel == 'moments' or (requestedChannel == 'album' and (#lists.isEmpty(param.album) or not builtinAlbums.contains(param.album[0])))},
                channel=${glimmerAlias ? 'glimmer' : requestedChannel}, channelTitle=${names.get(channel)}, motionLanding=${channelTitle == null},
                blogView=${channel == 'blog' and not #lists.isEmpty(param.view) ? param.view[0] : ''},
-               blogTitle=${ {'links':'link','notes':'说说'}.get(blogView)}">
+               inBlogGallery=${ {'gallery','gallery-group','gallery-photo'}.contains(blogView)},
+               albumCategory=${inBlogGallery and not #strings.isEmpty(theme.config?.collections?.albums) ? categoryFinder.getByName(theme.config.collections.albums) : null},
+               albumEntries=${albumCategory != null ? postFinder.listByCategory(1,0,albumCategory.metadata.name).items : {}},
+               albumName=${blogView == 'gallery-photo' and not #lists.isEmpty(param.entry) ? param.entry[0] : ''},
+               blogAlbum=${#strings.isEmpty(albumName) ? null : albumEntries.^[metadata.name == #vars.albumName]},
+               blogTitle=${blogView == 'gallery-photo' and blogAlbum != null ? blogAlbum.spec.title : (blogView == 'gallery-group' or blogView == 'gallery-photo' ? (albumCategory?.spec?.displayName ?: '相册') : {'links':'link','notes':'说说','bangumi':'追番列表','gallery':'相册'}.get(blogView))}">
 <head th:replace="~{fragments/site :: head(${blogTitle != null ? blogTitle + ' | ' + site.title : (channelTitle != null ? channelTitle + ' · ' + site.title : site.title)})}"></head>
 <body th:if="${channel == 'projects'}" th:with="projectCategory=${theme.config?.collections?.projects}, projectEntries=${#strings.isEmpty(projectCategory) ? {} : postFinder.listByCategory(1,0,projectCategory).items}"><th:block th:replace="~{fragments/gallery :: gallery(${projectEntries})}"></th:block></body>
 <body th:if="${channel == 'blog'}" class="butterfly">

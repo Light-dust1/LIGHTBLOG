@@ -34,6 +34,10 @@ Compress-Archive -Path theme.yaml, settings.yaml, templates, ui-plugin -Destinat
 
 博客导航的「Link」读取同一份友链卡片或菜单。其留言区域由 Halo 评论组件显示绑定页面的留言。「Moments」从碎语分类读取已发布文章，按发布日期倒序每页展示八篇。
 
+博客导航的「追番」读取「我的追番」，按想看、在看和已看分栏，每页十条。原有条目没有状态时归入在看。简介、地区、播放量、关注数、硬币、弹幕和评分可在同一处填写，主站仍可展示原有的追番进度。
+
+博客导航的「相册」使用相册分类的名称、描述和封面作为分组信息。每篇已发布的分类文章生成一本相册，使用文章封面或首张照片。相册页按正文中的图片顺序排列，点击照片可放大查看。
+
 桌面封面选择器使用四片扇叶，小屏使用四张可点选的画卡。首页支持手动播放背景音、翻阅展厅、打开来信和查看本次抽取记录。右下角「问问博客」提供文章关键词查找和封面画集两个模式。查找范围为最近 24 篇公开文章。顶栏每 30 秒测量一次同站请求的往返时间。默认请求主题自带的 network.json，显示「本地」或「访客」。上线时若已有地区服务，可在「沉浸式首页 → 访客网络信息接口」填写同源路径。接口以 JSON 返回地区 regionLabel 和可选的已脱敏地址 ipMasked。请求失败时保留上次的地区，延迟显示 --ms。
 
 博客归档按文章发布时间分年展示，侧栏可以直接进入最近八个有文章的月份。分类页沿用 Halo 管理台中的父子关系。文章的标签决定标签云字号和阅读页中的相关推荐。共同标签越多的文章排在越前，最多展示六篇。文章置顶会在博客首页显示图钉。
@@ -62,6 +66,9 @@ Compress-Archive -Path theme.yaml, settings.yaml, templates, ui-plugin -Destinat
 | --- | --- |
 | `about`、`bili`、`friends`、`guestbook`、`glimmer`、`gallery`、`moments`、`projects/`、`blog` | 打开对应的 Halo 内置栏目。 |
 | `link`、`shuoshuo` | 分别打开日常博客的友链页和说说页。 |
+| `bangumis`、`bangumis/index.html` | 打开博客追番列表。 |
+| `blog/gallery`、`gallery/anime`、`blog/gallery/anime` | 打开博客相册入口或分组。 |
+| `gallery/anime/<文章别名>`、`blog/gallery/anime/<文章别名>` | 在相册分类查找已发布文章并打开博客照片页。 |
 | `build/`、`build/archives`、`build/articles` | 分别打开时光轴、归档和文章目录。 |
 | `build/post/<别名>` | 通过文章别名找到公开纪事，打开阅读页。 |
 | `gallery/<别名>`、`about/projects/<别名>` | 从相册或项目绑定分类查找公开文章。缺少匹配时回到所属栏目。 |

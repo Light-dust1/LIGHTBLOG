@@ -1,0 +1,42 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org"><body>
+<th:block th:fragment="groups">
+  <div class="container" id="article-container"><div class="gallery-group-main" th:if="${albumCategory != null}"
+       th:with="first=${#lists.isEmpty(albumEntries) ? null : albumEntries[0]}, cover=${albumCategory.spec.cover ?: first?.spec?.cover}">
+    <figure th:replace="~{fragments/blog-gallery :: tile(${albumCategory.spec.displayName}, ${albumCategory.spec.description}, ${cover}, @{/(channel='blog',view='gallery-group')}, ${first})}"></figure>
+  </div></div>
+  <script type="module" th:src="${#theme.assets('/blog-gallery.js')}"></script>
+</th:block>
+
+<th:block th:fragment="albums">
+  <div class="container" id="article-container"><div class="gallery-group-main">
+    <th:block th:each="entry : ${albumEntries}"><figure
+      th:replace="~{fragments/blog-gallery :: tile(${entry.spec.title}, ${entry.status.excerpt}, ${entry.spec.cover}, @{/(channel='blog',view='gallery-photo',entry=${entry.metadata.name})}, ${entry})}"></figure></th:block>
+  </div></div>
+  <script type="module" th:src="${#theme.assets('/blog-gallery.js')}"></script>
+</th:block>
+
+<figure th:fragment="tile(name, description, cover, href, postPreview)" class="gallery-group"
+        th:data-gallery-endpoint="${#strings.isEmpty(cover) and postPreview != null} ? @{/apis/api.content.halo.run/v1alpha1/posts/{name}(name=${postPreview.metadata.name})} : ${null}"
+        th:data-gallery-permalink="${postPreview != null} ? @{${postPreview.status.permalink}} : ${null}">
+  <img class="gallery-group-img no-lightbox" th:src="${cover ?: #theme.assets('/covers/01.webp')}" alt="Group Image Gallery" loading="lazy">
+  <figcaption>
+    <div class="gallery-group-name" th:text="${name}"></div>
+    <p th:text="${description}"></p>
+    <a th:href="${href}" th:aria-label="|打开${name}|"></a>
+  </figcaption>
+</figure>
+
+<th:block th:fragment="photos(album)">
+  <div class="container" id="article-container"><div class="gallery-container" data-type="data" data-button="" data-limit="10" data-first="10">
+    <div class="gallery-items"></div>
+  </div><template data-blog-album-source th:data-permalink="@{${album.status.permalink}}" th:utext="${postFinder.content(album.metadata.name)?.content}"></template></div>
+  <th:block th:if="${site.comment.enable and album.spec.allowComment != false}">
+    <hr class="custom-hr">
+    <div id="post-comment"><div class="comment-head"><div class="comment-headline"><i class="fas fa-comments fa-fw"></i><span> 评论</span></div></div>
+      <div class="comment-wrap"><halo:comment group="content.halo.run" kind="Post" th:attr="name=${album.metadata.name}" /></div>
+    </div>
+  </th:block>
+  <script type="module" th:src="${#theme.assets('/blog-gallery.js')}"></script>
+</th:block>
+</body></html>

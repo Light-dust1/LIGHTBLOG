@@ -10,6 +10,11 @@ const fixed = new Map([
   ["blog", {channel: "blog"}],
   ["link", {channel: "blog", view: "links"}],
   ["shuoshuo", {channel: "blog", view: "notes"}],
+  ["bangumis", {channel: "blog", view: "bangumi"}],
+  ["bangumis/index.html", {channel: "blog", view: "bangumi"}],
+  ["blog/gallery", {channel: "blog", view: "gallery"}],
+  ["blog/gallery/anime", {channel: "blog", view: "gallery-group"}],
+  ["gallery/anime", {channel: "blog", view: "gallery-group"}],
   ["build", {channel: "growth"}],
   ["build/archives", {channel: "growth", view: "archives"}],
   ["build/articles", {channel: "growth", view: "articles"}],
@@ -25,6 +30,7 @@ export function legacyTarget(path) {
   if (fixed.has(slug)) return {params: fixed.get(slug)};
   if (/^build\/gallery(?:\/|$)/.test(slug)) return {params: {channel: "glimmer"}};
   const patterns = [
+    [/^(?:blog\/)?gallery\/anime\/([^/]+)$/, "blogAlbums", {channel: "blog", view: "gallery-group"}],
     [/^gallery\/([^/]+)$/, "albums", {channel: "glimmer"}],
     [/^about\/projects\/([^/]+)$/, "projects", {channel: "profile"}],
     [/^build\/post\/([^/]+)$/, "growth", {channel: "growth", view: "articles"}],
@@ -64,7 +70,7 @@ export async function resolveLegacyRoute(data, target, current, {fetchImpl = fet
   if (target.kind === "albums" && builtinAlbums.has(target.id) && !data.albums) {
     return legacyHref(data.home, {channel: "album", album: target.id}, currentURL);
   }
-  const category = data[target.kind];
+  const category = target.kind === "blogAlbums" ? data.albums : data[target.kind];
   if (!category && target.kind !== "growth") return fallback;
 
   const endpoint = websiteURL(data.posts, currentURL);
@@ -80,6 +86,9 @@ export async function resolveLegacyRoute(data, target, current, {fetchImpl = fet
   if (!post) return fallback;
   if (target.kind === "growth") {
     return legacyHref(data.home, {channel: "growth", view: "post", entry: post.metadata.name}, currentURL);
+  }
+  if (target.kind === "blogAlbums") {
+    return legacyHref(data.home, {channel: "blog", view: "gallery-photo", entry: post.metadata.name}, currentURL);
   }
   const destination = legacyHref(post.status.permalink, {}, currentURL);
   return new URL(destination).pathname === currentURL.pathname ? fallback : destination;

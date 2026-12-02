@@ -6,3 +6,5 @@ templates/assets/showcase/*.css text eol=lf
 
 # Preserve the exact Butterfly distribution bytes.
 templates/assets/butterfly/effects/*.min.js -text
+templates/assets/butterfly/bangumi.min.css -text
+templates/assets/butterfly/infinitegrid/dist/infinitegrid.min.js -text

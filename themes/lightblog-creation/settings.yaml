@@ -276,7 +276,7 @@ spec:
         - $formkit: categorySelect
           name: albums
           label: 相册分类
-          help: 每篇文章为一本相册，正文中插入并排列照片。
+          help: 浮光集和博客相册共用此分类。博客相册用分类名称、说明和封面生成分组，分类文章各为一本相册，照片顺序取自正文。
         - $formkit: categorySelect
           name: notes
           label: 碎语分类
@@ -324,12 +324,24 @@ spec:
         - $formkit: repeater
           name: watchlist
           label: 我的追番
+          help: 主站追番卡片和博客追番列表共用此处的数据。
           addLabel: 添加追番
           children:
             - $formkit: text
               name: title
               label: 番剧名称
               validation: required
+            - $formkit: select
+              name: status
+              label: 追番状态
+              value: watching
+              options:
+                - label: 想看
+                  value: wanted
+                - label: 在看
+                  value: watching
+                - label: 已看
+                  value: watched
             - $formkit: attachment
               name: cover
               label: 海报
@@ -348,6 +360,42 @@ spec:
               name: total
               label: 总集数
               min: 0
+            - $formkit: text
+              name: kind
+              label: 作品类型
+              placeholder: 番剧
+            - $formkit: text
+              name: region
+              label: 地区
+            - $formkit: textarea
+              name: synopsis
+              label: 简介
+            - $formkit: number
+              name: views
+              label: 总播放
+              min: 0
+            - $formkit: number
+              name: followers
+              label: 关注数
+              min: 0
+            - $formkit: number
+              name: coins
+              label: 硬币数
+              min: 0
+            - $formkit: number
+              name: danmaku
+              label: 弹幕数
+              min: 0
+            - $formkit: number
+              name: score
+              label: 评分
+              min: 0
+              max: 10
+              step: 0.1
+        - $formkit: text
+          name: blogBangumiQuote
+          label: 博客追番引言
+          placeholder: 摸鱼是第一生产力 🐟
         - $formkit: singlePageSelect
           name: guestbookPage
           label: 留言小纸条内容来源

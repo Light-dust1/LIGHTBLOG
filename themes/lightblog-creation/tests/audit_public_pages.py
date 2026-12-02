@@ -33,6 +33,9 @@ PAGES = [
     ("blog-categories", BLOG + "categories/", "/categories", "#page-header", "#page", "#aside-content"),
     ("blog-links", BLOG + "link/", "/?channel=blog&view=links", "#page-header", ".flink", "#aside-content"),
     ("blog-notes", BLOG + "shuoshuo/", "/?channel=blog&view=notes", "#page-header", "#page.nc #article-container", "#aside-content"),
+    ("blog-bangumi", BLOG + "bangumis/", "/?channel=blog&view=bangumi", "#page-header", ".bangumi-tabs", "#aside-content"),
+    ("blog-gallery", BLOG + "gallery/", "/?channel=blog&view=gallery", "#page-header", ".gallery-group-main", "#aside-content"),
+    ("blog-gallery-group", BLOG + "gallery/anime/", "/?channel=blog&view=gallery-group", "#page-header", ".gallery-group-main", "#aside-content"),
 ]
 
 

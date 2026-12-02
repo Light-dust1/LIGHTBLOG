@@ -12,6 +12,8 @@ test("old listing paths keep preview and fragment while replacing stale page sel
   assert.deepEqual(legacyTarget("/build/gallery/archive"), {params: {channel: "glimmer"}});
   assert.deepEqual(legacyTarget("/link/"), {params: {channel: "blog", view: "links"}});
   assert.deepEqual(legacyTarget("/shuoshuo/"), {params: {channel: "blog", view: "notes"}});
+  assert.deepEqual(legacyTarget("/bangumis/index.html"), {params: {channel: "blog", view: "bangumi"}});
+  assert.deepEqual(legacyTarget("/gallery/anime/"), {params: {channel: "blog", view: "gallery-group"}});
   assert.equal(legacyTarget("/users"), null);
   assert.equal(legacyTarget("/build/post/a,b"), null);
 });
