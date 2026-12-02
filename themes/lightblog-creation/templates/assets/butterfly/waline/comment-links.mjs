@@ -4,13 +4,26 @@ const label = `(?:${domainCharacter}(?:${domainCharacter}|-){0,61})?${domainChar
 const authorityPattern = new RegExp(`^((?:${label}\\.){0,10}${label}|\\[[\\da-f:.]+\\])(?::(\\d{1,5}))?`, 'iu');
 const space = /[\p{Z}\p{Cc}]/u;
 const pathSeparator = /[\p{P}\p{Z}\p{Cc}<>｜]/u;
+const hostEnd = /^(?=$|[\p{P}\p{Z}\p{Cc}<>｜])(?![-_]|:\d|\.-|\.(?!$|[\p{P}\p{Z}\p{Cc}]))/u;
 const pathPunctuation = new Set('\\/:%@#&=_~*-');
 const pairs = new Map([['[', ']'], ['(', ')'], ['{', '}'], ['"', '"'], ["'", "'"]]);
 const entities = {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'};
 const emphasis = new WeakMap();
 const escapedSeparators = new Set(';/?:@&=+$,#%');
+const mailCharacter = "[!#$%&'*+/=?^_`{|}~a-zA-Z0-9-]";
+const mailName = `${mailCharacter}(?:${mailCharacter}|\\.(?=${mailCharacter})){0,63}`;
+const explicitMail = `(?<![^\\p{P}\\p{Z}\\p{Cc}<>｜]|_)(mailto:)${mailName}`;
+const bareMail = `(?<![^\\p{Z}\\p{Cc}<>｜"(])${mailName}`;
+const mailAddress = new RegExp(`(?:${explicitMail}|${bareMail})@`, 'giu');
+const mailIpv6 = /^\[IPv6:([\da-f:.]+)\]/iu;
+const explicitMailDomain = new RegExp(`^(?:${label}\\.){0,4}${label}`, 'iu');
+const bareMailDomain = new RegExp(`^(?:${label}\\.){1,4}(?:xn--[a-z\\d-]{1,59}|${domainCharacter}{1,63})`, 'iu');
+const asciiMailLabel = '[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?';
+const angleEmail = new RegExp(`^<((?:${mailCharacter}|\\.)+@)(${asciiMailLabel}(?:\\.${asciiMailLabel})*)>`);
+const angleMailto = /^(mailto:)([^\s]*@)(\[[\da-f:.]+\]|[^/?#\s]+)([/?#].*)?$/iu;
+const trailingEntity = /&(?:#[\da-fx]{1,8}|[a-z][a-z\d]{1,31});$/iu;
 
-export const hasPublishedLinkSyntax = raw => /\/\/|\bwww\.|:[^\s:@]+@/iu.test(raw);
+export const hasPublishedLinkSyntax = raw => /@|\/\/|\bwww\./iu.test(raw);
 
 function pairedEnd(text, start, open, close) {
   const limit = Math.min(text.length, start + (open === close ? 102 : 1002));
@@ -68,7 +81,18 @@ function webPath(source, nextAfterSource) {
   return text.slice(0, index).replace(/\*+$/u, '');
 }
 
-// RFC 3492 decoding for the visible form of an ASCII host label.
+// RFC 3492 adaptation for successive encoded code points.
+function adaptBias(delta, length, first) {
+  delta = Math.floor(delta / (first ? 700 : 2));
+  delta += Math.floor(delta / length);
+  let bias = 0;
+  while (delta > 455) {
+    delta = Math.floor(delta / 35);
+    bias += 36;
+  }
+  return bias + Math.floor(36 * delta / (delta + 38));
+}
+
 function unicodeLabel(label) {
   if (!label.startsWith('xn--')) return label;
   const encoded = label.slice(4).toLowerCase();
@@ -91,20 +115,48 @@ function unicodeLabel(label) {
       weight *= 36 - threshold;
     }
     const length = points.length + 1;
-    let delta = Math.floor((position - start) / (start === 0 ? 700 : 2));
-    delta += Math.floor(delta / length);
-    bias = 0;
-    while (delta > 455) {
-      delta = Math.floor(delta / 35);
-      bias += 36;
-    }
-    bias += Math.floor(36 * delta / (delta + 38));
+    bias = adaptBias(position - start, length, start === 0);
     codePoint += Math.floor(position / length);
     if (codePoint > 0x10ffff || (codePoint >= 0xd800 && codePoint <= 0xdfff)) return label;
     position %= length;
     points.splice(position++, 0, codePoint);
   }
   return points.length ? String.fromCodePoint(...points) : label;
+}
+
+function asciiLabel(label) {
+  if (!/[^\u0000-\u007f]/u.test(label)) return label;
+  const points = [...label].map(character => character.codePointAt(0));
+  const basic = points.filter(point => point < 128);
+  const digit = value => String.fromCharCode(value < 26 ? 97 + value : 22 + value);
+  let output = basic.length ? String.fromCodePoint(...basic) + '-' : '';
+  let encoded = basic.length;
+  let current = 128;
+  let delta = 0;
+  let bias = 72;
+  while (encoded < points.length) {
+    const next = Math.min(...points.filter(point => point >= current));
+    delta += (next - current) * (encoded + 1);
+    current = next;
+    for (const point of points) {
+      if (point < current) delta++;
+      if (point !== current) continue;
+      let value = delta;
+      for (let step = 36; ; step += 36) {
+        const threshold = Math.min(26, Math.max(1, step - bias));
+        if (value < threshold) break;
+        output += digit(threshold + (value - threshold) % (36 - threshold));
+        value = Math.floor((value - threshold) / (36 - threshold));
+      }
+      output += digit(value);
+      bias = adaptBias(delta, encoded + 1, encoded === basic.length);
+      delta = 0;
+      encoded++;
+    }
+    delta++;
+    current++;
+  }
+  return 'xn--' + output;
 }
 
 function displayPath(path) {
@@ -129,14 +181,17 @@ function displayPath(path) {
   });
 }
 
+function encodeAddress(text) {
+  return encodeURI(text.replace(/[\ud800-\udfff]/gu, '\ufffd')).replace(/%25(?=[\da-f]{2})/giu, '%');
+}
+
 function webLink(raw, scheme, authority, path) {
   const [rawAuthority, host, port] = authority;
   try {
     const address = new URL((scheme === '//' ? 'http:' : '') + scheme + rawAuthority);
     const hostname = /[^\u0000-\u007f]/u.test(host) ? address.hostname : host;
     const suffix = port ? ':' + port : '';
-    const encodedPath = encodeURI(path.replace(/[\ud800-\udfff]/gu, '\ufffd')).replace(/%25(?=[\da-f]{2})/giu, '%');
-    const href = scheme + hostname + suffix + encodedPath;
+    const href = scheme + hostname + suffix + encodeAddress(path);
     const text = scheme + host.split('.').map(unicodeLabel).join('.') + suffix + displayPath(path);
     return {type: 'bareWebLink', raw, text, href, autolink: true};
   } catch {
@@ -150,7 +205,7 @@ function parseBareWebLink(source, scheme, boundary) {
   if (!authority) return;
   const [rawAuthority, host, port] = authority;
   const tail = rest.slice(rawAuthority.length);
-  if (tail && (!pathSeparator.test(tail[0]) || /^(?:[-_]|:\d|\.-|\.(?!$|[\p{P}\p{Z}\p{Cc}]))/u.test(tail))) return;
+  if (!hostEnd.test(tail)) return;
   if (port && (Number(port) > 65535 || /^0\d{4}$/u.test(port))) return;
   if (scheme === '//' && host.toLowerCase() !== 'localhost' && !host.includes('.') && !host.startsWith('[')) return;
   const path = webPath(tail, boundary);
@@ -159,6 +214,68 @@ function parseBareWebLink(source, scheme, boundary) {
 
 const escape = text => text.replace(/[&<>"']/gu, character => entities[character]);
 
+function emailHost(source, explicit) {
+  const ipv6 = mailIpv6.exec(source);
+  if (ipv6) {
+    try {
+      new URL(`http://[${ipv6[1]}]`);
+      return ipv6[0];
+    } catch {
+      return;
+    }
+  }
+  return (explicit ? explicitMailDomain : bareMailDomain).exec(source)?.[0];
+}
+
+function emailLink(raw, scheme, addressStart, host, suffix = '') {
+  const hostIsPath = /[/?#]/u.test(addressStart);
+  let hrefHost = hostIsPath ? encodeAddress(host) : host;
+  let displayHost = host;
+  if (!hostIsPath && (!scheme || scheme === 'mailto:')) {
+    hrefHost = host.split('.').map(asciiLabel).join('.');
+    displayHost = host.split('.').map(unicodeLabel).join('.');
+  } else if (!hostIsPath && !host.startsWith('[')) {
+    hrefHost = encodeAddress(host);
+  }
+  return {type: 'bareWebLink', autolink: true, raw,
+    text: displayPath(scheme + addressStart + displayHost + suffix),
+    href: (scheme || 'mailto:') + encodeAddress(addressStart) + hrefHost + encodeAddress(suffix)};
+}
+
+function* findEmails(text, skipLeading) {
+  let position = 0;
+  for (const match of text.matchAll(mailAddress)) {
+    const start = match.index;
+    if (start < position || (skipLeading && start === 0) || trailingEntity.test(text.slice(Math.max(0, start - 34), start))) continue;
+    const scheme = match[1] || '';
+    const addressStart = match[0].slice(scheme.length);
+    const tail = text.slice(start + match[0].length);
+    const host = emailHost(tail, scheme);
+    if (!host || !hostEnd.test(tail.slice(host.length))) continue;
+    position = start + match[0].length + host.length;
+    yield {start, end: position, scheme, addressStart, host};
+  }
+}
+
+export function hasPublishedEmails(source) {
+  return source.includes('@') && (/\/\//u.test(source) || !findEmails(source).next().done);
+}
+
+export function splitPublishedEmails(text, skipLeading) {
+  const tokens = [];
+  let position = 0;
+  for (const {start, end, scheme, addressStart, host} of findEmails(text, skipLeading)) {
+    const before = text.slice(position, start);
+    if (before) tokens.push({type: 'text', raw: before, text: before});
+    tokens.push(emailLink(text.slice(start, end), scheme, addressStart, host));
+    position = end;
+  }
+  if (!tokens.length) return;
+  const remaining = text.slice(position);
+  if (remaining) tokens.push({type: 'text', raw: remaining, text: remaining});
+  return tokens;
+}
+
 export const publishedWebLinks = {
   extensions: [{
     name: 'bareWebLink',
@@ -166,15 +283,8 @@ export const publishedWebLinks = {
     start: source => source.search(/(?:https?:)?\/\//iu),
     tokenizer(source, tokens) {
       const scheme = prefix.exec(source)?.[0];
-      if (this.lexer.state.inLink) return;
+      if (!scheme || this.lexer.state.inLink) return;
       const previous = tokens.at(-1);
-      if (!scheme) {
-        // A colon cannot introduce a new bare email address in the current text.
-        if (previous?.type !== 'text' || !previous.raw.endsWith(':')) return;
-        const email = this.lexer.tokenizer.rules.inline.url.exec(source);
-        if (email?.[2] === '@') return {type: 'text', raw: email[0], text: email[0]};
-        return;
-      }
       if (previous?.type === 'text' && (scheme === '//' ? /[\p{L}\p{N}:/]$/u : /[a-z\d]$/iu).test(previous.raw)) return;
       const boundary = scheme !== '//' && emphasis.get(this.lexer)?.endsWith(source) ? '*' : undefined;
       return parseBareWebLink(source, scheme, boundary);
@@ -185,7 +295,11 @@ export const publishedWebLinks = {
   }],
   tokenizer: {
     autolink(source) {
+      const email = angleEmail.exec(source);
+      if (email) return {...emailLink(email[0], '', email[1], email[2]), text: displayPath(email[1] + email[2])};
       const token = Object.getPrototypeOf(this).autolink.call(this, source);
+      const mailto = token && angleMailto.exec(token.raw.slice(1, -1));
+      if (mailto && emailHost(mailto[3], true) === mailto[3]) return emailLink(token.raw, ...mailto.slice(1));
       const scheme = token && /^https?:\/\//iu.exec(token.href)?.[0];
       if (!scheme) return token;
       const rest = token.href.slice(scheme.length);
@@ -213,8 +327,8 @@ export const publishedWebLinks = {
       return Object.getPrototypeOf(this).emStrong.call(tokenizer, source, maskedSource, previous);
     },
     url(source) {
-      // The reference enables explicit URLs, while leaving fuzzy domain names as text.
-      if (!/^(?:https?:\/\/|www\.)/iu.test(source)) return false;
+      // Explicit web links are handled above. Emails are found in the parsed text tokens.
+      if (/^ftp:\/\//iu.test(source)) return false;
     },
   },
 };

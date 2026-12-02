@@ -223,3 +223,24 @@ test('publication does not create an email link immediately after a colon', () =
   assert.equal(displayMarkdown('https://x:y@example.org/a'), '<p><a href="https://x">https://x</a>:y@example.org/a</p>\n');
   assert.equal(markdown(adjacent), '<p>Note:<a href="mailto:person@example.org">person@example.org</a></p>\n');
 });
+
+test('published email links use parsed text boundaries and preserve international display names', () => {
+  const address = '!reader@例子.中国';
+  const link = '<a href="mailto:!reader@xn--fsqu00a.xn--fiqs8s">!reader@例子.中国</a>';
+  assert.ok(usesDisplayMarkdown(address));
+  assert.equal(displayMarkdown(address), `<p>${link}</p>\n`);
+  assert.equal(displayMarkdown(`See **${address}**.`), `<p>See <strong>${link}</strong>.</p>\n`);
+  assert.equal(displayMarkdown(`See [${address}](/).`), `<p>See <a href="/">${address}</a>.</p>\n`);
+  assert.equal(displayMarkdown(`See <a href="/">${address}</a>.`), `<p>See <a href="/">${address}</a>.</p>\n`);
+  assert.equal(displayMarkdown(`See \`${address}\`.`), `<p>See <code>${address}</code>.</p>\n`);
+  assert.equal(displayMarkdown(`正文${address}`), `<p>正文${address}</p>\n`);
+  assert.equal(displayMarkdown('See &quot;mailto:reader@example.org&quot;'), '<p>See &quot;mailto:reader@example.org&quot;</p>\n');
+  assert.equal(displayMarkdown('See <reader@localhost>.'), '<p>See <a href="mailto:reader@localhost">reader@localhost</a>.</p>\n');
+  assert.equal(displayMarkdown('<mailto:reader@BÜCHER.de>'), '<p><a href="mailto:reader@xn--BCHER-2pa.de">mailto:reader@BÜCHER.de</a></p>\n');
+  const longHost = 'mailto:reader@' + '例'.repeat(64) + '.中国';
+  assert.equal(displayMarkdown(`<${longHost}>`), `<p><a href="${encodeURI(longHost)}">${longHost}</a></p>\n`);
+  assert.equal(displayMarkdown(`H~${address}~O`), `<p>H<sub>${link}</sub>O</p>\n`);
+  assert.equal(displayMarkdown(`H^(${address})^`), `<p>H<sup>(${link})</sup></p>\n`);
+  assert.equal(displayMarkdown('ftp://example.org/path'), '<p><a href="ftp://example.org/path">ftp://example.org/path</a></p>\n');
+  assert.equal(markdown(address), `<p>${address}</p>\n`);
+});

@@ -1,5 +1,5 @@
 const version = new URL(import.meta.url).search;
-const [{hasCommentEmoji, splitCommentEmoji}, {hasPublishedLinkSyntax, publishedWebLinks}] = await Promise.all([
+const [{hasCommentEmoji, splitCommentEmoji}, {hasPublishedEmails, hasPublishedLinkSyntax, publishedWebLinks, splitPublishedEmails}] = await Promise.all([
   import(new URL('comment-emoji.mjs' + version, import.meta.url)),
   import(new URL('comment-links.mjs' + version, import.meta.url)),
 ]);
@@ -128,7 +128,8 @@ const publicationScripts = {
       if (marker === '~' && (source[1] === '~' || (previous?.type === 'text' && previous.raw.endsWith('~')))) return;
       return enclosedText(source, this.lexer);
     },
-    renderer({tag, text}) {
+    renderer({tag, text, tokens}) {
+      if (tokens) return `<${tag}>${this.parser.parseInline(tokens)}</${tag}>`;
       return `<${tag}>${text.replace(/[&<>"]/gu, char => htmlEntities[char])}</${tag}>`;
     },
   }],
@@ -214,6 +215,7 @@ function applyPublicationTypography(block) {
 function formatInlineTypography(tokens, source) {
   // The reference checks the source block before scanning its decoded text for quotes.
   const smartQuotes = /['"]/u.test(source);
+  const emailLinks = hasPublishedEmails(source);
   const nodes = [];
   const fields = [];
   let rawTag;
@@ -222,7 +224,26 @@ function formatInlineTypography(tokens, source) {
     return token?.type === 'text' && !token.escaped && !token.tokens;
   }
 
-  function visit(items, level) {
+  function visitText(token, level, insideScript = token.type === 'scriptText') {
+    const automaticLink = token.autolink === true;
+    const depth = level + (token.type === 'scriptText' || automaticLink ? 1 : 0);
+    // Waline applies smart quotes to link labels and skips punctuation replacements there.
+    const lines = token.text.split('\n').map(line => {
+      const parts = automaticLink ? [{text: line}] : splitCommentEmoji(line, !insideScript);
+      return parts.map(({text, literal}) => ({
+        level: depth, text: automaticLink || literal ? text : replacePunctuation(text),
+        changes: literal || !smartQuotes ? undefined : [],
+      }));
+    });
+    for (const [index, parts] of lines.entries()) {
+      if (index) nodes.push({level: depth, boundary: true});
+      for (const part of parts) nodes.push(part);
+    }
+    fields.push({token, lines});
+    if (depth !== level) nodes.push({level});
+  }
+
+  function visit(items, level, insideLink = false) {
     // The paired-delimiter tokenizer keeps unmatched runs separate from surrounding text.
     if (items.some(token => token.type === 'pairedText' && !token.tokens)) {
       let position = 0;
@@ -241,32 +262,34 @@ function formatInlineTypography(tokens, source) {
       }
       items.length = position;
     }
-    for (const token of items) {
+    let htmlLink = false;
+    for (let index = 0; index < items.length; index++) {
+      const token = items[index];
       if (token.type === 'html') {
+        if (/^<\/?a(?=[\s>])/iu.test(token.raw)) htmlLink = token.inLink;
         if (!token.inRawBlock) rawTag = undefined;
         else rawTag ??= /^<(pre|code|kbd|script)(?=[\s>])/i.exec(token.raw)?.[1].toLowerCase();
       }
-      const automaticLink = token.autolink === true;
       const codeText = token.type === 'text' && token.escaped && rawTag && rawTag !== 'script';
-      if (token.type === 'scriptText' || plainText(token) || automaticLink || codeText) {
-        const depth = level + (token.type === 'scriptText' || automaticLink ? 1 : 0);
-        // Waline applies smart quotes to link labels and skips punctuation replacements there.
-        const lines = token.text.split('\n').map(line => {
-          const parts = automaticLink ? [{text: line}] : splitCommentEmoji(line, token.type !== 'scriptText');
-          return parts.map(({text, literal}) => ({
-            level: depth, text: automaticLink || literal ? text : replacePunctuation(text),
-            changes: literal || !smartQuotes ? undefined : [],
-          }));
-        });
-        for (const [index, parts] of lines.entries()) {
-          if (index) nodes.push({level: depth, boundary: true});
-          for (const part of parts) nodes.push(part);
+      if (plainText(token) || codeText || token.type === 'scriptText') {
+        const pieces = emailLinks && !insideLink && !htmlLink && token.text.includes('@') &&
+          splitPublishedEmails(token.text, items[index - 1]?.type === 'escape');
+        if (!pieces) {
+          visitText(token, level);
+        } else if (token.type === 'scriptText') {
+          token.tokens = pieces;
+          for (const part of pieces) visitText(part, level + 1, true);
+          nodes.push({level});
+        } else {
+          items.splice(index, 1, ...pieces);
+          index += pieces.length - 1;
+          for (const part of pieces) visitText(part, level);
         }
-        fields.push({token, lines});
-        if (depth !== level) nodes.push({level});
+      } else if (token.autolink === true) {
+        visitText(token, level);
       } else if (token.tokens && token.type !== 'image') {
         if (token.prefix) nodes.push({level, text: token.prefix});
-        visit(token.tokens, level + (token.nesting || 1));
+        visit(token.tokens, level + (token.nesting || 1), insideLink || htmlLink || token.type === 'link');
         nodes.push({level, text: token.suffix});
       } else {
         nodes.push({level, text: token.text, boundary: token.type === 'br'});
