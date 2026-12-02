@@ -5,7 +5,7 @@ import "highlight.js/styles/atom-one-dark.css";
 import {ChronicleLayout} from "./Layout";
 import {I18nProvider, useI18n} from "./I18nContext";
 import {pageHref, postEndpoint} from "./routes";
-import {prepareProse} from "./prose";
+import {openProseFragment, prepareProse} from "./prose";
 
 const data = document.querySelector<HTMLTemplateElement>("#chronicle-data")!.dataset;
 const name = new URL(location.href).searchParams.get("entry");
@@ -84,6 +84,7 @@ function Prose({body, lang}: {body: DocumentFragment; lang: string}) {
       pre.style.position = "relative";
       pre.append(button);
     }
+    openProseFragment(root, window.location.hash);
     return () => { timers.forEach(id => window.clearTimeout(id)); };
   }, [body, lang]);
   return <div ref={ref} className={"post-body prose i18n-" + lang} />;

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title th:text="${singlePage.spec.title + ' · ' + site.title}"></title>
+</head>
+<body>
+  <main th:data-legacy-route="${singlePage.spec.slug}" th:data-home="@{/}"
+        th:data-posts="@{/apis/api.content.halo.run/v1alpha1/posts}"
+        th:data-growth="${theme.config?.exhibition?.growth}" th:data-albums="${theme.config?.collections?.albums}"
+        th:data-projects="${theme.config?.collections?.projects}">
+    <p role="status">正在打开旧链接对应的页面。</p>
+    <a th:href="@{/}">打开所属栏目</a>
+  </main>
+  <script type="module" th:src="${#theme.assets('/legacy-entry.js')}"></script>
+</body>
+</html>

@@ -6,12 +6,10 @@ def verify_chronicle(console, visitor, base, publish, category):
     slug = "chronicle-story"
     folder = "chronicle-qa"
     translation = "chronicle-english"
-    category(folder, "纪事验收分类")
+    category(folder, "纪事验收分类", template="category_growth.html")
     api = console.context.request
     route = base + "/apis/content.halo.run/v1alpha1/"
     json_patch = {"Content-Type": "application/json-patch+json"}
-    assert api.patch(route + "categories/" + folder, headers=json_patch,
-                     data=[{"op": "add", "path": "/spec/template", "value": "category_growth.html"}]).ok
     body = ('<h2>文章章节</h2><p>当天的简报</p><pre><code class="language-javascript">const example = "&lt;Halo&gt;";</code></pre>'
             '<a href="https://example.org/notes" target="_blank">外部记录</a>')
     publish("post", "Post", "posts", slug, "这一天的记录", body=body, categories=[folder], tags=[])

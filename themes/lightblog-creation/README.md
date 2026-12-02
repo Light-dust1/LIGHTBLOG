@@ -50,6 +50,20 @@ Compress-Archive -Path theme.yaml, settings.yaml, templates, ui-plugin -Destinat
 
 需要沿用参考站的旧地址时，新建别名为 `gallery` 和 `moments` 的独立页面，选用「浮光集旧入口」并发布，两处均会跳转到浮光集。
 
+## 旧链接迁移
+
+需要保留已有链接时，可在 Halo 新建独立页面，在「设置」的别名填入旧路径（例如 `build/articles`），选择「旧链接跳转」模板并公开发布。先检查该路径是否已有正常页面。别名末尾省略斜杠。Halo 会归一化来访地址，因此别名 `build` 同时接收 `/build` 和 `/build/`。
+
+| 旧入口 | 解析方式 |
+| --- | --- |
+| `about`、`bili`、`friends`、`guestbook`、`glimmer`、`gallery`、`moments`、`projects/`、`blog` | 打开对应的 Halo 内置栏目。 |
+| `build/`、`build/archives`、`build/articles` | 分别打开时光轴、归档和文章目录。 |
+| `build/post/<别名>` | 通过文章别名找到公开纪事，打开阅读页。 |
+| `gallery/<别名>`、`about/projects/<别名>` | 从相册或项目绑定分类查找公开文章。缺少匹配时回到所属栏目。 |
+| `about/projects/opencheck`、`showcase/opencheck.html` | 打开 OpenCheck 作品页，遵循主题的展示开关。 |
+
+文章详情旧链接的最后一段应与导入后 Halo 文章的别名一致。跳转保留预览主题、来源参数和页面锚点。网络异常时，旧地址提供所属栏目入口，可刷新重试。
+
 ## B 站投稿同步
 
 在「创世内容 → 个人栏目设置 → B 站投稿同步接口」填写同站公开 JSON 地址，例如 `/api/v1/bili/videos`。可在服务器反向代理该路径到自己的同步服务。填写个人空间地址后，主题会核对接口返回的 UID。同步成功后使用服务返回的投稿；同步失败但还有上次快照时，继续显示快照和失败提示。接口离线、首次同步未完成或数据校验失败时，显示管理台收录的投稿。

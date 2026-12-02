@@ -1,6 +1,20 @@
 const tags = new Set("h1 h2 h3 h4 h5 h6 p div span section blockquote pre code kbd q strong b em i del s u sup sub mark br hr ul ol li dl dt dd figure figcaption img audio video source a table caption thead tbody tfoot tr th td details summary time".split(" "));
 const omitted = new Set(["script", "style", "noscript", "template", "iframe", "object", "svg", "math", "form"]);
 const attributes = new Set(["alt", "title", "colspan", "rowspan", "scope", "start", "reversed", "datetime", "lang", "dir"]);
+const sectionPrefix = "chronicle-prose-";
+
+export function openProseFragment(root, hash) {
+  if (!hash || hash === "#") return;
+  let id;
+  try {
+    id = decodeURIComponent(hash.slice(1));
+  } catch {
+    return;
+  }
+  const exact = root.ownerDocument.getElementById(id);
+  const section = root.contains(exact) ? exact : root.ownerDocument.getElementById(sectionPrefix + id);
+  if (section && root.contains(section)) section.scrollIntoView({block: "start", behavior: "instant"});
+}
 
 export function countWords(text) {
   const separated = text.replace(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/gu, " $& ");
@@ -24,9 +38,9 @@ export function prepareProse(html, base) {
     for (const attr of [...node.attributes]) {
       const {name, value} = attr;
       if (attributes.has(name)) continue;
-      if (name === "id") { node.id = "chronicle-prose-" + value; continue; }
+      if (name === "id") { node.id = sectionPrefix + value; continue; }
       if (tag === "a" && name === "href" && value.startsWith("#")) {
-        node.setAttribute(name, "#chronicle-prose-" + value.slice(1));
+        node.setAttribute(name, "#" + sectionPrefix + value.slice(1));
         continue;
       }
       if (name === "class" && ["pre", "code"].includes(tag)) {

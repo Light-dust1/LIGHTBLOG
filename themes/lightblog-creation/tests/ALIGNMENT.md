@@ -18,7 +18,8 @@
 | 日常博客首页与阅读 | blog/_config.butterfly.yml、themes/butterfly/layout/index、post、includes | 阅读页已在 1440 与 390 宽度对照目录点击、高亮、阅读进度、简繁切换、深色模式保留和回顶。已验证桌面阅读模式与栏宽、手机侧栏菜单、代码折叠和图片缩放。用七篇跨年文章验证上一篇通向更新文章、下一篇通向更早文章，共同标签数量决定推荐优先级，最多六条。推荐卡在 390、720、1440 宽度对照尺寸和桌面悬停摘要。验证管理端置顶后博客首页显示图钉，无封面时正文卡使用整栏。博客搜索的核验见下方独立条目。 |
 | 博客索引 | themes/butterfly/layout/archive、category、tag、page | 归档每年一个标题；实测按年、月筛选的计数和分页，侧栏月份可跳转。已在 390、800、1440 宽度对照归档、分类树、标签云、分类和标签详情的布局及手机导航。使用 Halo 发布数据核验子分类计数、稀有和常用标签字号、空分类、首页与索引的跨页跳转。 |
 | 博客搜索 | themes/butterfly/layout/includes/third-party/search/docsearch.pug、header/nav.pug | 参考站线上旧参数 indexName 与 DocSearch 5.2.0 不兼容。compare_blog_search.py 在测试浏览器内修正为 indices，用相同数据对照 390、800、1440 宽度的入口、弹窗、匹配行、高亮、无结果和清除。独立 Halo 验证标题和正文搜索、回车进入文章、历史记录和撤下后不可检索。本地模拟断线和恢复。 |
+| 旧地址与深链接 | main/src/App、build/src/App、Halo 单页路由与公开文章接口 | 独立 Halo 在 390、1440 像素验证 11 个旧地址。覆盖尾斜杠归一化、旧文章别名向内部 ID 的解析、OpenCheck 两个旧入口、相册正文及返回、预览参数和纪事章节定位、缺失详情回到栏目、服务失败后重试。生产别名按需发布。 |
 | 管理台 | Halo 创世内容、主题设置、文章、独立页面、分类、菜单、评论 | 已验证保存与刷新、排序、分类绑定、发布与撤下；独立 Halo 实测普通会员不能读取主题配置，只读主题角色可以打开创世内容和读取配置，但不能升级、重置或访问留言审核入口。升级 0.20.0 → 0.21.0 核验配置 JSON、一篇升级前发布的独立页、首页奖品和网络提示。 |
-| 服务器安装 | theme.yaml、settings.yaml、templates、ui-plugin | 0.23.0 的 ZIP 已检查 276 个文件并在独立 Halo 安装升级验收。390、1440 像素下各核验 19 个入口，HTTP、关键节点和页面异常检查通过。生产服务器上的路径、资源、缓存和升级待验。 |
+| 服务器安装 | theme.yaml、settings.yaml、templates、ui-plugin | 0.24.0 的 ZIP 已检查 278 个文件并在独立 Halo 安装升级验收。390、1440 像素下各核验 19 个入口，HTTP、关键节点和页面异常检查通过。生产服务器上的路径、资源、缓存和升级待验。 |
 
 运行 inventory_reference.py 可生成源文件标识和行数。运行 audit_public_pages.py 可采集桌面和手机下各入口的 HTTP 状态、浏览器异常和关键节点。缺少映射的入口标记为 unmapped。节点存在、HTTP 200 和数据条数均不足以证明交互一致。compare_home.py 检查四个视口和封面加载重试。compare_home_motion.py 校验扇面动画和签名采样，指定 --output 时会把同一画面的桌面截图逐像素比对。compare_home_stages.py 检查明信片、卡片和信封。

@@ -6,15 +6,16 @@ from blog_indexes_console import verify_blog_indexes
 from blog_search_console import verify_blog_search
 from gallery_reader_console import verify_gallery_reader
 from chronicle_console import verify_chronicle
+from legacy_routes_console import verify_legacy_routes
 
 
 def verify_profile(console, visitor, base):
     api = console.context.request
     content = base + "/apis/api.console.halo.run/v1alpha1/"
     version = "content.halo.run/v1alpha1"
-    def category(name, display_name):
+    def category(name, display_name, **extra):
         record = {"kind": "Category", "apiVersion": version, "metadata": {"name": name},
-                  "spec": {"displayName": display_name, "slug": name, "priority": 0}}
+                  "spec": {"displayName": display_name, "slug": name, "priority": 0, **extra}}
         response = api.post(base + "/apis/" + version + "/categories", data=record)
         assert response.ok, response.text()
 
@@ -131,3 +132,4 @@ def verify_profile(console, visitor, base):
     verify_blog_search(console, visitor, base, publish)
     verify_gallery_reader(console, visitor, base, publish, category)
     verify_chronicle(console, visitor, base, publish, category)
+    verify_legacy_routes(visitor, base, publish)
