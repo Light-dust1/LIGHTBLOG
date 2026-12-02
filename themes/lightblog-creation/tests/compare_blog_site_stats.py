@@ -32,7 +32,7 @@ def measure(url, width, local):
         expect(card.locator("#last-push-date")).to_have_text("2 天前")
         page.evaluate("document.fonts.ready")
         if local:
-            expect(card.locator("[data-blog-word-count]")).to_have_text("—")
+            expect(card.locator("[data-blog-word-count]")).to_have_text(re.compile(r"^\d+(?:\.\d+k|k)?$"))
         # Equalize data so geometry reflects layout and typography independently of the site owner.
         card.locator(".item-count").evaluate_all("""nodes=>{
           nodes[0].textContent='31';

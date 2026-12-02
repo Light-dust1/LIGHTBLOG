@@ -169,7 +169,9 @@ def verify_blog_indexes(console, visitor, base, publish, category):
     expect(info.locator("#runtimeshow")).to_have_text(re.compile(r"^\d+ 天$"))
     expect(info.locator("#last-push-date")).to_have_text(re.compile(r"^(刚刚|\d+ 分钟前)$"))
     expect(info.locator("#busuanzi_value_site_pv")).to_have_text(re.compile(r"^\d+$"))
-    expect(info.locator("[data-blog-word-count]")).to_have_text("—")
+    words = info.locator("[data-blog-word-count]")
+    expect(words).to_have_text(re.compile(r"^[1-9]\d*(?:\.\d+k|k)?$"))
+    default_words = words.inner_text()
     year = visitor.evaluate("new Date().getFullYear()")
     footer = visitor.locator("#footer")
     expect(footer.locator(".copyright")).to_have_text(re.compile(rf"^©\s+{year} By "))
@@ -252,6 +254,11 @@ def verify_blog_indexes(console, visitor, base, publish, category):
         assert visitor.reload(wait_until="domcontentloaded").ok
     expect(info.locator("[data-blog-word-count]")).to_have_text("78.9k")
     expect(info.locator("#busuanzi_value_site_uv")).to_have_text("42")
+    visitor.unroute("**/qa-blog-stats")
+    visitor.route("**/qa-blog-stats", lambda route: route.fulfill(json={"uniqueVisitors": 43}))
+    assert visitor.reload(wait_until="domcontentloaded").ok
+    expect(info.locator("#busuanzi_value_site_uv")).to_have_text("43")
+    expect(words).to_have_text(default_words)
     visitor.unroute("**/qa-blog-stats")
     print("Blog author card: independent description, GitHub and email icons, and linked announcement verified.", flush=True)
     visitor.locator("#pagination .next").click()

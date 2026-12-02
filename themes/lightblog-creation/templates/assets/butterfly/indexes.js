@@ -4,7 +4,7 @@ const info = document.querySelector(".card-webinfo[data-stats-endpoint]");
 if (info?.dataset.statsEndpoint) {
   readAdditionalStats(info.dataset.statsEndpoint, {signal: AbortSignal.timeout(8000)})
     .then(({words, visitors}) => {
-      info.querySelector("[data-blog-word-count]").textContent = words;
+      if (words !== "—") info.querySelector("[data-blog-word-count]").textContent = words;
       info.querySelector("#busuanzi_value_site_uv").textContent = visitors;
     })
     .catch(() => {}); // Keep unavailable counts as dashes.

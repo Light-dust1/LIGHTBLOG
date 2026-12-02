@@ -3,6 +3,7 @@ from playwright.sync_api import expect
 from glimmer_console import verify_glimmer
 from friends_console import verify_friends
 from blog_indexes_console import verify_blog_indexes
+from blog_word_counts_console import verify_blog_word_counts
 from blog_images_console import verify_blog_images
 from blog_collections_console import verify_blog_collections
 from blog_comments_console import verify_blog_comments
@@ -18,6 +19,7 @@ from legacy_routes_console import verify_legacy_routes
 
 
 def verify_profile(console, visitor, base):
+    verify_blog_word_counts(console, visitor, base)
     api = console.context.request
     content = base + "/apis/api.console.halo.run/v1alpha1/"
     version = "content.halo.run/v1alpha1"
