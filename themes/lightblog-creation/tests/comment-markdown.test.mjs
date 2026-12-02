@@ -90,3 +90,23 @@ test('published typography follows Waline in text and leaves stored markup intac
   assert.equal(markdown('"hello" -- (tm)...'), '<p>&quot;hello&quot; -- (tm)...</p>\n');
   assert.equal(usesDisplayMarkdown('普通评论'), false);
 });
+
+test('typography applies to automatic link labels and inline HTML code text', () => {
+  const url = "https://example.org/a--b/it's";
+  const link = '<a href="https://example.org/a--b/it&#39;s">https://example.org/a--b/it’s</a>';
+  assert.equal(displayMarkdown(`' <${url}> '${url}`), `<p>’ ${link} &#39;${link}</p>\n`);
+  assert.equal(displayMarkdown(`'<${url}>' and ${url}`), `<p>‘${link}’ and ${link}</p>\n`);
+  assert.match(markdown(url), /a--b\/it&#39;s">https:\/\/example\.org\/a--b\/it&#39;s<\/a>/u);
+
+  const fixtures = [
+    ["'one <CODE data-title='word'>... -- 'box'</CODE> two'", "‘one <CODE data-title='word'>… – ‘box’</CODE> two’"],
+    ["a <code>(tm)...\n'clip' --- 'box'</code>", 'a <code>™…<br>‘clip’ — ‘box’</code>'],
+    ['a <code>x... <b>y---z</b></code>', 'a <code>x… <b>y—z</b></code>'],
+    ['a <kbd>(tm)...</kbd> and <pre> y -- z</pre> b', 'a <kbd>™…</kbd> and <pre> y – z</pre> b'],
+    ["a <code>... '<code>inner...</code>'</code>", 'a <code>… ‘<code>inner…</code>’</code>'],
+  ];
+  for (const [raw, expected] of fixtures) assert.equal(displayMarkdown(raw), `<p>${expected}</p>\n`, raw);
+  assert.equal(displayMarkdown('<pre><code>plain... --</code></pre>'), '<pre><code>plain... --</code></pre>');
+  assert.equal(displayMarkdown("a <script>const value = 'literal...';</script> b"),
+    "<p>a <script>const value = 'literal...';</script> b</p>\n");
+});

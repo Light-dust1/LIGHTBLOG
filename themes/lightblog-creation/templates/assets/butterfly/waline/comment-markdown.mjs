@@ -173,6 +173,7 @@ function applyPublicationTypography(block) {
 function formatInlineTypography(tokens) {
   const nodes = [];
   const fields = [];
+  let rawTag;
 
   function plainText(token) {
     return token?.type === 'text' && !token.escaped && !token.tokens;
@@ -198,16 +199,25 @@ function formatInlineTypography(tokens) {
       items.length = position;
     }
     for (const token of items) {
-      if (token.type === 'scriptText' || plainText(token)) {
-        const depth = level + (token.type === 'scriptText' ? 1 : 0);
-        const parts = token.text.split('\n').map(text => ({level: depth, text: replacePunctuation(text), changes: []}));
+      if (token.type === 'html') {
+        if (!token.inRawBlock) rawTag = undefined;
+        else rawTag ??= /^<(pre|code|kbd|script)(?=[\s>])/i.exec(token.raw)?.[1].toLowerCase();
+      }
+      const automaticLink = token.type === 'link' && token.autolink;
+      const codeText = token.type === 'text' && token.escaped && rawTag && rawTag !== 'script';
+      if (token.type === 'scriptText' || plainText(token) || automaticLink || codeText) {
+        const depth = level + (token.type === 'scriptText' || automaticLink ? 1 : 0);
+        // Waline applies smart quotes to link labels and skips punctuation replacements there.
+        const parts = token.text.split('\n').map(text => ({
+          level: depth, text: automaticLink ? text : replacePunctuation(text), changes: [],
+        }));
         for (const [index, part] of parts.entries()) {
           if (index) nodes.push({level: depth, boundary: true});
           nodes.push(part);
         }
         fields.push({token, parts});
         if (depth !== level) nodes.push({level});
-      } else if (token.tokens && !token.autolink && token.type !== 'image') {
+      } else if (token.tokens && token.type !== 'image') {
         if (token.prefix) nodes.push({level, text: token.prefix});
         visit(token.tokens, level + (token.nesting || 1));
         nodes.push({level, text: token.suffix});

@@ -4,7 +4,7 @@ from contextlib import ExitStack
 from urllib.parse import parse_qs, urlsplit
 
 from playwright.sync_api import expect, sync_playwright
-from blog_comments_console import COUNT_REPLIES
+from blog_comments_console import COUNT_REPLIES, LINK_PUNCTUATION_LABEL, LINK_PUNCTUATION_URL
 
 
 def measure(browser, url, width, reference):
@@ -105,6 +105,9 @@ def reference_thread(route):
         name = f"count-root-{index:02d}"
         nick = f"分页留言 {index:02d}"
         root = comment(name, nick, index)
+        if index == 7:
+            root["comment"] = (f'<p>旧网址 <a href="{LINK_PUNCTUATION_URL}" target="_blank" '
+                               f'rel="ugc nofollow noreferrer noopener">{LINK_PUNCTUATION_LABEL}</a> 和 <code>… – ‘box’</code></p>')
         if index == 8:
             root["comment"] = "<p>“旧评论” – test… ™ and it’s done!!!</p>"
         if index == 9:
@@ -139,6 +142,11 @@ def pagination(browser, url, width, reference):
         expect(load_more).to_be_visible()
         typography = panel.locator("#count-root-08 .wl-content p")
         expect(typography).to_have_text("“旧评论” – test… ™ and it’s done!!!")
+        code_typography = panel.locator("#count-root-07 .wl-content")
+        automatic_link = code_typography.get_by_role("link", name=LINK_PUNCTUATION_LABEL)
+        expect(automatic_link).to_have_attribute("href", LINK_PUNCTUATION_URL)
+        expect(automatic_link).to_have_attribute("rel", "ugc nofollow noreferrer noopener")
+        expect(code_typography.locator("code")).to_have_text("… – ‘box’")
         published = panel.locator("#count-root-09 .wl-content")
         formula = published.locator("math")
         expect(formula.locator("msup mn")).to_have_text("3")

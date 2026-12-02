@@ -6,6 +6,8 @@ from playwright.sync_api import expect
 
 
 COUNT_SUBJECT = "blog-comment-count-qa"
+LINK_PUNCTUATION_URL = "https://example.org/a--b/it's"
+LINK_PUNCTUATION_LABEL = "https://example.org/a--b/it’s"
 COUNT_REPLIES = (
     ("count-direct", 0, "直接回复", None, True, False),
     ("count-nested", 0, "嵌套回复", "count-direct", True, False),
@@ -101,7 +103,8 @@ def verify_blog_comments(console, visitor, base, publish):
         raw = ('论证 **重点** 和 H~2~O、x^2^、~~划掉~~，行内公式 $x^2$，代码 `$x^2$`\n\n'
                '$$\\frac{1}{2}$$\n\n```js\nconst answer = 42;\n```\n\n'
                f'[站外]({external_url} "引用资料") [站内](/archives) [正文](#article-container)\n\n'
-               '剧透 !!试验结果!! 与 a~~~删除~~~b\n\n"新留言" -- 测试... (tm)')
+               '剧透 !!试验结果!! 与 a~~~删除~~~b\n\n"新留言" -- 测试... (tm)\n\n'
+               f"新网址 <{LINK_PUNCTUATION_URL}> 和 <code>... -- 'box'</code>")
         wrap.locator(".wl-editor").fill(raw)
         with visitor.expect_response(lambda r: r.url == public and r.request.method == "POST") as posted:
             wrap.get_by_role("button", name="提交", exact=True).click()
@@ -120,6 +123,7 @@ def verify_blog_comments(console, visitor, base, publish):
         assert "!!试验结果!!" in created["spec"]["content"] and 'class="spoiler"' not in created["spec"]["content"]
         assert '"新留言" -- 测试... (tm)' in created["spec"]["raw"]
         assert ' -- 测试... (tm)' in created["spec"]["content"]
+        assert "<code>... -- 'box'</code>" in created["spec"]["content"]
         assert '<a href="#article-container">正文</a>' in created["spec"]["content"]
         assert '<a href="/archives">站内</a>' in created["spec"]["content"]
         pending = wrap.locator(".wl-card-item").filter(has_text="博客访客")
@@ -154,11 +158,13 @@ def verify_blog_comments(console, visitor, base, publish):
         expect(comment.locator("sup")).to_have_text("2")
         expect(comment.locator("s")).to_have_text(["划掉", "删除"])
         expect(comment.locator("p").filter(has_text="剧透")).to_contain_text("a~删除~b")
-        expect(comment.locator("p").last).to_have_text("“新留言” – 测试… ™")
+        expect(comment.locator("p").filter(has_text="新留言")).to_have_text("“新留言” – 测试… ™")
+        expect(comment.get_by_role("link", name=LINK_PUNCTUATION_LABEL)).to_have_attribute("href", LINK_PUNCTUATION_URL)
+        expect(comment.locator("p").last.locator("code")).to_have_text("… – ‘box’")
         expect(comment.locator("math")).to_have_count(2)
         expect(comment.locator("math msup mi")).to_have_text("x")
         expect(comment.locator('math[display="block"] mfrac mn')).to_have_text(["1", "2"])
-        expect(comment.locator("p code")).to_have_text("$x^2$")
+        expect(comment.locator("p code")).to_have_text(["$x^2$", "… – ‘box’"])
         spoiler = comment.locator(".spoiler")
         expect(spoiler).to_have_attribute("tabindex", "-1")
         expect(spoiler).to_have_css("background-color", spoiler.evaluate("node => getComputedStyle(node).color"))
@@ -336,6 +342,10 @@ def verify_blog_comment_counts(console, visitor, base, publish):
     subject = {"group": "content.halo.run", "version": "v1alpha1", "kind": "Post", "name": COUNT_SUBJECT}
     for index in range(13):
         extra = {}
+        if index == 7:
+            extra = {"raw": f"旧网址 <{LINK_PUNCTUATION_URL}> 和 <code>... -- 'box'</code>",
+                     "content": (f'<p>旧网址 <a href="{LINK_PUNCTUATION_URL}">{LINK_PUNCTUATION_URL}</a>'
+                                 " 和 <code>... -- 'box'</code></p>\n")}
         if index == 8:
             extra = {"raw": '"旧评论" -- test... (tm) and it\'s done!!!!',
                      "content": '<p>"旧评论" -- test... (tm) and it\'s done!!!!</p>\n'}
@@ -368,6 +378,9 @@ def verify_blog_comment_counts(console, visitor, base, publish):
     expect(total).to_have_text("15")
     expect(roots).to_have_count(10)
     expect(roots.first).to_have_attribute("id", "count-root-10")
+    old_code = wrap.locator("#count-root-07 > .wl-card .wl-content")
+    expect(old_code.get_by_role("link", name=LINK_PUNCTUATION_LABEL)).to_have_attribute("href", LINK_PUNCTUATION_URL)
+    expect(old_code.locator("code")).to_have_text("… – ‘box’")
     expect(wrap.locator("#count-root-08 > .wl-card .wl-content")).to_have_text("“旧评论” – test… ™ and it’s done!!!")
     expect(wrap.locator("#count-root-09 > .wl-card .wl-content math msup mn")).to_have_text("3")
     expect(wrap.locator("#count-root-09 > .wl-card .wl-content sub")).to_have_text("2")
