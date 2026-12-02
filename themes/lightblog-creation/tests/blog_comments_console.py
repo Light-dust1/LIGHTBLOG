@@ -28,6 +28,8 @@ COMMENT_INDENTED_CODE = "1. 代码条目\n       缩进文字  \n\n       代码
 COMMENT_QUOTED_TAB = "> - \t引文代码"
 COMMENT_NBSP_TAIL = "- 尾部空格\u00a0\n\n空格之后"
 COMMENT_FENCE_BOUNDARY = "~~~\n围栏正文\t \n~~~\t\n\n围栏后续"
+COMMENT_NESTED_FENCE = "> - ```text\n>   \t嵌套代码\n>   ```"
+COMMENT_OUTDENT_FENCE = "-  ```\n    围栏内\n  围栏外"
 COUNT_REPLIES = (
     ("count-direct", 0, "直接回复", None, True, False),
     ("count-nested", 0, "嵌套回复", "count-direct", True, False),
@@ -139,10 +141,10 @@ def verify_blog_comments(console, visitor, base, publish):
                f'注释链接 [{COMMENT_TICK_LINK}](/archives "链接标题")，略过 <!note@例子.中国> 后续\n\n'
                f"网址上下标 H~({COMMENT_SUB_URL})~O，X^<{COMMENT_SUP_URL}>^\n\n"
                f"{COMMENT_TABLE}\n\n"
-               f"{COMMENT_INDENTED_LIST}\n\n{COMMENT_INDENTED_CODE}\n\n{COMMENT_QUOTED_TAB}\n\n"
+               f"{COMMENT_INDENTED_LIST}\n\n{COMMENT_INDENTED_CODE}\n\n{COMMENT_QUOTED_TAB}\n\n{COMMENT_NESTED_FENCE}\n\n"
                f"新网址 <{LINK_PUNCTUATION_URL}> 和 <code>... -- 'box'</code>\n\n"
                f"{COMMENT_TASK_LIST}\n\n{COMMENT_ORDERED_CONTINUATION}\n\n"
-               f"{COMMENT_NBSP_TAIL}\n\n{COMMENT_FENCE_BOUNDARY}")
+               f"{COMMENT_NBSP_TAIL}\n\n{COMMENT_OUTDENT_FENCE}\n\n{COMMENT_FENCE_BOUNDARY}")
         wrap.locator(".wl-editor").fill(raw)
         with visitor.expect_response(lambda r: r.url == public and r.request.method == "POST") as posted:
             wrap.get_by_role("button", name="提交", exact=True).click()
@@ -214,7 +216,11 @@ def verify_blog_comments(console, visitor, base, publish):
         code_item = comment.locator("ol li").filter(has_text="代码条目")
         expect(code_item.locator("p")).to_have_text("代码条目 缩进文字", use_inner_text=True)
         assert code_item.locator("pre code").text_content() == "代码甲  \n代码乙  \n"
-        assert comment.locator("blockquote ul pre code").text_content() == "引文代码\n"
+        quoted_code = comment.locator("blockquote ul pre code")
+        assert quoted_code.filter(has_text="引文代码").text_content() == "引文代码\n"
+        assert quoted_code.filter(has_text="嵌套代码").text_content() == "\t嵌套代码\n"
+        assert comment.locator("pre code").filter(has_text="围栏内").text_content() == " 围栏内\n"
+        expect(comment.locator("p").filter(has_text="围栏外")).to_have_text("围栏外")
         assert comment.locator("ul li").filter(has_text="尾部空格").text_content() == "尾部空格\u00a0"
         assert comment.locator("pre code").filter(has_text="围栏正文").text_content() == "围栏正文\t \n"
         expect(comment.get_by_text("围栏后续", exact=True)).to_have_count(1)

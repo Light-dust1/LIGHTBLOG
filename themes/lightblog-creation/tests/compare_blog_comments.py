@@ -7,7 +7,8 @@ from urllib.parse import parse_qs, urlsplit
 from playwright.sync_api import expect, sync_playwright
 from blog_comments_console import (
     COMMENT_BARE_HISTORICAL, COMMENT_BARE_HISTORICAL_LABEL, COMMENT_EMOJI, COMMENT_EMOJI_PUBLISHED,
-    COMMENT_FENCE_BOUNDARY, COMMENT_INDENTED_CODE, COMMENT_INDENTED_LIST, COMMENT_NBSP_TAIL, COMMENT_QUOTED_TAB,
+    COMMENT_FENCE_BOUNDARY, COMMENT_INDENTED_CODE, COMMENT_INDENTED_LIST, COMMENT_NBSP_TAIL, COMMENT_NESTED_FENCE,
+    COMMENT_OUTDENT_FENCE, COMMENT_QUOTED_TAB,
     COMMENT_SUB_URL, COMMENT_SUP_URL, COMMENT_TABLE,
     COMMENT_TASK_LIST, COUNT_REPLIES,
     LINK_PUNCTUATION_LABEL, LINK_PUNCTUATION_URL, comment_image,
@@ -252,7 +253,8 @@ def published_formatting(browser, url, width, reference):
     try:
         raw = (f"网址上下标 H~({COMMENT_SUB_URL})~O，X^<{COMMENT_SUP_URL}>^\n\n"
                f"{COMMENT_TABLE}\n\n{COMMENT_INDENTED_LIST}\n\n{COMMENT_INDENTED_CODE}\n\n{COMMENT_QUOTED_TAB}\n\n"
-               f"```\n> \t原始制表符\n```\n\n{COMMENT_NBSP_TAIL}\n\n{COMMENT_FENCE_BOUNDARY}")
+               f"{COMMENT_NESTED_FENCE}\n\n```\n> \t原始制表符\n```\n\n{COMMENT_NBSP_TAIL}\n\n"
+               f"{COMMENT_OUTDENT_FENCE}\n\n{COMMENT_FENCE_BOUNDARY}")
         sub_url, sup_url = map(escape, (COMMENT_SUB_URL, COMMENT_SUP_URL))
         avatar = "https://example.org/qa-comment-avatar.png"
         page.route(avatar, lambda route: route.fulfill(content_type="image/png", body=comment_image()["buffer"]))
@@ -267,8 +269,10 @@ def published_formatting(browser, url, width, reference):
                                 "<ul><li>列表正文<br>缩进续行<br>列表尾</li></ul>"
                                 "<ol><li><p>代码条目<br>缩进文字</p><pre><code>代码甲  \n代码乙  \n</code></pre></li></ol>"
                                 "<p>续接正文</p><blockquote><ul><li><pre><code>引文代码\n</code></pre></li></ul></blockquote>"
+                                '<blockquote><ul><li><pre><code class="language-text">\t嵌套代码\n</code></pre></li></ul></blockquote>'
                                 "<pre><code>&gt; \t原始制表符\n</code></pre>"
                                 "<ul><li>尾部空格\u00a0</li></ul><p>空格之后</p>"
+                                "<ul><li><pre><code> 围栏内\n</code></pre></li></ul><p>围栏外</p>"
                                 "<pre><code>围栏正文\t \n</code></pre><p>围栏后续</p>"),
                     "like": 0, "status": "approved", "children": []}
             page.route("**/api/comment?**", lambda route: route.fulfill(
@@ -280,8 +284,11 @@ def published_formatting(browser, url, width, reference):
                       "<h2>表格前言<br>| 单列表 |</h2>\n<p>首行<br>| 次行 |</p>\n"
                       "<ul>\n<li>列表正文<br>缩进续行<br><br>列表尾</li>\n</ul>\n"
                       "<ol>\n<li>代码条目<br>缩进文字<br><br>代码甲<br>代码乙</li>\n</ol>\n<p>续接正文</p>\n"
-                      "<blockquote>\n<ul>\n<li>引文代码</li>\n</ul>\n</blockquote>\n<pre><code>&gt; \t原始制表符\n</code></pre>\n"
+                      "<blockquote>\n<ul>\n<li>引文代码</li>\n</ul>\n</blockquote>\n"
+                      '<blockquote>\n<ul>\n<li><pre><code class="language-text">    嵌套代码\n</code></pre>\n</li>\n</ul>\n</blockquote>\n'
+                      "<pre><code>&gt; \t原始制表符\n</code></pre>\n"
                       "<ul>\n<li>尾部空格</li>\n</ul>\n<p>&nbsp;</p>\n<p>空格之后</p>\n"
+                      "<ul>\n<li><pre><code> 围栏内\n  围栏外\n</code></pre>\n</li>\n</ul>\n"
                       "<pre><code>围栏正文\t \n~~~\t\n\n围栏后续\n</code></pre>\n")
             item = {"metadata": {"name": "script-link-qa", "creationTimestamp": "2026-01-01T00:00:00Z"},
                     "spec": {"raw": raw, "content": stored, "approved": True,
@@ -311,7 +318,11 @@ def published_formatting(browser, url, width, reference):
         code = code_item.locator("pre code")
         assert code.text_content() == "代码甲  \n代码乙  \n"
         code_whitespace = code.evaluate("node => getComputedStyle(node).whiteSpace")
-        assert body.locator("blockquote ul pre code").text_content() == "引文代码\n"
+        quoted_code = body.locator("blockquote ul pre code")
+        assert quoted_code.filter(has_text="引文代码").text_content() == "引文代码\n"
+        assert quoted_code.filter(has_text="嵌套代码").text_content() == "\t嵌套代码\n"
+        assert body.locator("pre code").filter(has_text="围栏内").text_content() == " 围栏内\n"
+        expect(body.locator("p").filter(has_text="围栏外")).to_have_text("围栏外")
         assert body.locator("pre code").filter(has_text="原始制表符").text_content() == "> \t原始制表符\n"
         assert body.locator("pre code").filter(has_text="围栏正文").text_content() == "围栏正文\t \n"
         assert body.locator("ul li").filter(has_text="尾部空格").text_content() == "尾部空格\u00a0"
@@ -361,4 +372,4 @@ if __name__ == "__main__":
                 reference = published_formatting(browser, args.reference, width, True)
                 local = published_formatting(browser, args.local, width, False)
                 assert reference == local, (width, reference, local)
-                print(width, "Published links, tables, quoted code, fence boundaries and nonbreaking spaces matched", flush=True)
+                print(width, "Published links, tables, nested tabs, fence boundaries and nonbreaking spaces matched", flush=True)

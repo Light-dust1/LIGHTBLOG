@@ -355,3 +355,21 @@ test('published list text retains a nonbreaking space at the end of the item', (
   assert.equal(markdown(raw), '<ul>\n<li>尾部空格</li>\n</ul>\n<p>\u00a0</p>\n<p>空格之后</p>\n');
   assert.equal(displayMarkdown(raw), '<ul>\n<li>尾部空格\u00a0</li>\n</ul>\n<p>空格之后</p>\n');
 });
+
+test('published nested fences preserve literal tabs without changing neighboring space indentation', () => {
+  const raw = '> - ```text\n>   \t嵌套代码\n>   ```';
+  assert.ok(usesDisplayMarkdown(raw));
+  assert.match(markdown(raw), /<code class="language-text"> {4}嵌套代码\n<\/code>/u);
+  assert.match(displayMarkdown(raw), /<code class="language-text">\t嵌套代码\n<\/code>/u);
+  const siblings = '- ```\n  \t同一行\n  ```\n- ```\n      同一行\n  ```';
+  const content = [...displayMarkdown(siblings).matchAll(/<pre><code>([^<]*)<\/code><\/pre>/gu)];
+  assert.deepEqual(content.map(match => match[1]), ['\t同一行\n', '    同一行\n']);
+  assert.match(displayMarkdown('> >  ```\n> > \tx\n> >  ```'), /<pre><code> x\n<\/code><\/pre>/u);
+});
+
+test('published list fences end before outdented prose and keep later link definitions', () => {
+  const raw = '-  ```\n    围栏内\n  围栏外\n\n[链接]: /example\n\n[链接]';
+  assert.match(markdown(raw), /<pre><code> 围栏内\n {2}围栏外\n<\/code>/u);
+  assert.equal(displayMarkdown(raw),
+    '<ul>\n<li><pre><code> 围栏内\n</code></pre>\n</li>\n</ul>\n<p>围栏外</p>\n<p><a href="/example">链接</a></p>\n');
+});

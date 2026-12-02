@@ -208,34 +208,23 @@ function normalizeQuotedIndentation(raw, parser) {
   }).join('');
 }
 
-function removeCodeIndentation(line, indentation) {
+function readIndentation(text, indentation, column = 0) {
   let index = 0;
-  let column = 0;
-  while (column < indentation && (line[index] === ' ' || line[index] === '\t')) {
-    column += line[index] === '\t' ? 4 - column % 4 : 1;
+  let columns = 0;
+  while (columns < indentation && (text[index] === ' ' || text[index] === '\t')) {
+    columns += text[index] === '\t' ? 4 - (column + columns) % 4 : 1;
     index++;
   }
-  return ' '.repeat(Math.max(0, column - indentation)) + line.slice(index);
+  return {index, columns};
+}
+
+function removeCodeIndentation(line, indentation) {
+  const {index, columns} = readIndentation(line, indentation);
+  return ' '.repeat(Math.max(0, columns - indentation)) + line.slice(index);
 }
 
 const publishedFences = {
   tokenizer: {
-    blockquote(source) {
-      const block = Object.getPrototypeOf(this).blockquote.call(this, source);
-      if (!block || !this.lexer.insideCommentList || !/^ {0,3}>[ \t]*\t/mu.test(block.raw)) return block;
-
-      // The quote tokenizer can expand a tab before the fence sees it. Preserve existing
-      // rendering when the closing boundary agrees and the original indentation is ambiguous.
-      for (const token of block.tokens) {
-        const fence = token.publishedFence;
-        if (fence?.indentation && fence.original !== undefined &&
-            token.text.replace(/\n$/u, '') !== fence.original.replace(/\n$/u, '')) {
-          token.text = fence.original;
-          token.publishedFence = undefined;
-        }
-      }
-      return block;
-    },
     fences(source) {
       const opener = /^( {0,3})(`{3,}|~{3,})([^\n]*)(?:\n|$)/u.exec(source);
       if (!opener) return false;
@@ -254,10 +243,8 @@ const publishedFences = {
       const text = closing ? tail.slice(0, closing.index) : tail;
       const indentation = margin.length;
       const content = indentation ? text.split('\n').map(line => removeCodeIndentation(line, indentation)).join('\n') : text;
-      const builtin = indentation ? Object.getPrototypeOf(this).fences.call(this, source) : undefined;
-      const original = builtin?.raw.trimEnd() === raw.trimEnd() && !closing?.[0].includes('\t') ? builtin.text : undefined;
       const lang = info.trim().replace(this.rules.inline.anyPunctuation, '$1');
-      return {type: 'code', raw, text: content, lang, publishedFence: {closing: closing?.[0], indentation, hasBody: tail.length > 0, original}};
+      return {type: 'code', raw, text: content, lang, publishedFence: {closing: closing?.[0], indentation, hasBody: tail.length > 0}};
     },
   },
   renderer: {
@@ -272,13 +259,13 @@ const publishedFences = {
   },
 };
 
-function listItemIndentation(raw) {
-  const marker = /^( {0,3}(?:[-+*]|\d{1,9}[.)]))([ \t]*)/u.exec(raw);
+const listMarker = /^( {0,3}(?:[-+*]|\d{1,9}[.)]))(?=[ \t\n]|$)([ \t]*)/u;
+
+function listItemIndentation(raw, base = 0) {
+  const marker = listMarker.exec(raw);
   if (!marker) return 0;
   const [, bullet, padding] = marker;
-  let column = bullet.length;
-  for (const char of padding) column += char === '\t' ? 4 - column % 4 : 1;
-  const width = column - bullet.length;
+  const {columns: width} = readIndentation(padding, Infinity, base + bullet.length);
   return bullet.length + (width >= 1 && width <= 4 ? width : 1);
 }
 
@@ -301,17 +288,142 @@ function restoreListFence(token, trailing, breaks, listIndentation, quoteDepth, 
   return hasBody || Boolean(closing);
 }
 
+function stripIndentationFromLine(row, indentation) {
+  const {index, columns} = readIndentation(row.text, indentation, row.column);
+  const removed = Math.min(indentation, columns);
+  return {column: row.column + removed, offset: row.offset + removed,
+    text: ' '.repeat(Math.max(0, columns - indentation)) + row.text.slice(index)};
+}
+
+const lineCount = raw => raw.split('\n').length;
+const withoutIndent = text => text.replace(/^[ \t]*/u, '');
+
+function restoreFenceTabs(block, rows) {
+  if (!rows[0] || withoutIndent(rows[0].text) !== withoutIndent(block.raw.split('\n')[0])) return;
+  const source = block.text.split('\n');
+  const bodyLength = lineCount(block.raw) - 1 - Number(Boolean(block.publishedFence.closing));
+  for (let index = 0; index < Math.min(source.length, bodyLength); index++) {
+    const row = rows[index + 1];
+    if (!row || !/^[ \t]*\t/u.test(row.text)) continue;
+    const original = stripIndentationFromLine(row, block.publishedFence.indentation).text;
+    if (withoutIndent(original) === withoutIndent(source[index])) source[index] = original;
+  }
+  block.text = source.join('\n');
+}
+
+function restoreFenceContainer(block, rows) {
+  if (block.publishedFence) {
+    restoreFenceTabs(block, rows);
+    return;
+  }
+  if (block.type === 'blockquote') {
+    const content = rows.map(row => {
+      const marker = /^ {0,3}>/u.exec(row.text)?.[0];
+      if (!marker) return row;
+      const next = row.text[marker.length];
+      const hasPadding = next === ' ' || next === '\t';
+      const consumesPadding = next === ' ' || next === '\t' && (row.column + marker.length) % 4 === 3;
+      // Markdown-it restarts the tab offset at each quote using indentation since its parent quote.
+      return {text: row.text.slice(marker.length + Number(consumesPadding)),
+        column: row.offset + marker.length + Number(hasPadding), offset: 0};
+    });
+    restoreFenceChildren(block.tokens, content, block.text);
+  } else if (block.type === 'list') {
+    let offset = 0;
+    for (const item of block.items) {
+      const count = lineCount(item.raw);
+      const source = rows.slice(offset, offset + count);
+      offset += count - 1;
+      const marker = listMarker.exec(source[0]?.text ?? '')?.[1];
+      if (!marker) continue;
+      const indentation = listItemIndentation(source[0].text, source[0].column);
+      const [first, ...continuation] = source;
+      const firstContent = stripIndentationFromLine({text: first.text.slice(marker.length),
+        column: first.column + marker.length, offset: first.offset + marker.length}, indentation - marker.length);
+      const content = [firstContent, ...continuation.map(row => stripIndentationFromLine(row, indentation))];
+      restoreFenceChildren(item.tokens, content, item.text);
+    }
+  }
+}
+
+function matchesContainerSource(tokens, text) {
+  return tokens.map(token => token.raw).join('').trimEnd() === text.trimEnd();
+}
+
+function restoreFenceChildren(tokens, rows, text) {
+  // Verify positions before replacing leading whitespace in a code token.
+  if (!matchesContainerSource(tokens, text)) return;
+  let offset = 0;
+  for (const block of tokens) {
+    const count = lineCount(block.raw);
+    restoreFenceContainer(block, rows.slice(offset, offset + count));
+    offset += count - 1;
+  }
+}
+
+const sourceFenceTabs = {
+  hooks: {
+    processAllTokens(tokens) {
+      for (const block of tokens) {
+        if ((block.type === 'blockquote' || block.type === 'list') && block.raw.includes('\t')) {
+          restoreFenceContainer(block, block.raw.split('\n').map(text => ({text, column: 0, offset: 0})));
+        }
+      }
+      return tokens;
+    },
+  },
+};
+
+function outdentedFenceLine(list) {
+  let itemOffset = 0;
+  for (const item of list.items) {
+    if (item.tokens.some(token => token.publishedFence) && matchesContainerSource(item.tokens, item.text)) {
+      const rows = item.raw.split('\n');
+      const indentation = listItemIndentation(item.raw);
+      let rowOffset = 0;
+      for (const token of item.tokens) {
+        const consumed = lineCount(token.raw);
+        if (token.publishedFence) {
+          const end = rowOffset + consumed - Number(token.raw.endsWith('\n'));
+          for (let lineIndex = rowOffset + 1; lineIndex < end; lineIndex++) {
+            const line = rows[lineIndex];
+            if (!line || /^[ \t]*$/u.test(line)) continue;
+            if (readIndentation(line, indentation).columns < indentation) {
+              return itemOffset + rows.slice(0, lineIndex).join('\n').length + 1;
+            }
+          }
+        }
+        rowOffset += consumed - 1;
+      }
+    }
+    itemOffset += item.raw.length;
+  }
+}
+
+function tokenizePublishedList(source) {
+  const {lexer} = this;
+  const {state, inlineQueue, tokens} = lexer;
+  const stateBefore = {...state};
+  const queued = inlineQueue.length;
+  const linksBefore = new Set(Object.keys(tokens.links));
+  const list = literalLists.tokenizer.list.call(this, source);
+  if (!list) return;
+  const cutoff = outdentedFenceLine(list);
+  if (cutoff === undefined || cutoff >= list.raw.length) return list;
+  // Outdented prose cannot continue a fence. Discard the first pass before lexing the shorter list.
+  inlineQueue.length = queued;
+  for (const tag of Object.keys(tokens.links)) {
+    if (!linksBefore.has(tag)) delete tokens.links[tag];
+  }
+  Object.assign(state, stateBefore);
+  return literalLists.tokenizer.list.call(this, source.slice(0, cutoff));
+}
+
 const publishedListContinuation = {
   tokenizer: {
     list(source) {
-      const insideCommentList = this.lexer.insideCommentList;
-      let list;
-      this.lexer.insideCommentList = true;
-      try {
-        list = literalLists.tokenizer.list.call(this, source);
-      } finally {
-        this.lexer.insideCommentList = insideCommentList;
-      }
+      if (!this.rules.block.list.test(source)) return;
+      const list = tokenizePublishedList.call(this, source);
       if (!list) return;
       const tail = source.slice(list.raw.length);
       const trailing = /^[^\S\n]*(?=\n|$)/u.exec(tail)?.[0];
@@ -437,7 +549,7 @@ export function createCommentMarkdown(MarkdownParser, mathExtensions, renderMath
   const previousNumbered = new MarkdownParser({breaks: true}, publicationScripts, literalLists);
   const stored = new MarkdownParser({breaks: true}, publicationScripts, literalLists, orderedContinuation);
   const displayed = new MarkdownParser({breaks: true}, publicationScripts, publicationPairs, literalLists, orderedContinuation,
-    publishedListContinuation, publishedFences, publishedTables, publishedWebLinks,
+    publishedListContinuation, publishedFences, publishedTables, publishedWebLinks, sourceFenceTabs,
     {extensions: mathExtensions(renderMath), walkTokens: applyPublicationTypography});
   return {
     usesDisplayMarkdown: raw => /(?:^[ \t]|[^\S\n]$)/mu.test(raw) || quotedIndentationTab.test(raw) || hasIndentedListContinuation(raw) ||
