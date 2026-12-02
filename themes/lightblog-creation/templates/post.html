@@ -4,6 +4,9 @@
       th:with="siteOrigin=${#strings.toString(site.url).replaceFirst('^(https?://[^/]+).*$', '$1')},
                permalink=${post.status.permalink},
                blogCanonical=${#strings.startsWith(permalink,'/') ? siteOrigin + permalink : permalink},
+               customHeaderImage=${#strings.trim(post.metadata.annotations?.get('lightblog.run/blog-header-image') ?: '')},
+               blogHeaderImage=${post.metadata.annotations?.get('lightblog.run/blog-header') == 'hide' ? '' : (customHeaderImage ?: post.spec.cover)},
+               hasBlogHeader=${not #strings.isEmpty(blogHeaderImage)},
                cover=${post.spec.cover ?: (site.logo ?: #theme.assets('/covers/tide-avatar.webp'))},
                blogShareImage=${#strings.startsWith(cover,'//') ? #strings.substringBefore(siteOrigin,':') + ':' + cover : (#strings.startsWith(cover,'/') ? siteOrigin + cover : cover)},
                blogShareDescription=${post.status.excerpt ?: site.seo.description}">
@@ -11,7 +14,7 @@
 <body class="butterfly">
   <th:block th:replace="~{fragments/butterfly :: start}"></th:block>
   <main id="content-inner" class="layout"><div id="post" th:with="settings=${theme.config?.reader}">
-    <th:block th:if="${#strings.isEmpty(post.spec.cover)}"><div th:replace="~{fragments/butterfly :: postInfo}"></div></th:block>
+    <th:block th:unless="${hasBlogHeader}"><div th:replace="~{fragments/butterfly :: postInfo}"></div></th:block>
     <article class="container post-content" id="article-container" th:utext="${post.content.content}"></article>
     <div class="post-copyright"
          th:if="${post.metadata.annotations == null or post.metadata.annotations['lightblog.run/blog-copyright'] != 'hide'}"

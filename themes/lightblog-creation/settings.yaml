@@ -480,6 +480,27 @@ spec:
 apiVersion: v1alpha1
 kind: AnnotationSetting
 metadata:
+  name: theme-lightblog-creation-blog-header
+spec:
+  targetRef:
+    group: content.halo.run
+    kind: Post
+  formSchema:
+    - $formkit: select
+      name: lightblog.run/blog-header
+      label: 博客 · 文章头图
+      options:
+        - {label: 显示头图, value: show}
+        - {label: 隐藏头图, value: hide}
+    - $formkit: attachment
+      name: lightblog.run/blog-header-image
+      label: 博客 · 独立头图
+      accepts: [image/*]
+      help: 留空时用文章封面作为头图。只影响文章页的头图。
+---
+apiVersion: v1alpha1
+kind: AnnotationSetting
+metadata:
   name: theme-lightblog-creation-blog-copyright
 spec:
   targetRef:

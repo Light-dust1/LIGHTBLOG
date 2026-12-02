@@ -23,14 +23,14 @@
   <div th:replace="~{fragments/butterfly :: siteData(true)}"></div>
   <div th:replace="~{fragments/butterfly :: menus}"></div>
 </div></div>
-<header id="page-header" th:class="${post != null and not #strings.isEmpty(post.spec.cover) ? 'post-bg' : 'not-top-img'}">
-  <img class="blog-header-cover" th:if="${post != null and not #strings.isEmpty(post.spec.cover)}" th:src="${post.spec.cover}" alt="">
+<header id="page-header" th:class="${hasBlogHeader == true ? 'post-bg' : 'not-top-img'}">
+  <img class="blog-header-cover" th:if="${hasBlogHeader == true}" th:src="${blogHeaderImage}" alt="">
   <nav id="nav"><span id="blog-info"><a class="nav-site-title" th:href="@{/(channel='blog')}"><span class="site-name" th:text="${site.title}"></span></a>
     <a th:if="${post != null}" class="nav-page-title" th:href="@{/(channel='blog')}"><span class="site-name" th:text="${post?.spec?.title ?: site.title}"></span><span class="site-name"><i class="fa-solid fa-circle-arrow-left"></i> 返回首页</span></a></span>
     <div id="menus"><div id="search-button"><span class="site-page social-icon search" role="button" tabindex="0" aria-label="搜索文章"><i class="fas fa-search fa-fw"></i><span> 搜索</span></span></div><!--
       --><div th:replace="~{fragments/butterfly :: menus}"></div><div id="toggle-menu"><span class="site-page" role="button" tabindex="0" aria-label="菜单"><i class="fas fa-bars fa-fw"></i></span></div></div>
   </nav>
-  <th:block th:if="${post != null and not #strings.isEmpty(post.spec.cover)}"><div th:replace="~{fragments/butterfly :: postInfo}"></div></th:block>
+  <th:block th:if="${hasBlogHeader == true}"><div th:replace="~{fragments/butterfly :: postInfo}"></div></th:block>
 </header>
 <div class="docsearch-wrap"><div id="docsearch" hidden th:data-endpoint="@{/apis/api.halo.run/v1alpha1/indices/-/search}"></div></div>
 <template id="blog-search-error"><div class="DocSearch-ErrorScreen halo-search-error" role="status">

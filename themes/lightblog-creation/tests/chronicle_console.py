@@ -54,6 +54,15 @@ def verify_chronicle(console, visitor, base, publish, category):
     with console.expect_response(lambda r: r.request.method == "PUT" and "/themes/" in r.url) as saved:
         console.get_by_role("button", name="保存", exact=True).click()
     assert saved.value.ok
+    console.wait_for_function("""async ({base, translation}) => {
+        const url = new URL('/apis/api.content.halo.run/v1alpha1/posts', base);
+        url.searchParams.set('fieldSelector', `metadata.name=(${translation})`);
+        url.searchParams.set('size', '1');
+        const response = await fetch(url, {cache: 'no-store', credentials: 'omit'});
+        if (!response.ok) return false;
+        return (await response.json()).items.some(post => post.metadata.name === translation &&
+            post.metadata.annotations?.['lightblog.run/chronicle-short'] === 'Studio memories');
+    }""", arg={"base": base, "translation": translation}, polling=250, timeout=12000)
     visitor.goto(base + "/?channel=growth")
     filters = visitor.locator(".chronicle-filters button")
     expect(filters).to_have_text(["全部记录1", "设计手记1", "功能生长0", "幕后工程0"])

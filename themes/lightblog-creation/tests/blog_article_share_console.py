@@ -4,6 +4,86 @@ from urllib.parse import parse_qs, urlsplit
 from playwright.sync_api import expect
 
 
+def reload_published_article(visitor, selector, present=True):
+    visitor.wait_for_function("""async ({url, selector, present}) => {
+        const response = await fetch(url, {cache: 'no-store', headers: {Accept: 'text/html'}});
+        if (!response.ok) return false;
+        const html = new DOMParser().parseFromString(await response.text(), 'text/html');
+        return html.querySelector('#article-container') && Boolean(html.querySelector(selector)) === present;
+    }""", arg={"url": visitor.url, "selector": selector, "present": present}, polling=250, timeout=12000)
+    response = visitor.reload()
+    assert response and response.ok, (response.status if response else None, visitor.url)
+
+
+def verify_blog_header(console, visitor, base, publish):
+    slug = "blog-header-qa"
+    title = "文章头图验收"
+    canonical = base + "/archives/" + slug
+    assets = "/themes/theme-lightblog-creation/assets/immersive/"
+    cover = assets + "hero-1.webp"
+    custom = assets + "hero-3.webp"
+    publish("post", "Post", "posts", slug, title, cover=cover)
+
+    def check_header(image):
+        initial = visitor.viewport_size
+        try:
+            for width, banner_height in ((390, 360), (1440, 400)):
+                visitor.set_viewport_size({"width": width, "height": 860})
+                header = visitor.locator("#page-header")
+                cover_image = header.locator(".blog-header-cover")
+                if image:
+                    expect(header.locator("#post-info h1")).to_have_text(title)
+                    expect(cover_image).to_have_attribute("data-lazy-src", image)
+                    visitor.wait_for_function("""path => {
+                        const image = document.querySelector('#page-header .blog-header-cover');
+                        return image?.currentSrc && new URL(image.currentSrc).pathname === path;
+                    }""", arg=image)
+                    assert cover_image.evaluate("async img => { await img.decode(); return img.naturalWidth > 0; }")
+                else:
+                    expect(cover_image).to_have_count(0)
+                    expect(visitor.locator("#post > #post-info h1")).to_have_text(title)
+                expect(header).to_have_css("height", f"{banner_height if image else 60}px")
+                expect(visitor.locator("h1.post-title")).to_have_count(1)
+                expect(visitor.locator('meta[property="og:image"]')).to_have_attribute("content", base + cover)
+                expect(visitor.locator(".social-share")).to_have_attribute("data-image", base + cover)
+        finally:
+            visitor.set_viewport_size(initial)
+
+    assert visitor.goto(canonical).ok
+    check_header(cover)
+
+    console.goto(base + "/console/posts/editor?name=" + slug)
+    settings = console.get_by_role("button", name="设置", exact=True)
+    settings.click()
+    dialog = console.get_by_role("dialog")
+    attachment = dialog.locator(".formkit-outer").filter(has=console.get_by_text("博客 · 独立头图", exact=True))
+    attachment.get_by_role("button").click()
+    console.get_by_text("输入链接", exact=True).click()
+    console.locator("#custom-link-form input").fill(custom)
+    console.locator(".w-96:has(#custom-link-form)").get_by_role("button", name="保存", exact=True).click()
+    dialog.get_by_role("button", name="保存", exact=True).click()
+    banner_selector = f'#page-header img.blog-header-cover:is([src="{custom}"],[data-lazy-src="{custom}"])'
+    reload_published_article(visitor, banner_selector)
+    check_header(custom)
+
+    for option, image, selector in (
+        ("隐藏头图", None, "#page-header.not-top-img"),
+        ("显示头图", custom, banner_selector),
+    ):
+        settings.click()
+        mode = dialog.locator(".formkit-outer").filter(has=console.get_by_text("博客 · 文章头图", exact=True))
+        mode.locator(".select-container").click()
+        console.locator(".select-container-dropdown:visible").get_by_text(option, exact=True).click()
+        dialog.get_by_role("button", name="保存", exact=True).click()
+        reload_published_article(visitor, selector)
+        check_header(image)
+
+    assert visitor.goto(base + "/?channel=blog").ok
+    thumbnail = visitor.locator('.post_cover a[title="文章头图验收"] img')
+    expect(thumbnail).to_have_attribute("data-lazy-src", cover)
+    print("Article header: editor attachment, hide and restore, reference heights at both widths, and stable card and share images verified.", flush=True)
+
+
 def verify_blog_article_share(console, visitor, base, publish):
     slug = "blog-share-qa"
     canonical = f"{base}/archives/{slug}"
@@ -13,16 +93,6 @@ def verify_blog_article_share(console, visitor, base, publish):
             htmlMetas=[{"property": "og:title", "content": "站长指定的分享标题"}])
     settings = base + "/apis/api.console.halo.run/v1alpha1/themes/theme-lightblog-creation/json-config"
     previous = console.request.get(settings).json()
-
-    def reload_published_article(selector, present=True):
-        visitor.wait_for_function("""async ({url, selector, present}) => {
-            const response = await fetch(url, {cache: 'no-store', headers: {Accept: 'text/html'}});
-            if (!response.ok) return false;
-            const html = new DOMParser().parseFromString(await response.text(), 'text/html');
-            return html.querySelector('#article-container') && Boolean(html.querySelector(selector)) === present;
-        }""", arg={"url": visitor.url, "selector": selector, "present": present}, polling=250, timeout=12000)
-        response = visitor.reload()
-        assert response and response.ok, (response.status if response else None, visitor.url)
 
     def check_share():
         expect(visitor.locator('link[rel="canonical"]')).to_have_attribute("href", canonical)
@@ -57,7 +127,7 @@ def verify_blog_article_share(console, visitor, base, publish):
         with console.expect_response(lambda r: r.request.method == "PUT" and "/themes/" in r.url) as saved:
             console.get_by_role("button", name="保存", exact=True).click()
         assert saved.value.ok
-        reload_published_article('.post-copyright__notice a[href="https://example.org/site-license"]')
+        reload_published_article(visitor, '.post-copyright__notice a[href="https://example.org/site-license"]')
         expect(visitor.locator(".post-copyright__notice")).to_contain_text("站点测试许可")
         expect(visitor.get_by_role("link", name="站点测试许可")).to_have_attribute("href", "https://example.org/site-license")
 
@@ -75,7 +145,7 @@ def verify_blog_article_share(console, visitor, base, publish):
             const post = await response.json();
             return post.metadata.annotations?.['lightblog.run/blog-copyright-author'] === '单篇署名';
         }""", arg=resource)
-        reload_published_article('.post-copyright__author a[href="https://example.org/author"]')
+        reload_published_article(visitor, '.post-copyright__author a[href="https://example.org/author"]')
         expect(visitor.get_by_role("link", name="单篇署名")).to_have_attribute("href", "https://example.org/author")
         expect(visitor.locator("#post-permalink")).to_have_attribute("href", "https://example.org/original")
         expect(visitor.locator(".post-copyright-custom")).to_have_text("仅限本站展示 第二行声明", use_inner_text=True)
@@ -95,10 +165,11 @@ def verify_blog_article_share(console, visitor, base, publish):
             const post = await response.json();
             return post.metadata.annotations?.['lightblog.run/blog-copyright'] === 'hide';
         }""", arg=resource)
-        reload_published_article(".post-copyright", present=False)
+        reload_published_article(visitor, ".post-copyright", present=False)
         expect(visitor.locator(".post-copyright")).to_have_count(0)
         check_share()
         assert visitor.evaluate("window.GLOBAL_CONFIG_SITE.pageType") == "post"
         print("Article attribution: theme license, post editor overrides and hiding with stable share URL passed.", flush=True)
     finally:
         assert console.request.put(settings, data=previous).ok
+    verify_blog_header(console, visitor, base, publish)
