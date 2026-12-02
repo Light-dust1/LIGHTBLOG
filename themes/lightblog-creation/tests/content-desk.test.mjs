@@ -40,8 +40,22 @@ test("desk uses saved categories and respects content permissions", async () => 
   const tree = JSON.stringify(render());
   assert.match(tree, /"category":"changelog"/);
   assert.match(tree, /"category":"albums"/);
+  assert.match(tree, /"status":"content\.halo\.run\/published=false"/);
+  assert.doesNotMatch(tree, /"name":"PostEditor"/);
+  assert.doesNotMatch(tree, /"name":"Users"/);
   assert.doesNotMatch(tree, /"name":"Comments"/);
   assert.doesNotMatch(tree, /发布旧入口/);
+});
+
+test("writers can open the native editor with the selected column category", async () => {
+  const { render, mounted } = makeDesk({
+    permissions: ["system:posts:view", "system:posts:manage", "system:users:view"],
+  });
+  await mounted();
+  const tree = JSON.stringify(render());
+  assert.match(tree, /"name":"PostEditor","query":\{"category":"albums"\}/);
+  assert.match(tree, /"name":"PostEditor","query":\{"category":"changelog"\}/);
+  assert.match(tree, /"name":"Users"/);
 });
 
 function findNode(node, predicate) {
@@ -101,6 +115,7 @@ test("publishes missing recognized routes and can retry without modifying existi
   await publish();
   await pending;
   assert.ok(created.includes("gallery") && created.includes("projects"));
+  assert.ok(!created.includes("app") && !probed.includes("/app"));
   assert.deepEqual(["about", "blog", "link", "bili", "build/articles"].filter(slug => created.includes(slug)), []);
   assert.ok(!probed.includes("/about"));
   assert.match(JSON.stringify(render()), /失败地址：\/bili、\/build\/articles/);

@@ -115,6 +115,11 @@ const formState = ref<PostRequest>({
 const settingModal = ref(false);
 const saving = ref(false);
 const publishing = ref(false);
+const requestedCategory = useRouteQuery<string | undefined>("category");
+const draftCategory = ref<string>();
+const draftCacheKey = computed(() =>
+  draftCategory.value ? `category:${draftCategory.value}` : undefined
+);
 
 const needsUpdatePost = ref(false);
 watch(
@@ -161,6 +166,9 @@ const { handleGenerateSlug } = useSlugify(
 );
 
 const handleSave = async (options?: { mute?: boolean }) => {
+  if (!currentEditorProvider.value) {
+    return;
+  }
   try {
     if (!options?.mute) {
       saving.value = true;
@@ -187,9 +195,6 @@ const handleSave = async (options?: { mute?: boolean }) => {
 
       needsUpdatePost.value = false;
     } else {
-      // Clear new post content cache
-      handleClearCache();
-
       if (!formState.value.post.spec.slug) {
         handleGenerateSlug(true);
       }
@@ -210,6 +215,7 @@ const handleSave = async (options?: { mute?: boolean }) => {
       const { data } = await consoleApiClient.content.post.draftPost({
         postRequest: formState.value,
       });
+      handleClearCache(draftCacheKey.value);
       formState.value.post = data;
       name.value = data.metadata.name;
     }
@@ -231,6 +237,9 @@ const handleSave = async (options?: { mute?: boolean }) => {
 const returnToView = useRouteQuery<string>("returnToView");
 
 const handlePublish = async () => {
+  if (!currentEditorProvider.value) {
+    return;
+  }
   try {
     publishing.value = true;
 
@@ -274,7 +283,7 @@ const handlePublish = async () => {
       });
 
       // Clear new post content cache
-      handleClearCache();
+      handleClearCache(draftCacheKey.value);
 
       router.push({ name: "Posts" });
     }
@@ -282,7 +291,7 @@ const handlePublish = async () => {
     Toast.success(t("core.common.toast.publish_success"), {
       duration: 2000,
     });
-    handleClearCache(name.value as string);
+    handleClearCache(name.value || draftCacheKey.value);
   } catch (error) {
     console.error("Failed to publish post", error);
     Toast.error(t("core.common.toast.publish_failed_and_retry"));
@@ -396,6 +405,26 @@ onMounted(async () => {
     // fetch post content
     await handleFetchContent();
   } else {
+    if (
+      typeof requestedCategory.value === "string" &&
+      requestedCategory.value
+    ) {
+      try {
+        const { data: category } =
+          await coreApiClient.content.category.getCategory({
+            name: requestedCategory.value,
+          });
+        if (category.metadata.deletionTimestamp || !category.metadata.name) {
+          Toast.error(t("core.common.toast.not_found"));
+        } else {
+          draftCategory.value = category.metadata.name;
+          formState.value.post.spec.categories = [category.metadata.name];
+        }
+      } catch {
+        Toast.error(t("core.common.toast.not_found"));
+      }
+    }
+
     // Set default editor
     const provider =
       editorProviders.value.find(
@@ -428,7 +457,7 @@ const {
   handleClearCache,
 } = useContentCache(
   "post-content-cache",
-  name,
+  computed(() => name.value || draftCacheKey.value),
   toRef(formState.value.content, "raw"),
   version
 );
@@ -548,6 +577,7 @@ async function handleMatchAttachmentPermalinks(urls: string[]) {
         size="sm"
         type="default"
         :loading="previewPending"
+        :disabled="!currentEditorProvider"
         @click="handlePreview"
       >
         <template #icon>
@@ -555,7 +585,13 @@ async function handleMatchAttachmentPermalinks(urls: string[]) {
         </template>
         {{ $t("core.common.buttons.preview") }}
       </VButton>
-      <VButton :loading="saving" size="sm" type="default" @click="handleSave">
+      <VButton
+        :loading="saving"
+        :disabled="!currentEditorProvider"
+        size="sm"
+        type="default"
+        @click="handleSave"
+      >
         <template #icon>
           <IconSave />
         </template>
@@ -575,6 +611,7 @@ async function handleMatchAttachmentPermalinks(urls: string[]) {
       <VButton
         type="secondary"
         :loading="publishing"
+        :disabled="!currentEditorProvider"
         @click="handlePublishClick"
       >
         <template #icon>

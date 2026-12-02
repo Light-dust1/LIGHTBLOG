@@ -50,6 +50,8 @@ def verify_access(console, browser, base, theme_api, password):
     assert viewer_page.context.request.post(theme_api + "/upgrade", multipart={"file": "unused"}).status == 403
     assert viewer_page.context.request.put(theme_api + "/reset-config").status == 403
     expect(viewer_page.get_by_role("link", name="留言审核", exact=True)).to_have_count(0)
+    expect(viewer_page.get_by_role("link", name="新建文章", exact=True)).to_have_count(0)
+    expect(viewer_page.get_by_role("link", name="用户与邮箱", exact=True)).to_have_count(0)
 
     destination = "/?channel=blog&view=links#post-comment"
     # Reuse the signed-in sessions so the upload checks stay within Halo's per-IP login limit.

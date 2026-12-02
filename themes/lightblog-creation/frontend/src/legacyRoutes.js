@@ -30,6 +30,7 @@ const archiveLabels = ["year", "month", "day"].map(part => "content.halo.run/arc
 
 export function legacyTarget(path) {
   const slug = path.replace(/^\/+|\/+$/g, "");
+  if (slug === "app") return {kind: "management"};
   if (fixed.has(slug)) return {params: fixed.get(slug)};
   const dated = /^(?:blog\/)?(\d{4})\/(0[1-9]|1[0-2])\/(0[1-9]|[12]\d|3[01])\/([^/]+)(?:\/index\.html)?$/.exec(slug);
   if (dated && blogSlug.test(dated[4])) {
@@ -87,6 +88,9 @@ function samePath(first, second) {
 
 export function legacyFallback(data, target, current) {
   const currentURL = new URL(current);
+  if (target?.kind === "management" && data.management) {
+    return websiteURL(data.management, currentURL).href;
+  }
   if (target?.route && data[target.route]) {
     const destination = websiteURL(data[target.route], currentURL);
     if (target.suffix.length) {
@@ -102,7 +106,7 @@ export function legacyFallback(data, target, current) {
 export async function resolveLegacyRoute(data, target, current, {fetchImpl = fetch, signal} = {}) {
   const currentURL = new URL(current);
   const fallback = legacyFallback(data, target, current);
-  if (!target?.kind) return fallback;
+  if (!target?.kind || target.kind === "management") return fallback;
   if (target.kind === "albums" && builtinAlbums.has(target.id) && !data.albums) {
     return legacyHref(data.home, {channel: "album", album: target.id}, currentURL);
   }

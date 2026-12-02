@@ -143,9 +143,12 @@ import { legacyTarget } from "../src/legacyRoutes.js";
         ]);
       }
 
-      function channel(label, category, group = "collections") {
+      function channel(label, category, canManagePosts, group = "collections") {
         if (!category) return link(label + " · 绑定分类", settings(group));
-        return link(label, { name: "Posts", query: { category } });
+        return h("div", { class: "flex items-center gap-3 rounded-md border px-3 py-2" }, [
+          link(label, { name: "Posts", query: { category } }),
+          canManagePosts && link("新建" + label, { name: "PostEditor", query: { category } }),
+        ]);
       }
 
       function legacyMigration() {
@@ -182,11 +185,13 @@ import { legacyTarget } from "../src/legacyRoutes.js";
       return () => {
         const data = config.value;
         const can = (permission) => utils.permission.has([permission]);
+        const canManagePosts = can("system:posts:manage");
         const resources = [
           ["独立页面", "SinglePages", "system:singlepages:view"],
           ["附件库", "Attachments", "system:attachments:view"],
           ["友链与导航菜单", "Menus", "system:menus:view"],
           ["留言审核", "Comments", "system:comments:view"],
+          ["用户与邮箱", "Users", "system:users:view"],
         ].filter(([, , permission]) => can(permission));
 
         return h("main", { class: "mx-auto grid max-w-5xl gap-4 p-5" }, [
@@ -199,13 +204,17 @@ import { legacyTarget } from "../src/legacyRoutes.js";
             h("a", { href: "/?preview-theme=" + name, target: "_blank", rel: "noopener", class: "text-sm underline" }, "预览网站 ↗"),
           ]),
           failed.value && h("button", { type: "button", onClick: refresh }, "栏目设置读取失败，点击重试"),
-          data && can("system:posts:view") && section("栏目文章", [
+          can("system:posts:view") && section("文章管理", [
+            canManagePosts && link("新建文章", { name: "PostEditor" }),
             link("全部文章", { name: "Posts" }),
-            channel("成长记录", data.exhibition?.growth, "exhibition"),
-            channel("项目", data.collections?.projects),
-            channel("相册", data.collections?.albums),
-            channel("碎语", data.collections?.notes),
-            channel("视频与追番", data.collections?.videos),
+            link("草稿箱", { name: "Posts", query: { status: "content.halo.run/published=false" } }),
+          ]),
+          data && can("system:posts:view") && section("栏目文章", [
+            channel("成长记录", data.exhibition?.growth, canManagePosts, "exhibition"),
+            channel("项目", data.collections?.projects, canManagePosts),
+            channel("相册", data.collections?.albums, canManagePosts),
+            channel("碎语", data.collections?.notes, canManagePosts),
+            channel("视频与追番", data.collections?.videos, canManagePosts),
           ]),
           resources.length > 0 && section("页面与资源", resources.map(([label, route]) => link(label, { name: route }))),
           can("system:singlepages:manage") && legacyMigration(),

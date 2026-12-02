@@ -29,6 +29,7 @@
   var archiveLabels = ["year", "month", "day"].map((part) => "content.halo.run/archive-" + part);
   function legacyTarget(path) {
     const slug = path.replace(/^\/+|\/+$/g, "");
+    if (slug === "app") return { kind: "management" };
     if (fixed.has(slug)) return { params: fixed.get(slug) };
     const dated = /^(?:blog\/)?(\d{4})\/(0[1-9]|1[0-2])\/(0[1-9]|[12]\d|3[01])\/([^/]+)(?:\/index\.html)?$/.exec(slug);
     if (dated && blogSlug.test(dated[4])) {
@@ -221,9 +222,12 @@
             h("div", { class: "flex flex-wrap gap-4" }, items)
           ]);
         }
-        function channel(label, category, group = "collections") {
+        function channel(label, category, canManagePosts, group = "collections") {
           if (!category) return link(label + " \xB7 \u7ED1\u5B9A\u5206\u7C7B", settings(group));
-          return link(label, { name: "Posts", query: { category } });
+          return h("div", { class: "flex items-center gap-3 rounded-md border px-3 py-2" }, [
+            link(label, { name: "Posts", query: { category } }),
+            canManagePosts && link("\u65B0\u5EFA" + label, { name: "PostEditor", query: { category } })
+          ]);
         }
         function legacyMigration() {
           const paths = parseLegacyPaths(customPaths.value);
@@ -273,11 +277,13 @@
         return () => {
           const data = config.value;
           const can = (permission) => utils.permission.has([permission]);
+          const canManagePosts = can("system:posts:manage");
           const resources = [
             ["\u72EC\u7ACB\u9875\u9762", "SinglePages", "system:singlepages:view"],
             ["\u9644\u4EF6\u5E93", "Attachments", "system:attachments:view"],
             ["\u53CB\u94FE\u4E0E\u5BFC\u822A\u83DC\u5355", "Menus", "system:menus:view"],
-            ["\u7559\u8A00\u5BA1\u6838", "Comments", "system:comments:view"]
+            ["\u7559\u8A00\u5BA1\u6838", "Comments", "system:comments:view"],
+            ["\u7528\u6237\u4E0E\u90AE\u7BB1", "Users", "system:users:view"]
           ].filter(([, , permission]) => can(permission));
           return h("main", { class: "mx-auto grid max-w-5xl gap-4 p-5" }, [
             h("h1", { class: "text-xl font-semibold" }, "\u521B\u4E16\u5185\u5BB9"),
@@ -289,13 +295,17 @@
               h("a", { href: "/?preview-theme=" + name, target: "_blank", rel: "noopener", class: "text-sm underline" }, "\u9884\u89C8\u7F51\u7AD9 \u2197")
             ]),
             failed.value && h("button", { type: "button", onClick: refresh }, "\u680F\u76EE\u8BBE\u7F6E\u8BFB\u53D6\u5931\u8D25\uFF0C\u70B9\u51FB\u91CD\u8BD5"),
-            data && can("system:posts:view") && section("\u680F\u76EE\u6587\u7AE0", [
+            can("system:posts:view") && section("\u6587\u7AE0\u7BA1\u7406", [
+              canManagePosts && link("\u65B0\u5EFA\u6587\u7AE0", { name: "PostEditor" }),
               link("\u5168\u90E8\u6587\u7AE0", { name: "Posts" }),
-              channel("\u6210\u957F\u8BB0\u5F55", data.exhibition?.growth, "exhibition"),
-              channel("\u9879\u76EE", data.collections?.projects),
-              channel("\u76F8\u518C", data.collections?.albums),
-              channel("\u788E\u8BED", data.collections?.notes),
-              channel("\u89C6\u9891\u4E0E\u8FFD\u756A", data.collections?.videos)
+              link("\u8349\u7A3F\u7BB1", { name: "Posts", query: { status: "content.halo.run/published=false" } })
+            ]),
+            data && can("system:posts:view") && section("\u680F\u76EE\u6587\u7AE0", [
+              channel("\u6210\u957F\u8BB0\u5F55", data.exhibition?.growth, canManagePosts, "exhibition"),
+              channel("\u9879\u76EE", data.collections?.projects, canManagePosts),
+              channel("\u76F8\u518C", data.collections?.albums, canManagePosts),
+              channel("\u788E\u8BED", data.collections?.notes, canManagePosts),
+              channel("\u89C6\u9891\u4E0E\u8FFD\u756A", data.collections?.videos, canManagePosts)
             ]),
             resources.length > 0 && section("\u9875\u9762\u4E0E\u8D44\u6E90", resources.map(([label, route]) => link(label, { name: route }))),
             can("system:singlepages:manage") && legacyMigration()

@@ -19,6 +19,15 @@ test("old listing paths keep preview and fragment while replacing stale page sel
   assert.equal(legacyTarget("/build/post/a,b"), null);
 });
 
+test("the optional owner bookmark opens the same-origin Halo console", async () => {
+  const target = legacyTarget("/app/");
+  const current = website + "/app?redirect_uri=https%3A%2F%2Foutside.example%2F#drafts";
+  assert.equal(await resolveLegacyRoute({ ...data, management: "/console/creation-content" }, target, current,
+    {fetchImpl: assert.fail}), website + "/console/creation-content");
+  await assert.rejects(resolveLegacyRoute({ ...data, management: "https://outside.example/" }, target, current),
+    /Invalid local/);
+});
+
 test("old chronicle slugs resolve to the published resource name within the configured category", async () => {
   const current = website + "/build/post/first-record?source=old";
   const resolved = await resolveLegacyRoute(data, legacyTarget("build/post/first-record"), current, {

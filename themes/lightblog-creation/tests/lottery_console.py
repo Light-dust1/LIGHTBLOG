@@ -10,6 +10,7 @@ from playwright.sync_api import expect, sync_playwright
 from profile_console import verify_profile
 from exhibition_console import verify_exhibition
 from access_console import verify_access
+from owner_console import verify_owner_console
 from audit_public_pages import collect
 from compare_home import verify_home_cover_order
 from hexo_export_console import verify_hexo_bundle, verify_hexo_export
@@ -161,6 +162,7 @@ def verify(port, package, upgrade_from=None, audit_output=None, hexo_export=None
             verify_hexo(console, visitor, base, hexo_export)
         verify_exhibition(console, visitor, base)
         verify_access(console, browser, base, f"{api}/{name}", password)
+        verify_owner_console(console, browser, base)
         browser.close()
     if audit_output:
         audit_output.mkdir(parents=True, exist_ok=True)
