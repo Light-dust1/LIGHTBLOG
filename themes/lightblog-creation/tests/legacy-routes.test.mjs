@@ -3,7 +3,8 @@ import test from "node:test";
 import {legacyTarget, resolveLegacyRoute} from "../frontend/src/legacyRoutes.js";
 
 const website = "https://blog.example.test";
-const data = {home: "/", posts: "/theme/posts", growth: "chronicle", albums: "albums"};
+const data = {home: "/", posts: "/theme/posts", growth: "chronicle", albums: "albums",
+  archives: "/timeline", tags: "/topics", categories: "/sections"};
 
 test("old listing paths keep preview and fragment while replacing stale page selectors", async () => {
   const current = website + "/build/articles/?preview-theme=creation&album=other&view=post&tag=a&tag=b#first";
@@ -47,4 +48,43 @@ test("albums can resolve published Halo links and do not permit cross-site desti
   await assert.rejects(resolveLegacyRoute(data, target, current, using("https://outside.example/")), /Invalid local/);
   assert.equal(await resolveLegacyRoute(data, target, current, {fetchImpl: async () => Response.json({items: []})}),
     website + "/?preview-theme=creation&channel=glimmer");
+});
+
+test("dated blog links match both public slug and Halo archive labels", async () => {
+  const slug = "御坂美琴——角色随笔";
+  const current = website + "/blog/2025/08/28/" + encodeURIComponent(slug) + "/?source=old#正文";
+  const target = legacyTarget("blog/2025/08/28/" + slug + "/index.html");
+  const item = (day, permalink) => ({spec: {slug}, metadata: {labels: {
+    "content.halo.run/archive-year": "2025", "content.halo.run/archive-month": "08", "content.halo.run/archive-day": day,
+  }}, status: {permalink}});
+  const using = (...items) => ({fetchImpl: async endpoint => {
+    assert.equal(endpoint.searchParams.get("fieldSelector"), "spec.slug=" + slug);
+    return Response.json({items});
+  }});
+  assert.deepEqual(target, legacyTarget("/2025/08/28/" + slug + "/"));
+  assert.equal(await resolveLegacyRoute(data, target, current, using(item("27", "/other-date"), item("28", "/published"))),
+    website + "/published?source=old#" + encodeURIComponent("正文"));
+  assert.equal(await resolveLegacyRoute(data, target, current, using(item("27", "/other-date"))),
+    website + "/?source=old&channel=blog#" + encodeURIComponent("正文"));
+  assert.equal(legacyTarget("blog/2025/13/28/" + slug), null);
+  assert.equal(legacyTarget("blog/2025/08/28/invalid,slug"), null);
+});
+
+test("prefixed index paths preserve years, terms and pagination after a prefix change", async () => {
+  const examples = {
+    "blog/index.html": "/?preview-theme=creation&channel=blog",
+    "blog/page/2/": "/page/2?preview-theme=creation&channel=blog",
+    "blog/archives/": "/timeline?preview-theme=creation",
+    "blog/archives/2025/08/page/3/index.html": "/timeline/2025/08/page/3?preview-theme=creation",
+    "blog/archives/page/2": "/timeline/page/2?preview-theme=creation",
+    "blog/categories/项目/page/2/": "/sections/" + encodeURIComponent("项目") + "/page/2?preview-theme=creation",
+    "blog/tags/SQL/": "/topics/SQL?preview-theme=creation",
+  };
+  for (const [old, expected] of Object.entries(examples)) {
+    const current = website + "/" + old + "?preview-theme=creation#content-inner";
+    assert.equal(await resolveLegacyRoute(data, legacyTarget(old), current, {fetchImpl: assert.fail}),
+      website + expected + "#content-inner");
+  }
+  assert.equal(legacyTarget("blog/archives/2025page/2"), null);
+  assert.equal(legacyTarget("blog/tags/../page/2"), null);
 });

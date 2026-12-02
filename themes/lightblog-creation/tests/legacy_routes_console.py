@@ -1,4 +1,6 @@
 """Check published nested aliases through Halo's real single-page and public post routes."""
+from urllib.parse import quote
+
 from playwright.sync_api import expect
 
 
@@ -15,6 +17,14 @@ def verify_legacy_routes(visitor, base, publish):
         "gallery/retired-album": "qa-old-gone",
         "link": "qa-old-links",
         "shuoshuo": "qa-old-notes",
+        "blog/2025/08/28/御坂美琴": "qa-dated-post",
+        "2025/08/28/御坂美琴": "qa-dated-unprefixed",
+        "blog/2025/08/28/御坂美琴/index.html": "qa-dated-index",
+        "blog/2025/08/27/御坂美琴": "qa-dated-wrong-day",
+        "blog/archives/2025/08": "qa-prefixed-archive",
+        "blog/categories/index-child": "qa-prefixed-category",
+        "blog/tags/index-all": "qa-prefixed-tag",
+        "blog/page/2": "qa-prefixed-page-two",
     }
     for slug, name in fixtures.items():
         publish("page", "SinglePage", "singlepages", name, "旧入口", slug=slug, template="page_legacy_alias.html")
@@ -25,6 +35,8 @@ def verify_legacy_routes(visitor, base, publish):
     publish("post", "Post", "posts", "legacy-album-key", "旧相册链接验收", slug="published-album",
             categories=["glimmer-qa-albums"], tags=[],
             body='<p><img src="/themes/theme-lightblog-creation/assets/covers/01.webp" alt="旧照片"></p>')
+    publish("post", "Post", "posts", "legacy-dated-key", "旧日期文章", slug="御坂美琴",
+            publishTime="2025-08-28T14:00:00Z", body="<p>旧片段</p>" * 55 + '<h2 id="section-1">旧文章章节</h2>')
 
     for width in (390, 1440):
         visitor.set_viewport_size({"width": width, "height": 860})
@@ -40,6 +52,11 @@ def verify_legacy_routes(visitor, base, publish):
             ("gallery/retired-album", "/?channel=glimmer", ".glimmer-albums"),
             ("link/", "/?channel=blog&view=links", ".flink"),
             ("shuoshuo/", "/?channel=blog&view=notes", "[data-blog-notes]"),
+            ("blog/archives/2025/08/", "/archives/2025/08", "#archive"),
+            ("blog/categories/index-child/", "/categories/index-child", "#category"),
+            ("blog/tags/index-all/", "/tags/index-all", "#tag"),
+            ("blog/page/2/", "/page/2?channel=blog", "#recent-posts .article-title"),
+            ("blog/2025/08/27/" + quote("御坂美琴"), "/?channel=blog", "#recent-posts"),
         ]:
             response = visitor.goto(f"{base}/{path}")
             assert response.ok, (path, response.status)
@@ -47,6 +64,12 @@ def verify_legacy_routes(visitor, base, publish):
             expect(visitor.locator(selector).first).to_be_visible()
 
         options = "?preview-theme=theme-lightblog-creation"
+        for path in ("blog/2025/08/28/御坂美琴/", "2025/08/28/御坂美琴/", "blog/2025/08/28/御坂美琴/index.html"):
+            assert visitor.goto(base + "/" + quote(path) + options + "&source=old#section-1").ok
+            visitor.wait_for_url(base + "/archives/" + quote("御坂美琴") + options + "&source=old#section-1")
+            expect(visitor.locator(".post-title")).to_have_text("旧日期文章")
+            expect(visitor.locator("#section-1")).to_be_in_viewport()
+
         visitor.goto(base + "/build/post/published-note" + options + "#section-1")
         expect(visitor.locator(".post-title")).to_have_text("旧纪事链接验收")
         expect(visitor.locator(".post-body p").last).to_have_text("纪事正文验收")
@@ -67,4 +90,4 @@ def verify_legacy_routes(visitor, base, publish):
         visitor.unroute("**/apis/api.content.halo.run/v1alpha1/posts?*")
         visitor.reload()
         expect(visitor.locator(".post-title")).to_have_text("旧纪事链接验收")
-    print("Legacy routes: native nested URLs, published slugs, preview options, fallback and retry passed.", flush=True)
+    print("Legacy routes: dated URLs, blog indexes, nested URLs, fragments, preview options and retry passed.", flush=True)

@@ -73,6 +73,8 @@ Compress-Archive -Path theme.yaml, settings.yaml, templates, ui-plugin -Destinat
 | `about`、`bili`、`friends`、`guestbook`、`glimmer`、`gallery`、`moments`、`projects/`、`blog` | 打开对应的 Halo 内置栏目。 |
 | `link`、`shuoshuo` | 分别打开日常博客的友链页和说说页。 |
 | `bangumis`、`bangumis/index.html` | 打开博客追番列表。 |
+| `blog/page/<页码>`、`blog/archives`、`blog/tags`、`blog/categories` | 进入日常博客分页或 Halo 的对应索引。归档保留年份、月份和页码，标签与分类保留别名和页码。 |
+| `blog/YYYY/MM/DD/<文章别名>`、`YYYY/MM/DD/<文章别名>` | 用公开文章的发布日期与别名匹配新版阅读页。支持末尾的斜杠和单独发布的 `index.html` 别名。 |
 | `blog/gallery`、`gallery/anime`、`blog/gallery/anime` | 打开博客相册入口或分组。 |
 | `gallery/anime/<文章别名>`、`blog/gallery/anime/<文章别名>` | 在相册分类查找已发布文章并打开博客照片页。 |
 | `build/`、`build/archives`、`build/articles` | 分别打开时光轴、归档和文章目录。 |
@@ -80,7 +82,7 @@ Compress-Archive -Path theme.yaml, settings.yaml, templates, ui-plugin -Destinat
 | `gallery/<别名>`、`about/projects/<别名>` | 从相册或项目绑定分类查找公开文章。缺少匹配时回到所属栏目。 |
 | `about/projects/opencheck`、`showcase/opencheck.html` | 打开 OpenCheck 作品页，遵循主题的展示开关。 |
 
-文章详情旧链接的最后一段应与导入后 Halo 文章的别名一致。跳转保留预览主题、来源参数和页面锚点。网络异常时，旧地址提供所属栏目入口，可刷新重试。
+文章详情旧链接的最后一段应与导入后 Halo 文章的别名一致。日期旧链接还要求 Halo 归档中的发布日期与原路径相同。建立中文别名时填写中文原文。跳转保留预览主题、来源参数和页面锚点。网络异常时，旧地址提供所属栏目入口，可刷新重试。
 
 ## B 站投稿同步
 
