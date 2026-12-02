@@ -31,6 +31,8 @@ PAGES = [
     ("blog-archives", BLOG + "archives/", "/archives", "#page-header", "#archive", "#aside-content"),
     ("blog-tags", BLOG + "tags/", "/tags", "#page-header", "#page", "#aside-content"),
     ("blog-categories", BLOG + "categories/", "/categories", "#page-header", "#page", "#aside-content"),
+    ("blog-links", BLOG + "link/", "/?channel=blog&view=links", "#page-header", ".flink", "#aside-content"),
+    ("blog-notes", BLOG + "shuoshuo/", "/?channel=blog&view=notes", "#page-header", "#page.nc #article-container", "#aside-content"),
 ]
 
 

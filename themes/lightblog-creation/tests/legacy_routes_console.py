@@ -13,6 +13,8 @@ def verify_legacy_routes(visitor, base, publish):
         "showcase/opencheck.html": "qa-old-showcase",
         "projects": "qa-old-projects",
         "gallery/retired-album": "qa-old-gone",
+        "link": "qa-old-links",
+        "shuoshuo": "qa-old-notes",
     }
     for slug, name in fixtures.items():
         publish("page", "SinglePage", "singlepages", name, "旧入口", slug=slug, template="page_legacy_alias.html")
@@ -36,6 +38,8 @@ def verify_legacy_routes(visitor, base, publish):
             ("projects", "/?channel=projects", "canvas"),
             ("projects/", "/?channel=projects", "canvas"),
             ("gallery/retired-album", "/?channel=glimmer", ".glimmer-albums"),
+            ("link/", "/?channel=blog&view=links", ".flink"),
+            ("shuoshuo/", "/?channel=blog&view=notes", "[data-blog-notes]"),
         ]:
             response = visitor.goto(f"{base}/{path}")
             assert response.ok, (path, response.status)

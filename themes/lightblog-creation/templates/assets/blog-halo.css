@@ -17,3 +17,10 @@ html[data-theme="dark"]:has(.butterfly) { color-scheme: dark; }
 /* The unmeasured menu must not widen the mobile viewport before the effects initialize. */
 .butterfly #nav:not(.show) { overflow-x: clip; }
 .DocSearch-Modal:has(.halo-search-error) .DocSearch-NoResults { display: none; }
+
+/* Atom One Light colors for the link exchange YAML shown by Butterfly. */
+.butterfly #article-container .flink .hljs { display: block; overflow-x: auto; padding: 1em; }
+.butterfly .flink .hljs-bullet { color: #4078f2; }
+.butterfly .flink .hljs-attr { color: #986801; }
+.butterfly .flink .hljs-string { color: #50a14f; }
+.butterfly .flink .hljs-comment { color: #a0a1a7; font-style: italic; }

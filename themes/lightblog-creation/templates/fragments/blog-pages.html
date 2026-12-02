@@ -1,0 +1,96 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org"><body>
+<th:block th:fragment="layout(view, title)">
+  <th:block th:replace="~{fragments/butterfly :: start}"></th:block>
+  <main id="content-inner" class="layout">
+    <div id="page" th:class="${view == 'notes' ? 'nc' : ''}">
+      <div class="page-title" th:text="${title}"></div>
+      <th:block th:switch="${view}">
+        <th:block th:case="'links'"><th:block th:replace="~{fragments/blog-pages :: links}"></th:block></th:block>
+        <th:block th:case="'notes'"><th:block th:replace="~{fragments/blog-pages :: notes}"></th:block></th:block>
+      </th:block>
+    </div>
+    <aside th:replace="~{fragments/butterfly :: blogSidebar}"></aside>
+  </main>
+  <footer th:replace="~{fragments/butterfly :: blogFooter}"></footer>
+</th:block>
+
+<th:block th:fragment="links" th:with="library=${theme.config?.collections},
+    target=${singlePage ?: (#strings.isEmpty(library?.friendsCommentsPage) ? null : singlePageFinder.getByName(library.friendsCommentsPage))}">
+  <div class="container" id="article-container"><div class="flink">
+    <h2 id="本站信息"><a class="headerlink" href="#本站信息" title="本站信息"></a>本站信息</h2>
+    <div class="flink-desc"><pre><code class="lang-yaml hljs language-yaml"><span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string" th:text="${site.title}"></span>
+  <span class="hljs-attr">url:</span> <span class="hljs-string" th:text="${site.url}"></span>
+  <span class="hljs-attr">desc:</span> <span class="hljs-string" th:text="${site.subtitle ?: library?.bio ?: ''}"></span>
+  <span class="hljs-attr">image:</span> <span class="hljs-string" th:data-blog-link-avatar="${site.url}" th:text="${site.logo ?: #theme.assets('/covers/tide-avatar.webp')}"></span>
+</code></pre></div>
+    <div class="flink-list"></div>
+    <h2 id="申请方法"><a class="headerlink" href="#申请方法" title="申请方法"></a>申请方法</h2>
+    <div class="flink-desc"><p>添加本站后，在本页留言，格式如下：</p><pre><code class="lang-yaml hljs language-yaml"><span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-comment">#您的名字</span>
+  <span class="hljs-attr">url:</span> <span class="hljs-comment">#您的网址</span>
+  <span class="hljs-attr">desc:</span> <span class="hljs-comment">#简短描述</span>
+  <span class="hljs-attr">image:</span> <span class="hljs-comment">#一张图片</span>
+</code></pre></div>
+    <div class="flink-list"></div>
+    <h2 id="小伙伴们"><a class="headerlink" href="#小伙伴们" title="小伙伴们"></a>小伙伴们</h2>
+    <div class="flink-list">
+      <th:block th:each="card : ${library?.friendCards}"><th:block th:replace="~{fragments/blog-pages :: friend(${card.url}, ${card.displayName}, ${card.avatar}, ${card.description})}"></th:block></th:block>
+      <th:block th:if="${#lists.isEmpty(library?.friendCards) and not #strings.isEmpty(library?.friends)}">
+        <th:block th:each="menu : ${menuFinder.getByNames({library.friends})}"><th:block th:each="item : ${menu.menuItems}">
+          <th:block th:replace="~{fragments/blog-pages :: friend(${item.status.href}, ${item.status.displayName}, ${null}, ${null})}"></th:block>
+        </th:block></th:block>
+      </th:block>
+    </div>
+    <th:block th:if="${singlePage != null}" th:utext="${singlePage.content.content}"></th:block>
+  </div></div>
+  <th:block th:if="${site.comment.enable and target?.spec?.allowComment == true}">
+    <hr class="custom-hr">
+    <div id="post-comment"><div class="comment-head"><div class="comment-headline"><i class="fas fa-comments fa-fw"></i><span> 评论</span></div></div>
+      <div class="comment-wrap"><halo:comment group="content.halo.run" kind="SinglePage" th:attr="name=${target.metadata.name}" /></div>
+    </div>
+  </th:block>
+</th:block>
+
+<div th:fragment="friend(url, label, avatar, description)" class="flink-list-item" th:unless="${#strings.isEmpty(url)}">
+  <a th:href="@{${url}}" th:title="${label}" target="_blank" rel="noopener">
+    <div class="flink-item-icon"><img class="no-lightbox" th:alt="${label}" th:src="${avatar ?: #theme.assets('/covers/tide-avatar.webp')}" loading="lazy"></div>
+    <div class="flink-item-name" th:text="${label}"></div>
+    <div class="flink-item-desc" th:title="${description}" th:text="${description}"></div>
+  </a>
+</div>
+
+<th:block th:fragment="notes" th:with="category=${theme.config?.collections?.notes},
+    rawPage=${not #lists.isEmpty(param.noteStep) ? param.noteStep[0] : (#lists.isEmpty(param.notePage) ? '1' : param.notePage[0])},
+    requested=${rawPage matches '[1-9][0-9]{0,5}' ? #conversions.convert(rawPage,'Integer') : 1},
+    query=${ {'page':requested, 'size':8, 'categoryName':category, 'sort':{'spec.publishTime,desc','metadata.name,desc'}} },
+    result=${#strings.isEmpty(category) ? null : postFinder.list(query)}">
+  <div data-blog-notes th:data-current="${requested}" th:data-total="${result?.totalPages ?: 0}">
+    <div id="article-container">
+      <div class="shuoshuo-item" th:each="entry : ${result?.items}">
+        <div class="container">
+          <div class="shuoshuo-item-header">
+            <div class="shuoshuo-avatar"><img class="no-lightbox" th:src="${entry.owner?.avatar ?: site.logo ?: #theme.assets('/covers/tide-avatar.webp')}" alt=""></div>
+            <div class="shuoshuo-info"><div class="shuoshuo-author" th:text="${entry.owner?.displayName ?: site.title}"></div>
+              <time class="shuoshuo-date" th:if="${entry.spec.publishTime != null}" th:datetime="${entry.spec.publishTime}"
+                    th:title="${#temporals.format(entry.spec.publishTime,'yyyy-MM-dd HH:mm:ss')}" th:text="${#temporals.format(entry.spec.publishTime,'yyyy-MM-dd')}"></time></div>
+          </div>
+          <div class="shuoshuo-content" th:utext="${postFinder.content(entry.metadata.name)?.content}"></div>
+          <div class="shuoshuo-footer" th:classappend="${#lists.isEmpty(entry.tags) ? 'flex-end' : 'flex-between'}">
+            <div class="shuoshuo-tags" th:unless="${#lists.isEmpty(entry.tags)}"><span class="shuoshuo-tag" th:each="tag : ${entry.tags}" th:text="${tag.spec.displayName}"></span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <form class="shuoshuo-navigation" method="get" th:action="@{/}" th:if="${result?.totalPages > 0}">
+      <input type="hidden" name="channel" value="blog"><input type="hidden" name="view" value="notes">
+      <input type="hidden" name="preview-theme" th:if="${not #lists.isEmpty(param['preview-theme'])}" th:value="${param['preview-theme'][0]}">
+      <button type="submit" hidden aria-hidden="true" tabindex="-1"></button>
+      <button type="submit" name="noteStep" th:value="${requested - 1}" th:disabled="${requested <= 1}" aria-label="上一页"><i class="fa-solid fa-chevron-left"></i></button>
+      <span class="shuoshuo-page-info" th:text="|第 ${requested} 页 / 共 ${result.totalPages} 页|"></span>
+      <input type="number" class="shuoshuo-page-input" name="notePage" min="1" th:max="${result.totalPages}" th:placeholder="${requested}" aria-label="跳转页码">
+      <button type="submit" name="noteStep" th:value="${requested + 1}" th:disabled="${requested >= result.totalPages}" aria-label="下一页"><i class="fa-solid fa-chevron-right"></i></button>
+    </form>
+  </div>
+  <script defer th:src="${#theme.assets('/butterfly/notes.js')}"></script>
+</th:block>
+</body></html>

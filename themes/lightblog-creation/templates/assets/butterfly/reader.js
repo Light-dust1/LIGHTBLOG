@@ -1,13 +1,15 @@
 /* Adapt Halo editor markup to the input expected by the Butterfly article runtime. */
 (() => {
   const article = document.getElementById("article-container");
-  if (article) {
-    const link = document.getElementById("post-permalink");
+  const link = document.getElementById("post-permalink");
+  if (link) {
     const canonical = new URL(link.getAttribute("href"), link.dataset.base).href;
     link.href = canonical;
     link.textContent = canonical;
     document.querySelector(".social-share").dataset.url = canonical;
   }
+  const linkAvatar = article?.querySelector("[data-blog-link-avatar]");
+  if (linkAvatar) linkAvatar.textContent = new URL(linkAvatar.textContent, linkAvatar.dataset.blogLinkAvatar || document.baseURI).href;
   const card = document.getElementById("card-toc");
   const headings = article?.querySelectorAll("h1,h2,h3,h4,h5,h6") || [];
   if (headings.length && card) {
@@ -51,7 +53,7 @@
     document.getElementById("mobile-toc-button").hidden = false;
   }
 
-  for (const code of article?.querySelectorAll("pre > code:only-child") || []) {
+  for (const code of article?.querySelectorAll("pre > code:only-child:not(.hljs)") || []) {
     const pre = code.parentElement;
     if (pre.closest("figure.highlight")) continue;
     const figure = document.createElement("figure");
@@ -86,7 +88,8 @@
     title: document.title,
     isHighlightShrink: false,
     isToc: Boolean(card && headings.length),
-    pageType: article ? "post" : document.getElementById("recent-posts") ? "home" : "page"
+    pageType: link ? "post" : document.querySelector("[data-blog-notes]") ? "shuoshuo" :
+      document.getElementById("recent-posts") ? "home" : "page"
   };
   if (!document.documentElement.hasAttribute("data-theme")) document.documentElement.dataset.theme = "light";
 })();

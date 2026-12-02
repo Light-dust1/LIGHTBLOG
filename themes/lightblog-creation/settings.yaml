@@ -280,6 +280,7 @@ spec:
         - $formkit: categorySelect
           name: notes
           label: 碎语分类
+          help: 此分类的已发布文章同时供浮光集和博客「Moments」使用。
         - $formkit: categorySelect
           name: videos
           label: 视频与追番分类
@@ -356,7 +357,7 @@ spec:
           name: friendsCommentsPage
           label: 友链留言内容来源
           clearable: true
-          help: 选择已发布且允许评论的独立页面。在「评论」审核申请和回复。使用「友链」模板的独立页面直接展示自己的留言。
+          help: 选择已发布且允许评论的独立页面。主站友链和博客「Link」共用这页的留言，在「评论」审核申请和回复。
         - $formkit: menuSelect
           name: friends
           label: 友链菜单
@@ -366,7 +367,7 @@ spec:
         - $formkit: repeater
           name: friendCards
           label: 友链卡片
-          help: 按展示顺序填写。配置卡片后优先展示卡片，留空时使用上方友链菜单。
+          help: 主站友链和博客「Link」按这里的顺序展示卡片，留空时使用上方友链菜单。
           addLabel: 添加友链
           children:
             - $formkit: text

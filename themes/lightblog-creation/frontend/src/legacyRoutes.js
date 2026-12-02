@@ -8,6 +8,8 @@ const fixed = new Map([
   ["moments", {channel: "glimmer"}],
   ["projects", {channel: "projects"}],
   ["blog", {channel: "blog"}],
+  ["link", {channel: "blog", view: "links"}],
+  ["shuoshuo", {channel: "blog", view: "notes"}],
   ["build", {channel: "growth"}],
   ["build/archives", {channel: "growth", view: "archives"}],
   ["build/articles", {channel: "growth", view: "articles"}],

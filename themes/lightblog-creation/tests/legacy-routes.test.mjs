@@ -10,6 +10,8 @@ test("old listing paths keep preview and fragment while replacing stale page sel
   const next = await resolveLegacyRoute(data, legacyTarget("build/articles/"), current, {fetchImpl: assert.fail});
   assert.equal(next, website + "/?preview-theme=creation&tag=a&tag=b&channel=growth&view=articles#first");
   assert.deepEqual(legacyTarget("/build/gallery/archive"), {params: {channel: "glimmer"}});
+  assert.deepEqual(legacyTarget("/link/"), {params: {channel: "blog", view: "links"}});
+  assert.deepEqual(legacyTarget("/shuoshuo/"), {params: {channel: "blog", view: "notes"}});
   assert.equal(legacyTarget("/users"), null);
   assert.equal(legacyTarget("/build/post/a,b"), null);
 });

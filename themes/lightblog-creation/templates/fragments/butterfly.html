@@ -53,8 +53,8 @@
   <div class="menus_item"><a class="site-page" th:href="@{${site.routes.archivesUri}}"><i class="fa-fw fas fa-archive"></i><span> Archives</span></a></div>
   <div class="menus_item"><a class="site-page" th:href="@{${site.routes.tagsUri}}"><i class="fa-fw fas fa-tags"></i><span> Tags</span></a></div>
   <div class="menus_item"><a class="site-page" th:href="@{${site.routes.categoriesUri}}"><i class="fa-fw fas fa-folder-open"></i><span> Categories</span></a></div>
-  <div class="menus_item"><a class="site-page" th:href="@{/(channel='friends')}"><i class="fa-fw fas fa-link"></i><span> Link</span></a></div>
-  <div class="menus_item"><a class="site-page" th:href="@{/(channel='glimmer')} + '#glimmer-notes'"><i class="fa-fw fas fa-pen-nib"></i><span> Moments</span></a></div>
+  <div class="menus_item"><a class="site-page" th:href="@{/(channel='blog',view='links')}"><i class="fa-fw fas fa-link"></i><span> Link</span></a></div>
+  <div class="menus_item"><a class="site-page" th:href="@{/(channel='blog',view='notes')}"><i class="fa-fw fas fa-pen-nib"></i><span> Moments</span></a></div>
   <div class="menus_item"><a class="site-page" th:href="@{/(channel='videos')}"><i class="fa-fw fas fa-play-circle"></i><span> 追番</span></a></div>
   <div class="menus_item"><a class="site-page" th:href="@{/(channel='glimmer')} + '#glimmer-albums'"><i class="fa-fw fas fa-images"></i><span> 相册</span></a></div>
 </div>
