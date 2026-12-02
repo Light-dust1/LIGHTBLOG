@@ -12,6 +12,7 @@ function GuestbookPage({ subject }) {
   const [viewer, setViewer] = useState(null);
   const [items, setItems] = useState([]);
   const [page, setPage] = useState(1);
+  const [managedList, setManagedList] = useState(false);
   const [hasMore, setHasMore] = useState(false);
   const [pending, setPending] = useState(Boolean(subject));
   const [content, setContent] = useState("");
@@ -20,6 +21,8 @@ function GuestbookPage({ subject }) {
   const [moderating, setModerating] = useState(false);
   const [moderationError, setModerationError] = useState("");
   const operation = useRef(null);
+  const canManage = viewer?.canManage === true;
+  const canModerate = canManage && managedList;
   const displayName = viewer?.displayName;
   const loading = pending && items.length === 0;
   const loadingMore = pending && items.length > 0;
@@ -30,7 +33,10 @@ function GuestbookPage({ subject }) {
     let active = true;
     const timeout = setTimeout(() => abort.abort(), 5000);
     loadGuestbookViewer(abort.signal).then(result => {
-      if (active) setViewer(result);
+      if (!active) return;
+      // Public and moderation pages have different offsets when some notes are hidden.
+      if (result.canManage) setPage(1);
+      setViewer(result);
     }).finally(() => clearTimeout(timeout));
     return () => {
       active = false;
@@ -41,13 +47,14 @@ function GuestbookPage({ subject }) {
   }, []);
 
   useEffect(() => {
-    if (!subject || !viewer) return;
+    if (!subject) return;
     const abort = new AbortController();
     setPending(true);
     setError("");
-    loadGuestNotes(subject, page, abort.signal, viewer.canManage).then(result => {
+    loadGuestNotes(subject, page, abort.signal, canManage).then(result => {
       if (abort.signal.aborted) return;
       setItems(previous => page === 1 ? result.items : [...previous, ...result.items]);
+      setManagedList(canManage);
       setHasMore(result.hasMore);
     }).catch(() => {
       if (!abort.signal.aborted) {
@@ -58,10 +65,10 @@ function GuestbookPage({ subject }) {
       if (!abort.signal.aborted) setPending(false);
     });
     return () => abort.abort();
-  }, [subject, page, attempt, viewer]);
+  }, [subject, page, attempt, canManage]);
 
   async function moderate(item, action) {
-    if (!viewer?.canManage || operation.current || pending) return;
+    if (!canModerate || operation.current || pending) return;
     if (action === "delete" && !window.confirm("确定删除这张小纸条？")) return;
     const abort = new AbortController();
     operation.current = abort;
@@ -173,7 +180,7 @@ function GuestbookPage({ subject }) {
           {items.map((item) => {
             const tone = cardTone(item);
             const visible = item.status === "visible";
-            const diagnostics = viewer?.canManage && [
+            const diagnostics = canModerate && [
               !visible && `状态: ${item.status}`,
               item.ipMasked && `IP ${item.ipMasked}`,
               item.uaPrefix && `UA ${item.uaPrefix}…`,
@@ -189,7 +196,7 @@ function GuestbookPage({ subject }) {
                   tone === "admin" && "border-[#FFC9C9]/70 bg-[#FFF0F6]"
                 )}
               >
-                {viewer?.canManage && (
+                {canModerate && (
                   <div className="absolute right-3 top-3 flex gap-2">
                     {visible && (
                       <button type="button" disabled={moderating || pending} onClick={() => moderate(item, "hide")}
@@ -225,7 +232,7 @@ function GuestbookPage({ subject }) {
         {hasMore && !loading && (
           <button
             type="button"
-            disabled={loadingMore || moderating}
+            disabled={loadingMore || moderating || canManage !== managedList}
             onClick={() => setPage(current => current + 1)}
             className="mt-8 min-h-[44px] w-full rounded-full border border-[#F2E6C9] bg-white px-6 py-3 text-sm font-semibold text-[#2B2B2B] shadow-sm hover:border-[#74C0FC] disabled:opacity-60"
           >

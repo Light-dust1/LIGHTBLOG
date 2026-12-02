@@ -1,7 +1,71 @@
 """Exercise the public friend application form against a fresh Halo with real moderation."""
 from datetime import datetime, timezone
 from time import monotonic, sleep
+from urllib.parse import parse_qs, urlsplit
 from playwright.sync_api import expect
+
+
+def verify_guestbook_identity(console, base, publish):
+    subject_name = "guestbook-identity-qa"
+    publish("page", "SinglePage", "singlepages", subject_name, "公开留言验收", template="page_guestbook.html")
+    subject = {"group": "content.halo.run", "version": "v1alpha1", "kind": "SinglePage", "name": subject_name}
+    approved, hidden = "公开小纸条", "仅管理员可见的小纸条"
+    for name, text, hide in [("identity-public", approved, False), ("identity-hidden", hidden, True)]:
+        response = console.request.post(base + "/apis/content.halo.run/v1alpha1/comments", data={
+            "kind": "Comment", "apiVersion": "content.halo.run/v1alpha1", "metadata": {"name": name},
+            "spec": {"raw": text, "content": f"<p>{text}</p>", "creationTime": "2026-05-01T00:00:00Z",
+                     "owner": {"kind": "Email", "name": "guestbook-qa@example.invalid", "displayName": "访客"},
+                     "approved": True, "hidden": hide, "priority": 0, "top": False,
+                     "allowNotification": False, "subjectRef": subject},
+        })
+        assert response.ok, response.text()
+
+    held_permissions = []
+    public_pages = []
+    managed_pages = []
+    page = console.context.new_page()
+    anonymous = console.context.browser.new_context()
+    try:
+        page.route("**/apis/api.console.halo.run/v1alpha1/users/-/permissions", lambda route: held_permissions.append(route))
+
+        def paginate_while_waiting(route):
+            query = parse_qs(urlsplit(route.request.url).query)
+            assert query.get("name") == [subject_name], query
+            assert "cookie" not in route.request.all_headers()
+            public_pages.append(query["page"][0])
+            if query["page"] == ["1"]:
+                response = anonymous.request.get(route.request.url)
+                assert response.ok, response.text()
+                route.fulfill(json={**response.json(), "hasNext": True})
+            else:
+                route.fulfill(json={"items": [{"metadata": {"name": "identity-page-two"},
+                    "spec": {"raw": "公开第二页的小纸条", "approved": True}}], "hasNext": False})
+
+        def record_managed(route):
+            query = parse_qs(urlsplit(route.request.url).query)
+            managed_pages.append(query["page"][0])
+            route.continue_()
+
+        page.route("**/apis/api.halo.run/v1alpha1/comments?*", paginate_while_waiting)
+        page.route("**/apis/api.console.halo.run/v1alpha1/comments?*", record_managed)
+        assert page.goto(base + "/" + subject_name, wait_until="domcontentloaded").ok
+        expect(page.get_by_text(approved, exact=True)).to_be_visible()
+        expect(page.get_by_text(hidden, exact=True)).to_have_count(0)
+        expect(page.get_by_role("button", name="删除", exact=True)).to_have_count(0)
+        page.get_by_role("button", name="加载更多", exact=True).click()
+        expect(page.get_by_text("公开第二页的小纸条", exact=True)).to_be_visible()
+        assert len(held_permissions) == 1 and public_pages == ["1", "2"] and not managed_pages
+
+        held_permissions[0].continue_()
+        expect(page.get_by_text(hidden, exact=True)).to_be_visible()
+        expect(page.get_by_text(approved, exact=True)).to_have_count(1)
+        expect(page.get_by_text("公开第二页的小纸条", exact=True)).to_have_count(0)
+        expect(page.get_by_role("button", name="删除", exact=True)).to_have_count(2)
+        assert managed_pages == ["1"] and public_pages == ["1", "2"]
+    finally:
+        page.close()
+        anonymous.close()
+    print("Guestbook: public notes and pagination opened before identity; authorized moderation replaced the list from page one.", flush=True)
 
 
 def verify_friends(console, visitor, base, publish):
@@ -117,3 +181,4 @@ def verify_friends(console, visitor, base, publish):
     expect(visitor.locator(".friends-comment-card").filter(has_text="账户友链申请")).to_contain_text("站长")
     assert admin.put(settings, data=original).ok
     print("Friends: visitor submission, private email, moderation, anonymous login prompt, signed nested replies and collapse passed.", flush=True)
+    verify_guestbook_identity(console, base, publish)
