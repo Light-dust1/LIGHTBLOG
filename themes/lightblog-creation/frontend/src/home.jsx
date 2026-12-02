@@ -34,13 +34,17 @@ export function mountView() {
   const site = data.dataset.site;
   const covers = [...data.content.querySelectorAll("[data-cover]")].map((item, i) =>
     ({ index: i + 1, src: item.dataset.src, label: item.dataset.label }));
+  const heroCovers = (data.dataset.coverOrder || "1,2,3,4").split(",").map((artwork, position) => {
+    const cover = covers[Number(artwork) - 1];
+    return { ...cover, artworkIndex: cover.index, index: position + 1 };
+  });
   const fallback = document.querySelector(".hero");
   const headline = fallback.querySelector("h1").textContent;
   const description = fallback.querySelector(".hero-content p").textContent;
   const signature = fallback.querySelector(".hero-signature").textContent;
   const mount = document.createElement("div");
   fallback.replaceWith(mount);
-  render(mount, <Hero covers={covers} site={site} headline={headline}
+  render(mount, <Hero covers={heroCovers} site={site} headline={headline}
     description={description} signature={signature} />);
 
   const gallery = document.querySelector(".gallery-invite")?.href;

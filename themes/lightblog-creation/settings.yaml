@@ -12,12 +12,12 @@ spec:
           label: 首屏简介
           value: This is only the beginning
         - $formkit: attachment
-          name: cover1
+          name: cover3
           label: 默认封面
         - $formkit: text
-          name: label1
+          name: label3
           label: 默认封面名称
-          value: 海岸夜风
+          value: 晴窗画室
         - $formkit: attachment
           name: cover2
           label: 第二张封面
@@ -26,12 +26,12 @@ spec:
           label: 第二张封面名称
           value: 山城灯会
         - $formkit: attachment
-          name: cover3
+          name: cover1
           label: 第三张封面
         - $formkit: text
-          name: label3
+          name: label1
           label: 第三张封面名称
-          value: 晴窗画室
+          value: 海岸夜风
         - $formkit: attachment
           name: cover4
           label: 第四张封面

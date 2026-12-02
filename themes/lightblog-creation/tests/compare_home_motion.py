@@ -28,12 +28,13 @@ SIGNATURE = """svg => {
   });
 }"""
 
-# Use the same identifier on both sites for glyph comparisons, keeping the live Halo settings intact.
-def reference_signature(route):
+# Sample both sites with the same signature and cover positions.
+def reference_home(route):
     response = route.fetch()
     body, count = re.subn(r'(<span class="hero-signature">)[^<]*(</span>)',
                           r'\g<1>taozhiyo\g<2>', response.text(), count=1)
     assert count == 1
+    body = re.sub(r'\bdata-cover-order="[^"]+"', 'data-cover-order="1,2,3,4"', body, count=1)
     route.fulfill(response=response, body=body)
 
 
@@ -54,7 +55,7 @@ def capture(url, width, local, output):
         try:
             page = browser.new_page(viewport={"width": width, "height": 860}, has_touch=width < 768)
             if local:
-                page.route(url, reference_signature)
+                page.route(url, reference_home)
             page.clock.install(time="2026-12-01T00:00:00Z")
             page.goto(url, wait_until="domcontentloaded")
             mark = page.locator(".hero-wordmark--ready")

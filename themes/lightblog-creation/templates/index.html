@@ -29,13 +29,16 @@
                label1=${home?.label1 ?: '海岸夜风'},
                label2=${home?.label2 ?: '山城灯会'},
                label3=${home?.label3 ?: '晴窗画室'},
-               label4=${home?.label4 ?: '星夜琴声'}">
+               label4=${home?.label4 ?: '星夜琴声'},
+               coverSources=${ {cover1,cover2,cover3,cover4} },
+               coverLabels=${ {label1,label2,label3,label4} },
+               coverOrder=${ {3,2,1,4} }, firstCover=${coverOrder[0] - 1}">
     <header th:replace="~{fragments/site :: navigation(true)}"></header>
   <section class="hero" aria-labelledby="hero-title">
     <strong class="hero-wordmark hero-wordmark-under" aria-hidden="true" th:text="${site.title}"></strong>
     <div class="hero-frame"><div class="hero-media" aria-hidden="true">
-      <img class="hero-image" data-hero-image th:src="${cover1}"
-           th:attr="data-fallback=${#theme.assets('/immersive/hero-1.webp')}" alt="" fetchpriority="high">
+      <img class="hero-image" data-hero-image th:src="${coverSources[firstCover]}"
+           th:attr="data-fallback=${#theme.assets('/immersive/hero-' + coverOrder[0] + '.webp')}" alt="" fetchpriority="high">
     </div>
     <div class="hero-content">
       <h1 id="hero-title" th:text="${home?.headline ?: 'WELCOME'}">WELCOME</h1>
@@ -45,7 +48,7 @@
     </div>
     <span class="hero-signature" th:text="${home?.signature ?: #strings.toLowerCase(site.title)}">lightblog</span>
     <strong class="hero-wordmark" th:text="${site.title}">LIGHTBLOG</strong>
-    <p class="hero-cover-name"><span class="cover-index" data-hero-number>01</span><span data-hero-label th:text="${label1}">海岸夜风</span></p>
+    <p class="hero-cover-name"><span class="cover-index" data-hero-number>01</span><span data-hero-label th:text="${coverLabels[firstCover]}">晴窗画室</span></p>
     </div>
   </section>
 
@@ -59,8 +62,8 @@
     <p data-no-articles hidden>没有匹配的近期文章。</p><a th:href="@{/archives}">查看全部归档 ↗</a>
   </dialog>
 
-  <template id="home-covers" th:attr="data-still-four=${#theme.assets('/exhibits/feature-4.mp4')},data-still-five=${#theme.assets('/exhibits/feature-5.mp4')},data-site=${site.title},data-blog=@{/(channel='blog')},data-avatar=${#theme.assets('/covers/tide-avatar.webp')}">
-    <i th:each="item,it : ${ {cover1,cover2,cover3,cover4} }" data-cover th:attr="data-src=${item},data-label=${ {label1,label2,label3,label4}[it.index]}"></i>
+  <template id="home-covers" th:attr="data-cover-order=${#strings.listJoin(coverOrder, ',')},data-still-four=${#theme.assets('/exhibits/feature-4.mp4')},data-still-five=${#theme.assets('/exhibits/feature-5.mp4')},data-site=${site.title},data-blog=@{/(channel='blog')},data-avatar=${#theme.assets('/covers/tide-avatar.webp')}">
+    <i th:each="item,it : ${coverSources}" data-cover th:attr="data-src=${item},data-label=${coverLabels[it.index]}"></i>
   </template>
   <link rel="modulepreload" data-immersive-view th:href="${#theme.assets('/home-motion.js')}">
   <script type="module" data-immersive-shell th:src="${#theme.assets('/personal.js')}"></script>

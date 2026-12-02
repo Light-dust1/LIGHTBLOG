@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import json
+import re
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from urllib.parse import urljoin
@@ -16,6 +17,41 @@ MEASURE = """element => {
     return [r.x, r.y, r.width, r.height].map(n => Math.round(n * 10) / 10)
         .concat([css.fontFamily, css.lineHeight]);
 }"""
+
+
+def verify_home_cover_order(browser, url):
+    fallback = browser.new_page(java_script_enabled=False)
+    try:
+        assert fallback.goto(url, wait_until="domcontentloaded").ok
+        expect(fallback.locator("[data-hero-image]")).to_have_attribute("src", re.compile(r"/hero-3\.webp(?:\?|$)"))
+        expect(fallback.locator("[data-hero-label]")).to_have_text("晴窗画室")
+    finally:
+        fallback.close()
+
+    for width in (390, 1440):
+        page = browser.new_page(viewport={"width": width, "height": 860}, has_touch=width < 768)
+        try:
+            assert page.goto(url, wait_until="domcontentloaded").ok
+            cover = page.locator("[data-home-cover]")
+            selected_image = page.locator("#video-frame img").last
+            expect(cover).to_have_attribute("data-home-cover", "1")
+            expect(selected_image).to_have_attribute("src", re.compile(r"/hero-3\.webp(?:\?|$)"))
+            assert cover.evaluate("element => element.style.getPropertyValue('--hero-title-ink')") == "#f7f7ff"
+
+            page.get_by_role("button", name="切换首页封面").click()
+            leaves = page.locator("button[data-cover-index]")
+            expect(leaves).to_have_count(4)
+            assert leaves.evaluate_all("buttons => buttons.map(button => button.getAttribute('aria-label'))") == [
+                "使用封面：晴窗画室", "使用封面：山城灯会", "使用封面：海岸夜风", "使用封面：星夜琴声",
+            ]
+            third = leaves.nth(2)
+            expect(third).to_be_enabled(timeout=30000)
+            third.press("Enter")
+            expect(cover).to_have_attribute("data-home-cover", "3")
+            expect(selected_image).to_have_attribute("src", re.compile(r"/hero-1\.webp(?:\?|$)"))
+            assert cover.evaluate("element => element.style.getPropertyValue('--hero-title-ink')") == "#f7fbff"
+        finally:
+            page.close()
 
 
 def capture(url, viewport, reduced, output, label):
@@ -44,7 +80,7 @@ def capture(url, viewport, reduced, output, label):
                     if not response.ok:
                         raise RuntimeError(f"Cover returned HTTP {response.status}: {url}")
                     images.append(hashlib.sha256(response.body()).hexdigest())
-                geometry["original_cover_sha256"] = images
+                geometry["original_cover_sha256"] = sorted(images)
             if output:
                 page.screenshot(path=output / f"{label}-{viewport['width']}-picker.png", animations="disabled")
             choice = leaves.nth(2)

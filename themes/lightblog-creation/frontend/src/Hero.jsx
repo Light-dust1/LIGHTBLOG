@@ -44,10 +44,11 @@ const Hero = ({ covers, site, headline, description, signature }) => {
   const pending = useRef(new Map());
   const decoded = useRef(new Set());
   const mounted = useRef(false);
+  const artworkIndex = covers[currentIndex - 1].artworkIndex;
 
   useEffect(() => {
     const root = document.documentElement;
-    const colors = getHeroTextStyle(currentIndex);
+    const colors = getHeroTextStyle(artworkIndex);
     const saved = ["--hero-nav-ink", "--hero-nav-shadow"].map((property) => ({
       property,
       value: root.style.getPropertyValue(property),
@@ -61,7 +62,7 @@ const Hero = ({ covers, site, headline, description, signature }) => {
         if (value) root.style.setProperty(property, value, priority);
         else root.style.removeProperty(property);
       });
-  }, [currentIndex]);
+  }, [artworkIndex]);
 
   useEffect(() => {
     try {
@@ -222,7 +223,7 @@ const Hero = ({ covers, site, headline, description, signature }) => {
     <div
       className="relative h-dvh w-screen overflow-hidden"
       data-home-cover={currentIndex}
-      style={getHeroTextStyle(currentIndex)}
+      style={getHeroTextStyle(artworkIndex)}
     >
       {loading && (
         <div
@@ -261,7 +262,7 @@ const Hero = ({ covers, site, headline, description, signature }) => {
             decoding="async"
           />
         </div>
-        <HeroWordmark text={signature} index={currentIndex} />
+        <HeroWordmark text={signature} index={artworkIndex} />
         <h1 className="hero-signature special-font hero-heading absolute bottom-5 right-5 z-40">
           {site}
         </h1>
