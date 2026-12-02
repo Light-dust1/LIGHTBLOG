@@ -4,6 +4,17 @@
   const isPost = Boolean(document.getElementById("post"));
   const linkAvatar = article?.querySelector("[data-blog-link-avatar]");
   if (linkAvatar) linkAvatar.textContent = new URL(linkAvatar.textContent, linkAvatar.dataset.blogLinkAvatar || document.baseURI).href;
+  for (const details of article?.querySelectorAll("details") || []) {
+    const content = details.querySelector(':scope > [data-type="detailsContent"]');
+    const summary = details.querySelector(":scope > summary");
+    if (!content || !summary) continue;
+    details.classList.add("toggle");
+    summary.classList.add("toggle-button");
+    content.classList.add("toggle-content");
+  }
+  for (const caption of article?.querySelectorAll('figure[data-content-type="image"] > figcaption') || []) {
+    caption.classList.add("img-alt", "text-center");
+  }
   const card = document.getElementById("card-toc");
   const headings = article?.querySelectorAll("h1,h2,h3,h4,h5,h6") || [];
   if (headings.length && card) {

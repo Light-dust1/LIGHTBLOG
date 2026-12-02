@@ -9,6 +9,11 @@ html[data-theme="dark"]:has(.butterfly) { color-scheme: dark; }
 
 .butterfly.read-mode .blog-header-cover { display: none; }
 .butterfly .post-copyright-custom { white-space: pre-line; }
+.butterfly .container figure[data-content-type="image"] { margin: 0; }
+.butterfly .container figure[data-content-type="image"] > figcaption.img-alt { margin-inline: auto; }
+.butterfly .container table[data-table-layout]:not(:has(> thead)) > tbody > tr:first-child:not(:has(> td)) {
+  background: rgba(153, 169, 191, 0.1);
+}
 
 .card-archives:not(:has([data-more="true"])) .card-more-btn { display: none; }
 

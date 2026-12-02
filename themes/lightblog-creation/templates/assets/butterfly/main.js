@@ -394,7 +394,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const initGallery = async () => {
       for (const element of elements) {
-        if (btf.isHidden(element) || element.classList.contains('loaded')) continue
+        if (element.closest('details:not([open])') || btf.isHidden(element) || element.classList.contains('loaded')) continue
 
         const config = {
           isButton: element.getAttribute('data-button') === 'true',
@@ -812,9 +812,9 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!$table.length) return
 
     $table.forEach(item => {
-      if (!item.closest('.highlight')) {
-        btf.wrap(item, 'div', { class: 'table-wrap' })
-      }
+      if (item.closest('.highlight') || item.parentElement.matches('.table-wrap')) return
+      if (item.parentElement.matches('.halo-table-wrapper')) item.parentElement.classList.add('table-wrap')
+      else btf.wrap(item, 'div', { class: 'table-wrap' })
     })
   }
 
@@ -959,6 +959,11 @@ document.addEventListener('DOMContentLoaded', () => {
     addTableWrap()
     clickFnOfTagHide()
     tabsFn()
+    document.querySelectorAll('#article-container details.toggle').forEach(details => {
+      btf.addEventListenerPjax(details, 'toggle', () => {
+        if (details.open) addJustifiedGallery(details.querySelectorAll('.gallery-container'))
+      })
+    })
   }
 
   const refreshFn = () => {
