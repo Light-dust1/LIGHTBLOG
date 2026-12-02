@@ -80,7 +80,9 @@ Compress-Archive -Path theme.yaml, settings.yaml, templates, ui-plugin -Destinat
 
 ## 旧链接迁移
 
-需要保留已有链接时，可在 Halo 新建独立页面，在「设置」的别名填入旧路径（例如 `build/articles`），选择「旧链接跳转」模板并公开发布。先检查该路径是否已有正常页面。别名末尾省略斜杠。Halo 会归一化来访地址，因此别名 `build` 同时接收 `/build` 和 `/build/`。
+在「创世内容 → 旧链接迁移」点击「发布旧入口」可批量补齐旧版首页栏目、相册、博客列表和创造纪事的固定路径。此操作需要独立页面管理权限，每次只提交尚未占用的地址。前台核验可打开 `/gallery`、`/projects` 和 `/build/articles`。
+
+对旧文章、相册详情和分类索引，可在 Halo 新建独立页面，在「设置」的别名填入旧路径，选择「旧链接跳转」模板并公开发布。别名末尾省略斜杠。Halo 会归一化来访地址，因此别名 `build` 同时接收 `/build` 和 `/build/`。
 
 | 旧入口 | 解析方式 |
 | --- | --- |
