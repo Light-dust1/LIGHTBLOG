@@ -8,6 +8,16 @@ export function pageHref(view, entry, current = window.location.href) {
   return url.href;
 }
 
+export function readChronicleRoute(current = window.location.href) {
+  const url = new URL(current);
+  const view = url.searchParams.get("view");
+  return {
+    view: ["archives", "articles", "post"].includes(view) ? view : "home",
+    entry: view === "post" ? url.searchParams.get("entry") : null,
+    hash: url.hash,
+  };
+}
+
 export const isPostName = value => typeof value === "string" && /^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/.test(value);
 
 export function postEndpoint(base, name) {

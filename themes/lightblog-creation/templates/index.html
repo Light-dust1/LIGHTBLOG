@@ -25,7 +25,7 @@
   <th:block th:if="${blogTitle == null}"><th:block th:replace="~{fragments/butterfly :: blog(${posts.items})}"></th:block></th:block>
   <th:block th:if="${blogTitle != null}"><th:block th:replace="~{fragments/blog-pages :: layout(${blogView}, ${blogTitle})}"></th:block></th:block>
 </body>
-<body th:if="${channel == 'growth'}" th:with="growth=${theme.config?.exhibition?.growth}, reading=${not #lists.isEmpty(param.view) and param.view[0] == 'post'}"><th:block th:replace="~{fragments/chronicle :: chronicle(${reading ? {} : (#strings.isEmpty(growth) ? postFinder.list(1,0).items : postFinder.listByCategory(1,0,growth).items)})}"></th:block></body>
+<body th:if="${channel == 'growth'}" th:with="growth=${theme.config?.exhibition?.growth}"><th:block th:replace="~{fragments/chronicle :: chronicle(${#strings.isEmpty(growth) ? postFinder.list(1,0).items : postFinder.listByCategory(1,0,growth).items})}"></th:block></body>
 <body th:if="${channelTitle != null and channel != 'projects' and channel != 'blog' and channel != 'growth'}" class="personal-page" th:insert="~{fragments/channel :: content(${channel},${channelTitle})}"></body>
 <body th:unless="${channelTitle != null}" class="creation-home" th:with="home=${theme.config?.home}, exhibit=${theme.config?.exhibition},
                stages=${exhibit?.sections != null ? exhibit.sections : {'postcard','exhibition','letter','draw'}},

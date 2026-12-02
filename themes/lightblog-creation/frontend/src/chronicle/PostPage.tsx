@@ -1,15 +1,8 @@
 import {useEffect, useMemo, useRef, useState} from "react";
-import {createRoot} from "react-dom/client";
-import hljs from "highlight.js";
-import "highlight.js/styles/atom-one-dark.css";
-import {ChronicleLayout} from "./Layout";
-import {I18nProvider, useI18n} from "./I18nContext";
+import {useI18n} from "./I18nContext";
 import {pageHref, postEndpoint} from "./routes";
 import {openProseFragment, prepareProse, readingMinutes} from "./prose";
 import {chronicleDate} from "./records";
-
-const data = document.querySelector<HTMLTemplateElement>("#chronicle-data")!.dataset;
-const name = new URL(location.href).searchParams.get("entry");
 
 type PublicPost = {
   metadata: {name: string; annotations?: Record<string, string>; creationTimestamp: string};
@@ -19,8 +12,8 @@ type PublicPost = {
   stats?: {visit?: number};
 };
 
-function usePost(name: string | null | undefined, retry: number) {
-  const endpoint = postEndpoint(data.posts, name);
+function usePost(posts: string, name: string | null | undefined, retry: number) {
+  const endpoint = postEndpoint(posts, name);
   const [result, setResult] = useState<{endpoint: string; post?: PublicPost; failed?: boolean}>();
   useEffect(() => {
     if (!endpoint) return;
@@ -54,21 +47,19 @@ function prepare(post?: PublicPost) {
   return post && prepareProse(post.content?.content || "", new URL(post.status.permalink, location.origin).href);
 }
 
-function Prose({body, lang}: {body: DocumentFragment; lang: string}) {
+function Prose({body, lang, hash}: {body: DocumentFragment; lang: string; hash: string}) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const root = ref.current!;
     root.replaceChildren(body.cloneNode(true));
     const timers = new Set<number>();
     const copy = lang === "zh" ? "复制" : "Copy";
+    const codeBlocks: {pre: HTMLPreElement; code: HTMLElement}[] = [];
+    let active = true;
     for (const pre of root.querySelectorAll("pre")) {
       const code = pre.querySelector("code");
       const text = (code || pre).textContent || "";
-      if (code) {
-        hljs.highlightElement(code);
-        const language = code.className;
-        pre.classList.toggle("code-output", /language-(plaintext|text|output|none)\b/.test(language) || !/language-/.test(language));
-      }
+      if (code) codeBlocks.push({pre, code});
       const button = document.createElement("button");
       button.className = "code-copy-btn";
       button.type = "button";
@@ -90,23 +81,37 @@ function Prose({body, lang}: {body: DocumentFragment; lang: string}) {
       pre.style.position = "relative";
       pre.append(button);
     }
-    openProseFragment(root, window.location.hash);
-    return () => { timers.forEach(id => window.clearTimeout(id)); };
+    if (codeBlocks.length) {
+      import("highlight.js").then(({default: hljs}) => {
+        if (!active) return;
+        for (const {pre, code} of codeBlocks) {
+          hljs.highlightElement(code);
+          const language = code.className;
+          pre.classList.toggle("code-output",
+            /language-(plaintext|text|output|none)\b/.test(language) || !/language-/.test(language));
+        }
+      }, () => { /* The article and copy controls remain available without highlighting. */ });
+    }
+    return () => {
+      active = false;
+      timers.forEach(id => window.clearTimeout(id));
+    };
   }, [body, lang]);
+  useEffect(() => { openProseFragment(ref.current!, hash); }, [body, lang, hash]);
   return <div ref={ref} className={"post-body prose i18n-" + lang} />;
 }
 
-function PostPage() {
+export function ChroniclePost({name, posts, category, hash}: {name: string | null; posts: string; category?: string; hash: string}) {
   const {lang, t} = useI18n();
   const zh = lang === "zh";
   const [retry, setRetry] = useState(0);
-  const result = usePost(name, retry);
-  const original = result.post && (!data.category || result.post.spec.categories?.includes(data.category)) ? result.post : undefined;
+  const result = usePost(posts, name, retry);
+  const original = result.post && (!category || result.post.spec.categories?.includes(category)) ? result.post : undefined;
   const translation = original?.metadata.annotations?.["lightblog.run/chronicle-translation"];
-  const english = usePost(!zh && translation !== name ? translation : null, retry);
+  const english = usePost(posts, !zh && translation !== name ? translation : null, retry);
   const source = useMemo(() => prepare(original), [original]);
   const translated = useMemo(() => prepare(english.post), [english.post]);
-  const back = <a className="post-back" href={pageHref("articles")}>← {t("navArticle")}</a>;
+  const back = <a className="post-back" data-chronicle-link="" href={pageHref("articles")}>← {t("navArticle")}</a>;
   if (result.loading || english.loading) return <div className="archive-route-placeholder" aria-busy="true" />;
   if (result.failed) return <div className="page-main-inner"><p className="page-lead">{zh ? "文章暂时无法读取。" : "The article could not be loaded."}</p>
     <button type="button" onClick={() => setRetry(n => n + 1)}>{zh ? "重试" : "Retry"}</button> {back}</div>;
@@ -124,10 +129,6 @@ function PostPage() {
       </div>
     </header>
     {english.failed && <p role="status">The translation could not be loaded. <button type="button" onClick={() => setRetry(n => n + 1)}>Retry</button></p>}
-    <Prose body={(translated || source).fragment} lang={lang} />
+    <Prose body={(translated || source).fragment} lang={lang} hash={hash} />
   </article>;
 }
-
-createRoot(document.querySelector("#chronicle-root")!).render(
-  <I18nProvider><ChronicleLayout view="post" site={data.site} home={data.home}><PostPage /></ChronicleLayout></I18nProvider>
-);

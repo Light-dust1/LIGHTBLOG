@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { ArrowDown, ArrowDownUp, ArrowRight, ArrowUpRight, Bookmark, Check, ChevronDown, FileText, Search, X } from 'lucide-react';
 import { motion, useReducedMotion, useScroll } from 'motion/react';
 import { createRoot } from "react-dom/client";
@@ -6,7 +6,8 @@ import { createRoot } from "react-dom/client";
 import { I18nProvider, useI18n } from "./chronicle/I18nContext";
 import { ChronicleLayout } from "./chronicle/Layout";
 import { ArticleDirectory, ArchiveTimeline } from "./chronicle/ListPages";
-import {isPostName, pageHref} from "./chronicle/routes";
+import { ChroniclePost } from "./chronicle/PostPage";
+import {isPostName, pageHref, readChronicleRoute} from "./chronicle/routes";
 
 import {categories, numberRecords, localizedRecord} from "./chronicle/records";
 import {RecordSnapshot, ReadingTime} from "./chronicle/RecordMedia";
@@ -124,7 +125,7 @@ function HomePage({entries: chronicleEntries}) {
                     <div className="record-eyebrow"><span>{categoryLabel}</span><span className="record-file-id">ARCHIVE / {entry.number}</span>
                       {index === 0 && !oldestFirst && category === 'all' && !query && <span className="record-latest">{zh ? '最新一页' : 'LATEST'}</span>}
                     </div>
-                    <h2><a href={entry.href}>{entry.shortTitle}</a></h2>
+                    <h2><a data-chronicle-link="" href={entry.href}>{entry.shortTitle}</a></h2>
                     <p className="record-summary">{entry.note}</p>
                     {entry.snapshot && <RecordSnapshot entry={entry} />}
                     <ul className="record-tags" aria-label={zh ? '涉及主题' : 'Topics'}>{entry.tags.map(tag => <li key={tag}>{tag}</li>)}</ul>
@@ -133,7 +134,7 @@ function HomePage({entries: chronicleEntries}) {
                       <p>{entry.summary}</p>
                     </details>
                     <div className="record-bottom"><span><Check size={13} />{zh ? '已收录' : 'Archived'}<ReadingTime name={entry.slug} base={data.dataset.posts} zh={zh} /></span>
-                      <a href={entry.href}>{zh ? '阅读完整记录' : 'Read the full story'}<ArrowUpRight size={16} /></a>
+                      <a data-chronicle-link="" href={entry.href}>{zh ? '阅读完整记录' : 'Read the full story'}<ArrowUpRight size={16} /></a>
                     </div>
                   </motion.div>
                 </article>
@@ -164,12 +165,12 @@ function HomePage({entries: chronicleEntries}) {
   );
 }
 
-const view = new URL(window.location.href).searchParams.get("view") || "home";
-function ChroniclePages() {
+function ChroniclePages({view}) {
   const {lang} = useI18n();
   const [translations, setTranslations] = useState(new Map());
+  const needsTranslations = view === "home" || lang === "en";
   useEffect(() => {
-    if (view !== "home" && lang !== "en") return;
+    if (!needsTranslations) return;
     const abort = new AbortController();
     async function loadTitles() {
       const ids = [...new Set(originals.map(entry => entry.translation).filter(isPostName))];
@@ -196,14 +197,48 @@ function ChroniclePages() {
     }
     loadTitles().catch(() => { if (!abort.signal.aborted) setTranslations(new Map()); });
     return () => abort.abort();
-  }, [view === "home" || lang === "en"]);
+  }, [needsTranslations]);
   const entries = useMemo(() => originals.map(entry =>
     localizedRecord(entry, translations.get(entry.translation), lang)), [lang, translations]);
   return view === "archives" ? <ArchiveTimeline entries={entries} /> :
     view === "articles" ? <ArticleDirectory entries={entries} posts={data.dataset.posts} /> : <HomePage entries={entries} />;
 }
+
+function ChronicleApp() {
+  const [route, setRoute] = useState(readChronicleRoute);
+  useEffect(() => {
+    const syncRoute = () => setRoute(readChronicleRoute());
+    const previousRestoration = history.scrollRestoration;
+    history.scrollRestoration = "manual";
+    window.addEventListener("popstate", syncRoute);
+    window.addEventListener("hashchange", syncRoute);
+    return () => {
+      history.scrollRestoration = previousRestoration;
+      window.removeEventListener("popstate", syncRoute);
+      window.removeEventListener("hashchange", syncRoute);
+    };
+  }, []);
+
+  function followLink(event: MouseEvent) {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (!(event.target instanceof Element)) return;
+    const link = event.target.closest<HTMLAnchorElement>("a[data-chronicle-link]");
+    if (!link || (link.target && link.target !== "_self") || link.hasAttribute("download")) return;
+    const url = new URL(link.href);
+    if (url.origin !== location.origin || url.pathname !== location.pathname) return;
+    event.preventDefault();
+    if (url.href === location.href) return;
+    history.pushState(null, "", url);
+    setRoute(readChronicleRoute(url.href));
+  }
+
+  return <ChronicleLayout view={route.view} entry={route.entry} site={data.dataset.site} home={data.dataset.home} onClick={followLink}>
+    {route.view === "post"
+      ? <ChroniclePost key={route.entry} name={route.entry} hash={route.hash} posts={data.dataset.posts} category={data.dataset.category} />
+      : <ChroniclePages view={route.view} />}
+  </ChronicleLayout>;
+}
+
 createRoot(document.querySelector("#chronicle-root")).render(
-  <I18nProvider><ChronicleLayout view={view} site={data.dataset.site} home={data.dataset.home}>
-    <ChroniclePages />
-  </ChronicleLayout></I18nProvider>
+  <I18nProvider><ChronicleApp /></I18nProvider>
 );

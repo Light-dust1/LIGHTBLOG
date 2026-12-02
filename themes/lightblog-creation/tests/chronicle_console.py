@@ -13,7 +13,8 @@ def verify_chronicle(console, visitor, base, publish, category):
     api = console.context.request
     route = base + "/apis/content.halo.run/v1alpha1/"
     json_patch = {"Content-Type": "application/json-patch+json"}
-    body = ('<h2>文章章节</h2><p>当天的简报</p><pre><code class="language-javascript">const example = "&lt;Halo&gt;";</code></pre>'
+    body = ('<a href="#story-section">跳到章节</a><h2 id="story-section">文章章节</h2><p>当天的简报</p>'
+            '<pre><code class="language-javascript">const example = "&lt;Halo&gt;";</code></pre>'
             '<a href="https://example.org/notes" target="_blank">外部记录</a>')
     publish("post", "Post", "posts", slug, "这一天的记录", body=body, categories=[folder], tags=[],
             publishTime="2025-12-31T16:30:00Z")
@@ -94,8 +95,11 @@ def verify_chronicle(console, visitor, base, publish, category):
     visitor.get_by_role("button", name="切换到中文").click()
     for start in ["/?channel=growth", "/categories/" + folder]:
         visitor.goto(base + start)
+        visitor.locator(".record-bottom a").scroll_into_view_if_needed()
+        visitor.evaluate("window.chronicleHeader = document.querySelector('.archive-site header')")
         visitor.locator(".record-bottom a").click()
         expect(visitor.locator(".post-title")).to_have_text("这一天的记录")
+        assert visitor.evaluate("window.chronicleHeader === document.querySelector('.archive-site header') && scrollY === 0")
         expect(visitor.locator(".post-body h2")).to_have_text("文章章节")
         expect(visitor.locator(".post-body code .hljs-keyword")).to_have_text("const")
         expect(visitor.get_by_role("link", name="外部记录")).to_have_attribute("target", "_blank")
@@ -104,6 +108,7 @@ def verify_chronicle(console, visitor, base, publish, category):
         expect(visitor.locator(".prose p")).to_have_text("The diary in English.")
         visitor.reload()
         expect(visitor.locator(".post-title")).to_have_text("Chronicle translation")
+        visitor.evaluate("window.chronicleHeader = document.querySelector('.archive-site header')")
         meta = visitor.locator(".post-meta span")
         expect(meta.first).to_contain_text("2026-01-01")
         visible_words = meta.nth(1).text_content()
@@ -117,15 +122,31 @@ def verify_chronicle(console, visitor, base, publish, category):
         expect(card_meta.nth(1)).to_have_text(visible_words)
         expect(card_meta.nth(2)).to_have_text(re.compile(r"^\d+ reads$"))
         expect(card_meta.nth(3)).to_have_text(expected_time)
+        directory_url = visitor.url
         visitor.locator(".article-card").click()
+        article_url = visitor.url
+        expect(visitor.locator(".post-title")).to_have_text("Chronicle translation")
+        visitor.go_back()
+        expect(visitor).to_have_url(directory_url)
+        expect(visitor.locator(".article-card h2")).to_have_text("Chronicle translation")
+        visitor.go_forward()
+        expect(visitor).to_have_url(article_url)
+        expect(visitor.locator(".post-title")).to_have_text("Chronicle translation")
+        assert visitor.evaluate("window.chronicleHeader === document.querySelector('.archive-site header') && scrollY === 0")
         visitor.get_by_role("button", name="切换到中文").click()
         expect(visitor.locator(".post-title")).to_have_text("这一天的记录")
     article_url = visitor.url
     visitor.goto(article_url.replace("view=post", "view=archives"))
     expect(visitor.locator(".timeline-year")).to_have_text("2026")
     expect(visitor.locator(".timeline-date")).to_have_text("01-01")
+    visitor.evaluate("window.chronicleHeader = document.querySelector('.archive-site header')")
     visitor.locator(".timeline-card").click()
     expect(visitor.locator(".post-title")).to_have_text("这一天的记录")
+    assert visitor.evaluate("window.chronicleHeader === document.querySelector('.archive-site header')")
+    visitor.get_by_role("link", name="跳到章节").click()
+    expect(visitor).to_have_url(article_url + "#chronicle-prose-story-section")
+    visitor.goto(article_url + "#story-section")
+    expect(visitor.locator(".post-body [id=chronicle-prose-story-section]")).to_be_in_viewport()
     visitor.goto(article_url.replace("entry=" + slug, "entry=" + translation))
     expect(visitor.locator(".page-lead")).to_have_text("未找到文章。")
     endpoint = "**/api.content.halo.run/v1alpha1/posts/" + slug + "*"
@@ -161,4 +182,4 @@ def verify_chronicle(console, visitor, base, publish, category):
     withdraw(slug)
     visitor.reload()
     expect(visitor.locator(".page-lead")).to_have_text("Post not found.")
-    print("Chronicle: editor translation, collection binding, three entry points, both languages, reload and withdrawal passed.", flush=True)
+    print("Chronicle: editor translation, three entry points, same-document navigation, back/forward, fragments, reload and withdrawal passed.", flush=True)

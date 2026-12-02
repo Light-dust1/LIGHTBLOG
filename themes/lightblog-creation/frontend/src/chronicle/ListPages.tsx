@@ -32,7 +32,7 @@ export function ArchiveTimeline({ entries }: { entries: Entry[] }) {
       <Fragment key={year}>
         <div className="timeline-year"><span>{year}</span></div>
         {posts.map(entry => <div key={entry.slug} className="timeline-item">
-          <a href={entry.href} className="timeline-card moment"><div className="row">
+          <a data-chronicle-link="" href={entry.href} className="timeline-card moment"><div className="row">
             <span className="timeline-date">{entry.date.slice(5)}</span>
             <span className="timeline-title">{entry.title}</span>
             <span className="timeline-tag">{t("tagDone")}</span>
@@ -58,7 +58,7 @@ export function ArticleDirectory({ entries, posts }: { entries: Entry[]; posts: 
   return <div className="page-main-inner">
     <h1 className="page-title">{t("articlesTitle")}</h1>
     <div className="article-list">{entries.map(entry =>
-      <a key={entry.slug} href={entry.href} className="article-card">
+      <a key={entry.slug} data-chronicle-link="" href={entry.href} className="article-card">
         <h2>{entry.title}</h2><p className="excerpt">{entry.summary}</p>
         <ArticleMeta entry={entry} posts={posts} />
       </a>
