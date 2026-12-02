@@ -20,6 +20,7 @@ from compare_home_history import (
     verify_console_draw_history,
     verify_home_cancels_pending_navigation,
     verify_home_fragment,
+    verify_route_scroll,
 )
 
 
@@ -155,6 +156,7 @@ def verify(port, package, upgrade_from=None, audit_output=None, hexo_export=None
         verify_initial_cover_recovery(browser, base + "/", "hero-3.webp")
         print("Home covers: order, palette, responsive picker, competing selections, initial retry and reload fallback verified.", flush=True)
         for width in (390, 1440):
+            verify_route_scroll(browser, base + "/", width)
             verify_home_fragment(browser, base + "/", width)
             verify_home_cancels_pending_navigation(browser, base + "/", width)
             verify_home_cancels_pending_navigation(browser, base + "/", width, action="nav-cover")
@@ -162,7 +164,7 @@ def verify(port, package, upgrade_from=None, audit_output=None, hexo_export=None
         verify_home_cancels_pending_navigation(browser, base + "/", 1440, action="console-cover")
         verify_console_draw_history(browser, base + "/")
         verify_console_cover_history(browser, base + "/")
-        print("Immersive navigation: history kept the cover and player, and cover selection cancelled a pending page.",
+        print("Immersive navigation: route history returned to the top, kept the cover and player, and cancelled an obsolete page.",
               flush=True)
         verify_profile(console, visitor, base)
         if hexo_export is not None:

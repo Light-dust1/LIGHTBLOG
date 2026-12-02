@@ -78,13 +78,18 @@ def verify_route_scroll(browser, url, width):
         assert page.goto(url, wait_until="domcontentloaded").ok
         expect(page.locator("[data-home-cover]")).to_have_count(1)
         open_profile(page, width)
-        page.evaluate("window.scrollTo({top:400,behavior:'instant'})")
-        page.wait_for_function("scrollY > 200")
+        displacement = page.wait_for_function("""() => {
+          const available = document.scrollingElement.scrollHeight - innerHeight;
+          return available > 0 && Math.min(400, available);
+        }""").json_value()
+        page.evaluate("top => window.scrollTo({top,behavior:'instant'})", displacement)
+        page.wait_for_function("top => scrollY >= top / 2", arg=displacement)
         page.go_back(wait_until="commit")
         expect(page.locator("[data-home-cover]")).to_have_count(1)
         page.wait_for_function("scrollY === 0")
         page.go_forward(wait_until="commit")
         expect(page.locator(".about-route-page").first).to_be_visible()
+        page.evaluate("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
         page.wait_for_function("scrollY === 0")
     finally:
         page.close()
@@ -312,13 +317,17 @@ if __name__ == "__main__":
         for width in (390, 1440):
             compare_history(browser, args.reference, width)
             compare_history(browser, local, width)
+            verify_route_scroll(browser, args.reference, width)
             verify_route_scroll(browser, local, width)
-            print(f"{width}: one player across history, pause position, and cover reload matched", flush=True)
+            print(f"{width}: one player across history, pause position, cover reload and route scroll matched", flush=True)
             verify_home_fragment(browser, args.reference, width)
             verify_home_fragment(browser, local, width)
             verify_home_cancels_pending_navigation(browser, local, width)
             print(f"{width}: HOME retained playback and cover, restored the hash in history, and cancelled an obsolete request", flush=True)
             verify_home_cancels_pending_navigation(browser, local, width, action="nav-cover")
+        for url in (args.reference, local):
+            verify_route_scroll(browser, url, 800)
+        print("800: cross-view history returned to the top within each page's available scroll range", flush=True)
         verify_home_cancels_pending_navigation(browser, local, 1440, action="draw")
         print("1440: the visitor console draw link cancelled an obsolete request and reached the draw", flush=True)
         verify_home_cancels_pending_navigation(browser, local, 1440, action="console-cover")

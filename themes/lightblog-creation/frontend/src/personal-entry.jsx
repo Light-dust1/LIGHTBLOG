@@ -138,9 +138,19 @@ function startLayout(initialEntry) {
       styles.clear();
       for (const [href, link] of sheets.wanted) styles.set(href, link);
       sheets = null;
-      window.scrollTo({top:0, behavior:"instant"});
       mount(module);
-      if (url.hash) document.getElementById(decodeURIComponent(url.hash.slice(1)))?.scrollIntoView();
+      window.scrollTo({top:0, behavior:"instant"});
+      if (url.hash) {
+        document.getElementById(decodeURIComponent(url.hash.slice(1)))?.scrollIntoView();
+      } else {
+        const mountedView = displayed;
+        // ScrollTrigger can restore a cached position in the first frame after mounting.
+        requestAnimationFrame(() => {
+          if (!pending && displayed === mountedView && location.href === mountedView.href && window.scrollY !== 0) {
+            window.scrollTo({top:0, behavior:"instant"});
+          }
+        });
+      }
     } catch {
       if (!request.signal.aborted) nativeNavigation(url, traversal);
     } finally {
