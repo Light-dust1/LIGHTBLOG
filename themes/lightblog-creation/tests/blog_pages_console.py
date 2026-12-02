@@ -95,6 +95,7 @@ def verify_blog_pages(console, visitor, base, publish):
     assert visitor.url == url
     previous.click()
     expect(notes.locator(".shuoshuo-item")).to_have_count(8)
+    expect(notes.locator('noscript[data-blog-image-fallback]')).to_have_count(0)
     visitor.set_viewport_size({"width": 390, "height": 860})
     following.click()
     expect(notes.locator(".shuoshuo-item")).to_have_count(1)

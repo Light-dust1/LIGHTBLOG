@@ -62,6 +62,7 @@ public class HaloProcessorDialect extends AbstractProcessorDialect
 
     @Override
     public Set<IPostProcessor> getPostProcessors() {
-        return Set.of(new PostProcessor(HTML, HaloPostTemplateHandler.class, Integer.MAX_VALUE));
+        return Set.of(new PostProcessor(HTML, HaloPostTemplateHandler.class, Integer.MAX_VALUE - 1),
+                new PostProcessor(HTML, BlogImageTemplateHandler.class, Integer.MAX_VALUE));
     }
 }

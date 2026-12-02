@@ -7,6 +7,8 @@
 <link rel="stylesheet" th:href="${#theme.assets('/butterfly/fontawesome-free/css/solid.min.css')}">
 <link rel="stylesheet" th:href="${#theme.assets('/butterfly/fontawesome-free/css/regular.min.css')}">
 <link rel="stylesheet" th:href="${#theme.assets('/butterfly/node-snackbar/dist/snackbar.min.css')}">
+<script defer data-blog-defer-start th:src="${#theme.assets('/butterfly/image-lazy.js')}"></script>
+<noscript><style>img[data-blog-deferred] { display: none; }</style></noscript>
 <script defer th:src="${#theme.assets('/butterfly/preferences.js')}"></script>
 <script defer th:src="${#theme.assets('/butterfly/heading-slug.js')}"></script>
 <script defer th:src="${#theme.assets('/butterfly/reader.js')}"></script>
@@ -97,7 +99,7 @@
       <div class="toc-content"><ol class="toc"></ol></div>
     </div><div class="card-widget card-recent-post"><div class="item-headline"><i class="fas fa-history"></i><span>最新文章</span></div>
     <div class="aside-list"><div class="aside-list-item" th:each="item : ${postFinder.list({'page':1,'size':5,'sort':{'spec.publishTime,desc','metadata.name,desc'}}).items}" th:classappend="${#strings.isEmpty(item.spec.cover) ? 'no-cover' : ''}">
-      <a class="thumbnail" th:if="${not #strings.isEmpty(item.spec.cover)}" th:href="@{${item.status.permalink}}" th:title="${item.spec.title}"><img loading="lazy" th:src="${item.spec.cover}" th:alt="${item.spec.title}"></a><div class="content"><a class="title" th:href="@{${item.status.permalink}}" th:text="${item.spec.title}"></a><time th:if="${item.spec.publishTime != null}" th:text="${#temporals.format(item.spec.publishTime,'yyyy-MM-dd')}"></time></div></div></div></div>
+      <a class="thumbnail" th:if="${not #strings.isEmpty(item.spec.cover)}" th:href="@{${item.status.permalink}}" th:title="${item.spec.title}"><img loading="lazy" th:src="${item.spec.cover}" th:alt="${item.spec.title}" th:data-error-cover="${#theme.assets('/butterfly/404.jpg')}"></a><div class="content"><a class="title" th:href="@{${item.status.permalink}}" th:text="${item.spec.title}"></a><time th:if="${item.spec.publishTime != null}" th:text="${#temporals.format(item.spec.publishTime,'yyyy-MM-dd')}"></time></div></div></div></div>
     <th:block th:if="${post == null}">
       <th:block th:with="terms=${categoryFinder.listAsTree()}">
         <div class="card-widget card-categories" th:unless="${#lists.isEmpty(terms)}">

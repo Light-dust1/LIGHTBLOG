@@ -28,7 +28,10 @@ if (tiles.length) {
           template.innerHTML = post.content.content;
           const permalink = new URL(tile.dataset.galleryPermalink, document.baseURI);
           const [picture] = albumPictures(template.content, permalink);
-          if (picture) tile.querySelector("img").src = picture.src;
+          if (!picture) return;
+          const image = tile.querySelector("img");
+          if (image.dataset.lazySrc && !image.dataset.llStatus) image.dataset.lazySrc = picture.src;
+          else image.src = picture.src;
         })
         .catch(() => {});
     }

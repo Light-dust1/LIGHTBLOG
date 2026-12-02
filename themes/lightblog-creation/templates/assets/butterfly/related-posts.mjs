@@ -41,9 +41,8 @@ function card(root, post) {
     const image = document.createElement("img");
     image.className = "cover";
     image.alt = "cover";
-    image.loading = "lazy";
     image.addEventListener("error", () => { image.src = root.dataset.errorCover; }, {once: true});
-    image.src = post.spec.cover;
+    image.dataset.lazySrc = post.spec.cover;
     node.querySelector(".cover").replaceWith(image);
   }
   const time = node.querySelector("time");
@@ -70,6 +69,7 @@ async function fill(root) {
   });
   root.querySelector(".relatedPosts-list").replaceChildren(...records.map(post => card(root, post)));
   root.hidden = !records.length;
+  window.lazyLoadInstance?.update(root);
 }
 
 if (typeof document !== "undefined") {

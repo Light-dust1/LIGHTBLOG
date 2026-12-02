@@ -112,7 +112,9 @@
       if (next?.dataset.current !== String(page)) throw new Error('Invalid notes page');
       if (pending !== controller) return;
       const content = next.querySelector('#article-container');
+      content.querySelectorAll('noscript[data-blog-image-fallback]').forEach(fallback => fallback.remove());
       closeComment();
+      window.lazyLoadInstance?.remove(notes);
       notes.querySelector('#article-container').replaceChildren(...content.children);
       notes.dataset.current = next.dataset.current;
       input.max = next.dataset.total;
@@ -125,6 +127,7 @@
       previous.disabled = page === 1;
       following.disabled = page >= Number(input.max);
       setDates(notes);
+      window.lazyLoadInstance?.update(notes);
       btf.loadLightbox(notes.querySelectorAll('#article-container img:not(.no-lightbox)'));
       window.translateFn?.translateInitialization();
     } catch (error) {
