@@ -193,13 +193,61 @@ def verify_console_draw_history(browser, url):
         page.close()
 
 
-def verify_home_cancels_pending_navigation(browser, url, width, *, to_draw=False):
+def verify_console_cover_history(browser, url):
+    page = browser.new_page(viewport={"width": 1440, "height": 860}, reduced_motion="reduce")
+    cover = page.locator("[data-home-cover]")
+    picker = page.locator(".cover-picker[open]")
+    try:
+        assert page.goto(url, wait_until="domcontentloaded").ok
+        page.locator("nav button:has(audio)").press("Enter")
+        wait_for_audio(page, 0.2)
+        page.evaluate("window.originalCoverAudio = document.querySelector('nav audio')")
+        open_profile(page, 1440)
+        profile = page.url
+        page.locator(".nav-console-trigger").click()
+        page.get_by_role("button", name="切换封面", exact=True).click()
+        page.wait_for_url(url)
+        expect(picker.get_by_role("button", name="关闭封面选择")).to_be_focused()
+        choice = picker.locator('button[data-cover-index="3"]')
+        expect(choice).to_have_attribute("aria-busy", "false", timeout=30000)
+        if choice.is_disabled():
+            choice.locator("..").locator(".cover-picker__retry").press("Enter")
+        expect(choice).to_be_enabled(timeout=30000)
+        choice.press("Enter")
+        expect(picker).to_have_count(0)
+        expect(cover).to_have_attribute("data-home-cover", "3")
+        length = page.evaluate("history.length")
+        select_home(page, 1440)
+        page.wait_for_function("length => history.length === length + 1", arg=length)
+        expect(cover).to_have_attribute("data-home-cover", "3")
+        page.go_back(wait_until="commit")
+        page.wait_for_url(url)
+        expect(cover).to_have_attribute("data-home-cover", "3")
+        page.go_forward(wait_until="commit")
+        page.wait_for_url(url)
+        expect(cover).to_have_attribute("data-home-cover", "3")
+        page.go_back(wait_until="commit")
+        page.go_back(wait_until="commit")
+        page.wait_for_url(profile)
+        expect(page.locator(".about-route-page").first).to_be_visible()
+        page.go_forward(wait_until="commit")
+        page.wait_for_url(url)
+        expect(cover).to_have_attribute("data-home-cover", "1")
+        expect(picker).to_have_count(0)
+        assert page.evaluate("window.originalCoverAudio === document.querySelector('nav audio')")
+        wait_for_audio(page, 0.2)
+    finally:
+        page.close()
+
+
+def verify_home_cancels_pending_navigation(browser, url, width, *, action="home"):
     page = browser.new_page(viewport={"width": width, "height": 860}, has_touch=width < 768)
     try:
         assert page.goto(url, wait_until="domcontentloaded").ok
         cover = page.locator("[data-home-cover]")
         expect(cover).to_have_count(1)
         page.locator("nav button:has(audio)").wait_for(state="attached")
+        overflow = page.evaluate("document.body.style.overflow")
         page.evaluate("window.originalNavigationAudio = document.querySelector('nav audio')")
         cdp = page.context.new_cdp_session(page)
         conditions = {"offline": False, "downloadThroughput": -1, "uploadThroughput": -1}
@@ -214,23 +262,34 @@ def verify_home_cancels_pending_navigation(browser, url, width, *, to_draw=False
             with page.expect_request(is_profile):
                 profile.click()
             with page.expect_event("requestfailed", predicate=is_profile) as canceled:
-                if to_draw:
+                if action in ("draw", "console-cover"):
                     page.locator(".nav-console-trigger").click()
+                if action == "draw":
                     page.get_by_role("link", name="前往现有抽奖机").click()
+                elif action == "console-cover":
+                    page.get_by_role("button", name="切换封面", exact=True).click()
+                elif action == "nav-cover":
+                    page.get_by_role("button", name="切换首页封面").click()
                 else:
                     select_home(page, width)
             assert canceled.value.failure == "net::ERR_ABORTED"
         finally:
             cdp.send("Network.emulateNetworkConditions", {**conditions, "latency": 0})
             cdp.detach()
-        if to_draw:
+        if action == "draw":
             page.wait_for_url(urlsplit(url)._replace(fragment="end").geturl())
             page.wait_for_function("scrollY > innerHeight")
         else:
             page.wait_for_url(url)
         expect(cover).to_have_count(1)
         assert page.evaluate("window.originalNavigationAudio === document.querySelector('nav audio')")
-        if not to_draw:
+        if action in ("console-cover", "nav-cover"):
+            picker = page.locator(".cover-picker[open]")
+            expect(picker).to_be_visible()
+            page.keyboard.press("Escape")
+            expect(picker).to_have_count(0)
+            page.wait_for_function("overflow => document.body.style.overflow === overflow", arg=overflow)
+        if action != "draw":
             open_profile(page, width)
     finally:
         page.close()
@@ -259,11 +318,17 @@ if __name__ == "__main__":
             verify_home_fragment(browser, local, width)
             verify_home_cancels_pending_navigation(browser, local, width)
             print(f"{width}: HOME retained playback and cover, restored the hash in history, and cancelled an obsolete request", flush=True)
-        verify_home_cancels_pending_navigation(browser, local, 1440, to_draw=True)
+            verify_home_cancels_pending_navigation(browser, local, width, action="nav-cover")
+        verify_home_cancels_pending_navigation(browser, local, 1440, action="draw")
         print("1440: the visitor console draw link cancelled an obsolete request and reached the draw", flush=True)
+        verify_home_cancels_pending_navigation(browser, local, 1440, action="console-cover")
+        print("390 and 1440: the cover picker cancelled obsolete navigation", flush=True)
         verify_console_draw_history(browser, args.reference)
         verify_console_draw_history(browser, local)
         print("1440: Back restored the previous scroll position and Forward returned to the draw", flush=True)
+        verify_console_cover_history(browser, args.reference)
+        verify_console_cover_history(browser, local)
+        print("1440: HOME and same-document history retained the chosen cover after a console switch", flush=True)
         for width in (390, 1440):
             verify_autoplay_denial(browser, local, width)
             print(f"{width}: blocked autoplay kept the position and resumed from the play button", flush=True)

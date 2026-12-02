@@ -263,13 +263,23 @@ async function list(session, params, signal) {
 const reply = (data, errmsg) => Response.json(errmsg ? {errno: 1, errmsg} : {errno: 0, data});
 
 async function send(path, body, method = 'POST') {
-  const response = await browserFetch(path, {
+  const options = {
     method, credentials: 'same-origin', headers: {
       Accept: 'application/json',
       ...(body === undefined ? {} : {'Content-Type': method === 'PATCH' ? 'application/json-patch+json' : 'application/json'}),
     },
     ...(body === undefined ? {} : {body: JSON.stringify(body)}),
-  });
+  };
+  let response = await browserFetch(path, options);
+  if (method === 'DELETE') {
+    // Halo can reconcile the restored comment while the moderator deletes it.
+    for (const delay of [100, 200, 400]) {
+      if (response.status !== 409) break;
+      await response.body?.cancel();
+      await new Promise(resolve => setTimeout(resolve, delay));
+      response = await browserFetch(path, options);
+    }
+  }
   if (!response.ok) {
     const error = await response.json().catch(() => ({}));
     throw new Error(error.detail || '操作失败，请稍后重试。');

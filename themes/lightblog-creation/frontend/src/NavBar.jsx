@@ -13,7 +13,7 @@ const floatingClasses = {
   bili:"floating-nav-bili", friends:"floating-nav-friends", guestbook:"floating-nav-guestbook",
 };
 
-const NavBar = ({ navLinks, logoSrc, loopAudioSrc, content, navigate }) => {
+const NavBar = ({ navLinks, logoSrc, loopAudioSrc, content, navigate, cancelNavigation }) => {
   const [isAudioPlaying, setIsAudioPlaying] = useState(false);
   const [isIndicatorActive, setIsIndicatorActive] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -34,6 +34,13 @@ const NavBar = ({ navLinks, logoSrc, loopAudioSrc, content, navigate }) => {
     window.clearTimeout(drawerTimerRef.current);
     cancelAnimationFrame(drawerFrameRef.current);
   }, []);
+  const resetMobileDrawer = useCallback(() => {
+    cancelDrawerTransition();
+    setDrawerVisible(false);
+    setMobileOpen(false);
+    setDrawerMounted(false);
+    document.body.style.overflow = "";
+  }, [cancelDrawerTransition]);
 
   // Halo renders a new document for each personal column. Carry the current track across that navigation.
   useEffect(() => {
@@ -97,10 +104,19 @@ const NavBar = ({ navLinks, logoSrc, loopAudioSrc, content, navigate }) => {
     });
   }, []);
 
+  const showCoverPicker = () => window.dispatchEvent(new CustomEvent("showHeroPreview"));
+
+  const switchCoverFromNav = () => {
+    cancelNavigation();
+    if (drawerMounted) resetMobileDrawer();
+    showCoverPicker();
+  };
+
   const switchCoverFromConsole = () => {
+    cancelNavigation();
     closeConsole();
     requestAnimationFrame(() => {
-      if (content.channel === "home") window.dispatchEvent(new CustomEvent("showHeroPreview"));
+      if (content.channel === "home") showCoverPicker();
       else {
         const home = new URL(content.homepage, location.href);
         home.searchParams.set("cover","select");
@@ -111,11 +127,7 @@ const NavBar = ({ navLinks, logoSrc, loopAudioSrc, content, navigate }) => {
 
   const openConsole = () => {
     if (!window.matchMedia("(min-width: 768px)").matches) return;
-    cancelDrawerTransition();
-    setDrawerVisible(false);
-    setMobileOpen(false);
-    setDrawerMounted(false);
-    document.body.style.overflow = "";
+    resetMobileDrawer();
     setConsoleOpen(true);
   };
 
@@ -133,12 +145,8 @@ const NavBar = ({ navLinks, logoSrc, loopAudioSrc, content, navigate }) => {
     cancelDrawerTransition();
     setDrawerVisible(false);
     menuBtnRef.current?.focus();
-    drawerTimerRef.current = window.setTimeout(() => {
-      setMobileOpen(false);
-      setDrawerMounted(false);
-      document.body.style.overflow = "";
-    }, DRAWER_MS);
-  }, [cancelDrawerTransition]);
+    drawerTimerRef.current = window.setTimeout(resetMobileDrawer, DRAWER_MS);
+  }, [cancelDrawerTransition, resetMobileDrawer]);
 
   const openMobile = useCallback(() => {
     cancelDrawerTransition();
@@ -158,13 +166,10 @@ const NavBar = ({ navLinks, logoSrc, loopAudioSrc, content, navigate }) => {
   };
 
   useEffect(() => {
-    setDrawerVisible(false);
-    setMobileOpen(false);
-    setDrawerMounted(false);
+    resetMobileDrawer();
     setConsoleOpen(false);
-    document.body.style.overflow = "";
     return cancelDrawerTransition;
-  }, [content.channel, cancelDrawerTransition]);
+  }, [content.channel, cancelDrawerTransition, resetMobileDrawer]);
 
   useEffect(() => {
     const desktop = window.matchMedia("(min-width: 768px)");
@@ -381,7 +386,7 @@ const NavBar = ({ navLinks, logoSrc, loopAudioSrc, content, navigate }) => {
                 <>
                   <button
                     type="button"
-                    onClick={() => window.dispatchEvent(new CustomEvent("showHeroPreview"))}
+                    onClick={switchCoverFromNav}
                     className="nav-cover-trigger"
                     aria-label="切换首页封面"
                     title="切换首页封面"

@@ -69,10 +69,20 @@ function startLayout(initialEntry) {
   let pending;
   let displayed = new URL(location.href);
   const mark = () => history.replaceState({...history.state, [stateKey]:true}, "");
-  const sameView = (first, second) => first.pathname === second.pathname && first.search === second.search;
+  const cancelNavigation = () => pending?.abort();
+  function sameView(first, second) {
+    if (first.pathname !== second.pathname) return false;
+    if (first.search === second.search) return true;
+    // The home view stays mounted when the picker consumes its URL command.
+    if (first.pathname !== home.pathname || first.searchParams.get("channel") ||
+      first.searchParams.get("cover") !== "select") return false;
+    const search = new URLSearchParams(first.search);
+    search.delete("cover");
+    return search.toString() === second.searchParams.toString();
+  }
   const mount = module => {
     flushSync(() => {
-      unmountFooter = mountSiteLayout(navRoot, navigate);
+      unmountFooter = mountSiteLayout(navRoot, navigate, cancelNavigation);
       unmountView = module.mountView();
     });
     displayed = new URL(location.href);
@@ -84,9 +94,12 @@ function startLayout(initialEntry) {
   }
 
   async function navigate(url, traversal = false) {
-    pending?.abort();
+    cancelNavigation();
     if (!traversal && !url.hash && sameView(displayed, url)) {
-      if (url.href !== location.href) history.pushState({...history.state, [stateKey]:true}, "", url);
+      if (url.href !== location.href || displayed.search !== url.search) {
+        history.pushState({...history.state, [stateKey]:true}, "", url);
+      }
+      displayed = url;
       window.scrollTo({top:0, behavior:"smooth"});
       return;
     }
@@ -146,7 +159,7 @@ function startLayout(initialEntry) {
       const url = new URL(link.href);
       if (url.origin !== home.origin) return;
       if (sameView(displayed, url)) {
-        pending?.abort();
+        cancelNavigation();
         return;
       }
       const supported = url.pathname === home.pathname ? channels.has(url.searchParams.get("channel") || "")
@@ -157,8 +170,11 @@ function startLayout(initialEntry) {
     });
     window.addEventListener("popstate", event => {
       const url = new URL(location.href);
-      if (event.state?.[stateKey] && !sameView(displayed, url)) navigate(url, true);
-      else pending?.abort();
+      if (sameView(displayed, url)) {
+        cancelNavigation();
+        displayed = url;
+      } else if (event.state?.[stateKey]) navigate(url, true);
+      else cancelNavigation();
     });
   });
 }

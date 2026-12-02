@@ -2,7 +2,7 @@ import { createRoot } from "react-dom/client";
 import NavBar from "./NavBar";
 import Footer from "./Footer";
 
-export function mountSiteLayout(header, navigate) {
+export function mountSiteLayout(header, navigate, cancelNavigation) {
   const site = document.querySelector(".site-brand span:last-child").textContent;
   const channel = document.querySelector("[data-layout-channel]")?.dataset.layoutChannel || "home";
   const nav = document.querySelector(".site-nav--hero");
@@ -23,7 +23,8 @@ export function mountSiteLayout(header, navigate) {
     id:a.dataset.shortcut, label:a.textContent, href:a.getAttribute("href"), note:a.dataset.note
   }));
   const siteNav = <NavBar navLinks={navLinks} logoSrc={nav.querySelector(".brand-avatar")?.src || nav.dataset.avatar}
-    navigate={navigate} loopAudioSrc={nav.querySelector("audio").src} content={{channel,site,networkEndpoint:nav.dataset.networkEndpoint,homepage:nav.querySelector(".site-brand").getAttribute("href"),drawHref:room.querySelector(".room-shortcuts a").getAttribute("href"),fragments,updates,shortcuts}} />;
+    navigate={navigate} cancelNavigation={cancelNavigation} loopAudioSrc={nav.querySelector("audio").src}
+    content={{channel,site,networkEndpoint:nav.dataset.networkEndpoint,homepage:nav.querySelector(".site-brand").getAttribute("href"),drawHref:room.querySelector(".room-shortcuts a").getAttribute("href"),fragments,updates,shortcuts}} />;
   (nav.closest("[data-layout-channel]") || nav).remove();
   header.render(siteNav);
   room.remove();

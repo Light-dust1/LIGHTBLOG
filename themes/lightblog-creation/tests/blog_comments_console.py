@@ -237,15 +237,29 @@ def verify_blog_comments(console, visitor, base, publish):
         approved = admin.get(resource).json()["spec"]
         assert approved["approved"] is True and approved["hidden"] is False
 
-        console.once("dialog", lambda dialog: dialog.accept())
-        with console.expect_response(lambda r: r.url == resource and r.request.method == "DELETE") as deleted:
-            entry.get_by_role("button", name="Delete comment").first.click()
-        assert deleted.value.ok, deleted.value.text()
+        attempts = []
+
+        def first_delete_conflicts(route):
+            if route.request.method == "DELETE":
+                attempts.append(route.request.url)
+                if len(attempts) == 1:
+                    route.fulfill(status=409, json={"detail": "检测到冲突，请检查数据后重试。"})
+                    return
+            route.continue_()
+
+        console.route(resource, first_delete_conflicts)
+        try:
+            console.once("dialog", lambda dialog: dialog.accept())
+            with console.expect_response(lambda r: r.url == resource and r.request.method == "DELETE" and r.ok):
+                entry.get_by_role("button", name="Delete comment").first.click()
+        finally:
+            console.unroute(resource, first_delete_conflicts)
+        assert 2 <= len(attempts) <= 4, attempts
         visitor.wait_for_function("""async ({url, root}) => {
             const response = await (await fetch(url, {cache: 'no-store'})).json();
             return response.total === 1 && response.items.every(item => item.metadata.name !== root);
         }""", arg={"url": public + query, "root": root_id})
-        print("Blog comments: pending roots and replies, preview markup filtering, upload, edit, pin, hidden reload, restore and delete verified.", flush=True)
+        print("Blog comments: pending roots and replies, preview filtering, upload, edit, pin, hidden reload, restore and delete after conflict verified.", flush=True)
     finally:
         assert admin.put(preferences, data=before, timeout=10000).ok
     verify_blog_comment_counts(console, visitor, base, publish)
