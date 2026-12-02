@@ -5,6 +5,10 @@ function tieOrder(current, name) {
   return Math.imul(hash, 2246822507) >>> 0;
 }
 
+const publicationDay = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit",
+});
+
 export async function relatedPosts(current, tags, readPage) {
   const best = [];
   const keys = new Set(tags);
@@ -46,10 +50,12 @@ function card(root, post) {
     node.querySelector(".cover").replaceWith(image);
   }
   const time = node.querySelector("time");
-  const labels = post.metadata.labels || {};
-  const date = ["year", "month", "day"].map(unit => labels["content.halo.run/archive-" + unit]);
-  time.dateTime = post.spec.publishTime;
-  time.textContent = date.every(Boolean) ? date.join("-") : post.spec.publishTime.slice(0, 10);
+  const date = new Date(post.spec.publishTime);
+  if (Number.isFinite(date.getTime())) {
+    const parts = Object.fromEntries(publicationDay.formatToParts(date).map(part => [part.type, part.value]));
+    time.dateTime = date.toISOString();
+    time.textContent = `${parts.year}-${parts.month}-${parts.day}`;
+  }
   const excerpt = post.spec.excerpt;
   const description = excerpt?.autoGenerate === false ? excerpt.raw?.trim() : "";
   if (description) node.querySelector(".info-2 .info-item-1").textContent = description;

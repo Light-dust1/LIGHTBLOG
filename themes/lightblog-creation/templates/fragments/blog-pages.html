@@ -78,8 +78,7 @@
           <div class="shuoshuo-item-header">
             <div class="shuoshuo-avatar"><img class="no-lightbox" th:src="${entry.owner?.avatar ?: site.logo ?: #theme.assets('/covers/tide-avatar.webp')}" alt=""></div>
             <div class="shuoshuo-info"><div class="shuoshuo-author" th:text="${entry.owner?.displayName ?: site.title}"></div>
-              <time class="shuoshuo-date" th:if="${entry.spec.publishTime != null}" th:datetime="${entry.spec.publishTime}"
-                    th:title="${#temporals.format(entry.spec.publishTime,'yyyy-MM-dd HH:mm:ss')}" th:text="${#temporals.format(entry.spec.publishTime,'yyyy-MM-dd')}"></time></div>
+              <time th:replace="~{fragments/blog-index :: publicationTime(${entry.spec.publishTime}, 'shuoshuo-date', '')}"></time></div>
           </div>
           <div class="shuoshuo-content" th:utext="${postFinder.content(entry.metadata.name)?.content}"></div>
           <div class="shuoshuo-footer" th:classappend="${#lists.isEmpty(entry.tags) ? 'flex-end' : 'flex-between'}">

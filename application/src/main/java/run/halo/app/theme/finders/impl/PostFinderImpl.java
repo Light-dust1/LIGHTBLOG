@@ -3,6 +3,9 @@ package run.halo.app.theme.finders.impl;
 import static run.halo.app.extension.PageRequestImpl.ofSize;
 import static run.halo.app.extension.index.query.Queries.*;
 
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.stream.Collectors;
@@ -24,7 +27,6 @@ import run.halo.app.extension.index.query.Condition;
 import run.halo.app.extension.index.query.Queries;
 import run.halo.app.extension.router.selector.FieldSelector;
 import run.halo.app.extension.router.selector.LabelSelector;
-import run.halo.app.infra.utils.HaloUtils;
 import run.halo.app.infra.utils.JsonUtils;
 import run.halo.app.infra.utils.SortUtils;
 import run.halo.app.theme.finders.Finder;
@@ -290,19 +292,41 @@ class PostFinderImpl implements PostFinder {
             labelSelectorBuilder.eq(Post.ARCHIVE_MONTH_LABEL, month);
         }
         listOptions.setLabelSelector(labelSelectorBuilder.build());
+        return listArchives(page, size, listOptions, ZoneId.systemDefault());
+    }
+
+    Mono<ListResult<PostArchiveVo>> archivesInZone(Integer page, Integer size, String year, String month, ZoneId zone) {
+        var query = notHiddenPostQuery();
+        if (StringUtils.isNotBlank(year)) {
+            var monthSelected = StringUtils.isNotBlank(month);
+            var monthValue = monthSelected ? Integer.parseInt(month) : 1;
+            if (monthValue < 1 || monthValue > 12) {
+                return Mono.just(new ListResult<>(pageNullSafe(page), sizeNullSafe(size), 0, List.of()));
+            }
+            var start = LocalDate.of(Integer.parseInt(year), monthValue, 1);
+            var end = monthSelected ? start.plusMonths(1) : start.plusYears(1);
+            query = and(query,
+                    greaterThan("spec.publishTime", start.atStartOfDay(zone).toInstant(), true),
+                    lessThan("spec.publishTime", end.atStartOfDay(zone).toInstant()));
+        }
+        return listArchives(page, size, ListOptions.builder().fieldQuery(query).build(), zone);
+    }
+
+    private Mono<ListResult<PostArchiveVo>> listArchives(Integer page, Integer size, ListOptions listOptions, ZoneId zone) {
         var pageRequest = PageRequestImpl.of(pageNullSafe(page), sizeNullSafe(size), archiveSort());
+        var month = DateTimeFormatter.ofPattern("MM", Locale.ROOT).withZone(zone);
         return postPublicQueryService
                 .list(listOptions, pageRequest)
                 .map(list -> {
                     Map<String, List<ListedPostVo>> yearPosts = list.get()
                             .collect(Collectors.groupingBy(
-                                    post -> HaloUtils.getYearText(post.getSpec().getPublishTime())));
+                                    post -> String.valueOf(post.getSpec().getPublishTime().atZone(zone).getYear())));
                     List<PostArchiveVo> postArchives = yearPosts.entrySet().stream()
                             .map(entry -> {
                                 String key = entry.getKey();
                                 // archives by month
                                 Map<String, List<ListedPostVo>> monthPosts = entry.getValue().stream()
-                                        .collect(Collectors.groupingBy(post -> HaloUtils.getMonthText(
+                                        .collect(Collectors.groupingBy(post -> month.format(
                                                 post.getSpec().getPublishTime())));
                                 // convert to archive year month value objects
                                 List<PostArchiveYearMonthVo> monthArchives = monthPosts.entrySet().stream()

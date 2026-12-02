@@ -4,8 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
+import static run.halo.app.extension.index.query.Queries.*;
 
 import java.time.Instant;
+import java.time.ZoneId;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -104,6 +106,28 @@ class PostFinderImplTest {
         assertThat(items.get(1).getYear()).isEqualTo("2021");
         assertThat(items.get(1).getMonths()).hasSize(1);
         assertThat(items.get(1).getMonths().get(0).getMonth()).isEqualTo("01");
+    }
+
+    @Test
+    void archivePeriodsUseTheSelectedCalendarRatherThanTheProcessTimeZone() {
+        var previous = post(1);
+        previous.getSpec().setPublishTime(Instant.parse("2024-12-31T15:59:59Z"));
+        var boundary = post(2);
+        boundary.getSpec().setPublishTime(Instant.parse("2024-12-31T16:00:00Z"));
+        var selected = List.of(ListedPostVo.from(boundary), ListedPostVo.from(previous));
+        when(publicQueryService.list(any(), any(PageRequest.class)))
+                .thenReturn(Mono.just(new ListResult<>(1, 10, selected.size(), selected)));
+
+        var archives = postFinder.archivesInZone(1, 10, "2025", "01", ZoneId.of("Asia/Shanghai"))
+                .block();
+        var options = ArgumentCaptor.forClass(ListOptions.class);
+        verify(publicQueryService).list(options.capture(), any(PageRequest.class));
+        assertThat(options.getValue().getFieldSelector().query()).hasToString(and(
+                notEqual("status.hideFromList", true),
+                greaterThan("spec.publishTime", Instant.parse("2024-12-31T16:00:00Z"), true),
+                lessThan("spec.publishTime", Instant.parse("2025-01-31T16:00:00Z"))).toString());
+        assertThat(archives.getItems()).extracting(PostArchiveVo::getYear).containsExactly("2025", "2024");
+        assertThat(archives.getItems().getFirst().getMonths().getFirst().getMonth()).isEqualTo("01");
     }
 
     @Test

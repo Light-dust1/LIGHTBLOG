@@ -111,7 +111,7 @@
       <div class="toc-content"><ol class="toc"></ol></div>
     </div><div class="card-widget card-recent-post"><div class="item-headline"><i class="fas fa-history"></i><span>最新文章</span></div>
     <div class="aside-list"><div class="aside-list-item" th:each="item : ${postFinder.list({'page':1,'size':5,'sort':{'spec.publishTime,desc','metadata.name,desc'}}).items}" th:classappend="${#strings.isEmpty(item.spec.cover) ? 'no-cover' : ''}">
-      <a class="thumbnail" th:if="${not #strings.isEmpty(item.spec.cover)}" th:href="@{${item.status.permalink}}" th:title="${item.spec.title}"><img loading="lazy" th:src="${item.spec.cover}" th:alt="${item.spec.title}" th:data-error-cover="${#theme.assets('/butterfly/404.jpg')}"></a><div class="content"><a class="title" th:href="@{${item.status.permalink}}" th:text="${item.spec.title}"></a><time th:if="${item.spec.publishTime != null}" th:text="${#temporals.format(item.spec.publishTime,'yyyy-MM-dd')}"></time></div></div></div></div>
+      <a class="thumbnail" th:if="${not #strings.isEmpty(item.spec.cover)}" th:href="@{${item.status.permalink}}" th:title="${item.spec.title}"><img loading="lazy" th:src="${item.spec.cover}" th:alt="${item.spec.title}" th:data-error-cover="${#theme.assets('/butterfly/404.jpg')}"></a><div class="content"><a class="title" th:href="@{${item.status.permalink}}" th:text="${item.spec.title}"></a><time th:replace="~{fragments/blog-index :: publicationTime(${item.spec.publishTime}, null, '发表于 ')}"></time></div></div></div></div>
     <th:block th:if="${post == null}">
       <th:block th:with="terms=${categoryFinder.listAsTree()}">
         <div class="card-widget card-categories" th:unless="${#lists.isEmpty(terms)}">
@@ -144,7 +144,7 @@
         <a class="article-title" th:href="@{${entry.status.permalink}}" th:title="${entry.spec.title}"><i th:if="${entry.spec.pinned}" class="fas fa-thumbtack sticky" aria-label="置顶"></i><th:block th:text="${entry.spec.title}"></th:block></a>
         <div class="article-meta-wrap">
           <span class="post-meta-date"><i class="far fa-calendar-alt"></i><span class="article-meta-label">发表于</span>
-            <time th:datetime="${entry.spec.publishTime}" th:title="|发表于 ${#temporals.format(entry.spec.publishTime,'yyyy-MM-dd HH:mm:ss')}|" th:text="${#temporals.format(entry.spec.publishTime,'yyyy-MM-dd')}"></time></span>
+            <time th:replace="~{fragments/blog-index :: publicationTime(${entry.spec.publishTime}, 'post-meta-date-created', '发表于 ')}"></time></span>
           <span class="article-meta" th:unless="${#lists.isEmpty(entry.categories)}"><span class="article-meta-separator">|</span>
             <th:block th:each="term,pos : ${entry.categories}"><i class="fas fa-inbox"></i><a class="article-meta__categories" th:href="@{${term.status.permalink}}" th:text="${term.spec.displayName}"></a><i th:unless="${pos.last}" class="fas fa-angle-right article-meta-link"></i></th:block>
           </span>
@@ -162,7 +162,7 @@
 </th:block>
 <th:block th:fragment="blogFooter">
 <footer id="footer" style="background:transparent"
-        th:with="currentYear=${#temporals.year(#temporals.createNow())}, launchDate=${theme.config?.reader?.blogStartDate},
+        th:with="currentYear=${#temporals.year(#temporals.createNowForTimeZone('Asia/Shanghai'))}, launchDate=${theme.config?.reader?.blogStartDate},
                  launchYear=${not #strings.isEmpty(launchDate) and #strings.length(launchDate) == 10 ? #strings.substring(launchDate,0,4) : null},
                  since=${launchYear != null and (launchYear matches '[0-9]{4}') and launchYear < #strings.toString(currentYear) ? launchYear + ' - ' : ''}">
   <div class="footer-other"><div class="footer-copyright"><span class="copyright">©&nbsp;<th:block th:text="|${since}${currentYear} By ${theme.config?.reader?.authorName ?: site.title}|"></th:block></span>
@@ -188,9 +188,8 @@
     <img loading="lazy" th:alt="${entry.spec.title}" th:src="${entry.spec.cover}" th:data-error-cover="${#theme.assets('/butterfly/404.jpg')}">
   </a>
   <div class="article-sort-item-info">
-    <div class="article-sort-item-time"><i class="far fa-calendar-alt"></i><time class="post-meta-date-created"
-      th:datetime="${entry.spec.publishTime}" th:title="|发表于 ${#temporals.format(entry.spec.publishTime,'yyyy-MM-dd HH:mm:ss')}|"
-      th:text="${#temporals.format(entry.spec.publishTime,'yyyy-MM-dd')}"></time></div>
+    <div class="article-sort-item-time"><i class="far fa-calendar-alt"></i><time
+      th:replace="~{fragments/blog-index :: publicationTime(${entry.spec.publishTime}, 'post-meta-date-created', '发表于 ')}"></time></div>
     <a class="article-sort-item-title" th:href="@{${entry.status.permalink}}" th:title="${entry.spec.title}" th:text="${entry.spec.title}"></a>
   </div>
 </div>

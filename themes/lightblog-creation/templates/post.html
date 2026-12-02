@@ -65,7 +65,7 @@
           <div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> <time></time></div>
             <div class="info-item-2"></div></div><div class="info-2"><div class="info-item-1"></div></div></div></a></template>
       </div>
-      <script type="module" th:src="${#theme.assets('/butterfly/related-posts.mjs')}"></script>
+      <script type="module" th:src="${#theme.assets('/butterfly/related-posts.mjs')} + '?v=' + ${theme.spec.version}"></script>
     </th:block>
     <th:block th:replace="~{fragments/blog-comments :: panel('Post', ${post})}"></th:block>
   </div><aside th:replace="~{fragments/butterfly :: blogSidebar}"></aside></main>

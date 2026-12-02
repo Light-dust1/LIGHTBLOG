@@ -8,8 +8,8 @@
          th:with="chronological=${category != null or tag != null ? postFinder.list({'page':entries.page,'size':entries.size,'categoryName':category?.metadata?.name,'tagName':tag?.metadata?.name,'sort':{'spec.publishTime,desc','metadata.name,desc'}}) : entries}">
       <div class="article-sort-title" th:text="${category != null ? '分类 - ' + title : (tag != null ? '标签 - ' + title : title)}"></div>
       <div class="article-sort">
-        <th:block th:each="entry,it : ${chronological.items}" th:with="year=${#temporals.format(entry.spec.publishTime,'yyyy')}">
-          <div class="article-sort-item year" th:if="${it.first or year != #temporals.format(chronological.items[it.index - 1].spec.publishTime,'yyyy')}" th:text="${year}"></div>
+        <th:block th:each="entry,it : ${chronological.items}" th:with="year=${#temporals.format(entry.spec.publishTime,'yyyy','Asia/Shanghai')}">
+          <div class="article-sort-item year" th:if="${it.first or year != #temporals.format(chronological.items[it.index - 1].spec.publishTime,'yyyy','Asia/Shanghai')}" th:text="${year}"></div>
           <div th:replace="~{fragments/butterfly :: sortedEntry(${entry})}"></div>
         </th:block>
       </div>
