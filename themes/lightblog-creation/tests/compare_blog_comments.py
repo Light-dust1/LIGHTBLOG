@@ -108,7 +108,8 @@ def reference_thread(route):
         if index == 9:
             root["comment"] = ("<p>旧公式 <math><semantics><mrow><msup><mi>x</mi><mn>3</mn></msup></mrow>"
                                '<annotation encoding="application/x-tex">x^3</annotation></semantics></math>'
-                               ' 和 H<sub>2</sub>O 19<sup>th</sup></p>')
+                               ' 和 H<sub>2</sub>O 19<sup>th</sup> <span class="spoiler" tabindex="-1">'
+                               '外层 <span class="spoiler" tabindex="-1">内层</span> 尾</span></p>')
         root["children"] = [{
             **comment(child, label, 20 + minute), "rid": name, "pid": quoted or name,
             "reply_user": {"nick": names[quoted] if quoted else nick},
@@ -120,7 +121,8 @@ def reference_thread(route):
 
 
 def pagination(browser, url, width, reference):
-    page = browser.new_page(viewport={"width": width, "height": 860}, locale="zh-CN")
+    touch = width == 390
+    page = browser.new_page(viewport={"width": width, "height": 860}, locale="zh-CN", has_touch=touch)
     try:
         if reference:
             page.route("**/api/comment?**", reference_thread)
@@ -144,6 +146,29 @@ def pagination(browser, url, width, reference):
           return [node.localName, Math.round(rect.width), Math.round(rect.height),
             style.fontSize, style.verticalAlign];
         })""")
+        spoiler = published.locator("p > .spoiler")
+        nested = spoiler.locator(":scope > .spoiler")
+        expect(spoiler).to_have_attribute("tabindex", "-1")
+        expect(nested).to_have_text("内层")
+        expect(nested).to_have_attribute("tabindex", "-1")
+        mask = spoiler.evaluate("node => getComputedStyle(node).color")
+        expect(spoiler).to_have_css("background-color", mask)
+        if touch:
+            spoiler.tap(position={"x": 3, "y": 4})
+        else:
+            spoiler.hover(position={"x": 3, "y": 4})
+            expect(spoiler).to_have_css("background-color", mask)
+            spoiler.click(position={"x": 3, "y": 4})
+        expect(spoiler).to_be_focused()
+        expect(spoiler).to_have_css("background-color", "rgba(0, 0, 0, 0)")
+        expect(nested).to_have_css("background-color", mask)
+        panel.locator(".wl-count").click()
+        expect(spoiler).not_to_be_focused()
+        expect(spoiler).to_have_css("background-color", mask)
+        formatting.append(spoiler.evaluate("""node => {
+          const rect = node.getBoundingClientRect(), style = getComputedStyle(node);
+          return [Math.round(rect.width), Math.round(rect.height), style.borderRadius, style.backgroundColor];
+        }"""))
         first_page = cards.evaluate_all("cards => cards.map(card => card.id)")
         load_more.click()
         expect(cards).to_have_count(11)
@@ -180,4 +205,4 @@ if __name__ == "__main__":
                 reference = pagination(browser, args.reference, width, True)
                 local = pagination(browser, args.pagination_url, width, False)
                 assert reference == local, (width, reference, local)
-                print(width, "Waline comment total, two pages, reply targets, formula and scripts matched", flush=True)
+                print(width, "Waline comment total, reply targets, formula, scripts and spoiler interaction matched", flush=True)

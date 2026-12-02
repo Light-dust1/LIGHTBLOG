@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createCommentMarkdown} from '../templates/assets/butterfly/waline/comment-markdown.mjs';
 import {MarkdownParser, mathExtensions, renderMath, renderMarkdown} from '../templates/assets/butterfly/waline/waline-halo.mjs';
 
-const {markdown, markdownWithMath} = createCommentMarkdown(MarkdownParser, mathExtensions, renderMath);
+const {markdown, displayMarkdown} = createCommentMarkdown(MarkdownParser, mathExtensions, renderMath);
 
 test('comment publication recognizes script notation from Waline', () => {
   const fixtures = [
@@ -26,7 +26,30 @@ test('publication keeps formula rendering and fenced code separate from script n
   const safeForStorage = markdown(draft);
   assert.match(safeForStorage, /H<sub>2<\/sub>O and \$x\^2\$/u);
   assert.match(safeForStorage, /<code class="language-md">H~2~O 19\^th\^\n<\/code>/u);
-  assert.match(markdownWithMath(draft), /<msup><mi>x<\/mi><mn>2<\/mn><\/msup>/u);
+  assert.match(displayMarkdown(draft), /<msup><mi>x<\/mi><mn>2<\/mn><\/msup>/u);
   assert.equal(renderMarkdown('H~2~O 19^th^', {emojiMap: {}, highlighter: null, texRenderer: null}),
     '<p>H<del>2</del>O 19^th^</p>\n');
+});
+
+test('published spoilers match Waline marker pairing while storage retains the Markdown', () => {
+  const span = text => `<span class="spoiler" tabindex="-1">${text}</span>`;
+  const fixtures = [
+    ['!!a !!b!! c!!', span(`a ${span('b')} c`)],
+    ['!!a!!!!b!!', span('a') + span('b')],
+    ['!!!!a!!!!', span(span('a'))],
+    ['!!!a!!!', '!' + span('a') + '!'],
+    ['!!a!!!!!', span('a') + '!!!'],
+    ['!!a !!b!!', '!!a ' + span('b')],
+    ['!! a !! and !!!!', '!! a !! and !!!!'],
+    ['!!a **b!! c**', span('a **b') + ' c**'],
+    ['**a !!b** c!!', '<strong>a !!b</strong> c!!'],
+    ['!!a [b](https://example.org)!!', span('a <a href="https://example.org">b</a>')],
+    [String.raw`\!!a!! or !!a\!!`, '!!a!! or !!a!!'],
+    ['a!!(b)!!z', 'a!!(b)!!z'],
+    ['中!!例!!文', '中' + span('例') + '文'],
+    ['a!!(b)!!z and 中!!例!!文', 'a!!(b)' + span('z and 中') + '例!!文'],
+    ['`!!a!!` and !!H~2~O!!', '<code>!!a!!</code> and ' + span('H<sub>2</sub>O')],
+  ];
+  for (const [raw, expected] of fixtures) assert.equal(displayMarkdown(raw), `<p>${expected}</p>\n`, raw);
+  assert.equal(markdown('!!a **b**!!'), '<p>!!a <strong>b</strong>!!</p>\n');
 });

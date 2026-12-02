@@ -100,7 +100,8 @@ def verify_blog_comments(console, visitor, base, publish):
         external_url = "https://example.org/qa-comment-link"
         raw = ('论证 **重点** 和 H~2~O、x^2^、~~划掉~~，行内公式 $x^2$，代码 `$x^2$`\n\n'
                '$$\\frac{1}{2}$$\n\n```js\nconst answer = 42;\n```\n\n'
-               f'[站外]({external_url} "引用资料") [站内](/archives) [正文](#article-container)')
+               f'[站外]({external_url} "引用资料") [站内](/archives) [正文](#article-container)\n\n'
+               '剧透 !!试验结果!!')
         wrap.locator(".wl-editor").fill(raw)
         with visitor.expect_response(lambda r: r.url == public and r.request.method == "POST") as posted:
             wrap.get_by_role("button", name="提交", exact=True).click()
@@ -115,11 +116,13 @@ def verify_blog_comments(console, visitor, base, publish):
         assert '<s>划掉</s>' in created["spec"]["content"]
         assert "<math" not in created["spec"]["content"] and "<code>$x^2$</code>" in created["spec"]["content"]
         assert "$x^2$" in created["spec"]["raw"] and "$$\\frac{1}{2}$$" in created["spec"]["raw"]
+        assert "!!试验结果!!" in created["spec"]["content"] and 'class="spoiler"' not in created["spec"]["content"]
         assert '<a href="#article-container">正文</a>' in created["spec"]["content"]
         assert '<a href="/archives">站内</a>' in created["spec"]["content"]
         pending = wrap.locator(".wl-card-item").filter(has_text="博客访客")
         expect(pending).to_contain_text("审核")
         expect(pending.locator(".wl-content math")).to_have_count(2)
+        expect(pending.locator(".wl-content .spoiler")).to_have_text("试验结果")
         query = f"?group=content.halo.run&version=v1alpha1&kind=Post&name={name}"
         listed = visitor.request.get(public + query)
         assert not listed.json()["items"]
@@ -151,6 +154,15 @@ def verify_blog_comments(console, visitor, base, publish):
         expect(comment.locator("math msup mi")).to_have_text("x")
         expect(comment.locator('math[display="block"] mfrac mn')).to_have_text(["1", "2"])
         expect(comment.locator("p code")).to_have_text("$x^2$")
+        spoiler = comment.locator(".spoiler")
+        expect(spoiler).to_have_attribute("tabindex", "-1")
+        expect(spoiler).to_have_css("background-color", spoiler.evaluate("node => getComputedStyle(node).color"))
+        spoiler.click()
+        expect(spoiler).to_be_focused()
+        expect(spoiler).to_have_css("background-color", "rgba(0, 0, 0, 0)")
+        visitor.locator(".comment-headline").click()
+        expect(spoiler).not_to_be_focused()
+        expect(spoiler).to_have_css("background-color", spoiler.evaluate("node => getComputedStyle(node).color"))
         external = comment.get_by_role("link", name="站外")
         expect(external).to_have_attribute("title", "引用资料")
         expect(external).to_have_attribute("target", "_blank")
@@ -179,7 +191,7 @@ def verify_blog_comments(console, visitor, base, publish):
         assert unliked.value.ok, unliked.value.text()
         expect(card.locator(".wl-like")).to_have_text("0")
         card.locator(".wl-reply").click()
-        wrap.locator(".wl-editor").fill("这里是楼中楼 $y^2$ 和 H~2~O")
+        wrap.locator(".wl-editor").fill("这里是楼中楼 $y^2$ 和 H~2~O !!回复剧透!!")
         with visitor.expect_response(lambda r: r.url == public + "/" + root_id + "/reply" and r.request.method == "POST") as responded:
             wrap.get_by_role("button", name="提交", exact=True).click()
         assert responded.value.ok, responded.value.text()
@@ -189,6 +201,7 @@ def verify_blog_comments(console, visitor, base, publish):
         expect(card.locator(".wl-quote")).to_contain_text("这里是楼中楼")
         expect(card.locator(".wl-quote math msup mi")).to_have_text("y")
         expect(card.locator(".wl-quote sub")).to_have_text("2")
+        expect(card.locator(".wl-quote .spoiler")).to_have_text("回复剧透")
         wrap.get_by_role("button", name="按正序").click()
         expect(wrap.locator(".wl-sort .active")).to_have_text("按正序")
         expect(wrap.locator(".wl-edit")).to_have_count(0)
@@ -201,7 +214,7 @@ def verify_blog_comments(console, visitor, base, publish):
         draft = editor.locator(".wl-editor")
         expect(draft).to_have_value(raw)
         expect(editor.get_by_title("预览")).to_have_count(0)
-        draft.fill("管理员已修改 $z^3$ 和 19^th^\n\n")
+        draft.fill("管理员已修改 $z^3$ 和 19^th^ !!更新剧透!!\n\n")
         draft.press("End")
         with console.expect_response("**/console.api.storage.halo.run/v1alpha1/attachments/-/upload") as attached:
             editor.locator('input[type="file"]').set_input_files(comment_image())
@@ -215,6 +228,7 @@ def verify_blog_comments(console, visitor, base, publish):
         expect(entry.locator(".wl-content").first).to_contain_text("管理员已修改")
         expect(entry.locator(".wl-content").first.locator("math msup mi")).to_have_text("z")
         expect(entry.locator(".wl-content").first.locator("sup")).to_have_text("th")
+        expect(entry.locator(".wl-content").first.locator(".spoiler")).to_have_text("更新剧透")
         picture = entry.locator(".wl-content img").first
         expect(picture).to_be_visible()
         assert picture.evaluate("image => image.decode().then(() => image.naturalWidth === 1)")
@@ -316,8 +330,8 @@ def verify_blog_comment_counts(console, visitor, base, publish):
     for index in range(13):
         extra = {}
         if index == 9:
-            extra = {"raw": "旧公式 $x^3$ 和 H~2~O 19^th^",
-                     "content": "<p>旧公式 $x^3$ 和 H<s>2</s>O 19^th^</p>\n"}
+            extra = {"raw": "旧公式 $x^3$ 和 H~2~O 19^th^ !!外层 !!内层!! 尾!!",
+                     "content": "<p>旧公式 $x^3$ 和 H<s>2</s>O 19^th^ !!外层 !!内层!! 尾!!</p>\n"}
         if index == 10:
             extra = {"raw": "旧公式 $x^4$", "content": "<p>外部发布的正文 $10$</p>"}
         create("Comment", f"count-root-{index:02d}", f"分页留言 {index:02d}", index,
@@ -347,6 +361,7 @@ def verify_blog_comment_counts(console, visitor, base, publish):
     expect(wrap.locator("#count-root-09 > .wl-card .wl-content math msup mn")).to_have_text("3")
     expect(wrap.locator("#count-root-09 > .wl-card .wl-content sub")).to_have_text("2")
     expect(wrap.locator("#count-root-09 > .wl-card .wl-content sup")).to_have_text("th")
+    expect(wrap.locator("#count-root-09 > .wl-card .wl-content .spoiler > .spoiler")).to_have_text("内层")
     expect(wrap.locator("#count-root-10 > .wl-card .wl-content").first).to_have_text("外部发布的正文 $10$")
     expect(wrap.locator("#count-root-00")).to_have_count(0)
     more.click()

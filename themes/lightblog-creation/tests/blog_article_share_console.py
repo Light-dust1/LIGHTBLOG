@@ -275,7 +275,8 @@ def verify_blog_site_cards(console, visitor, base):
           const response = await fetch(url, {cache:'no-store'});
           if (!response.ok) return false;
           const html = new DOMParser().parseFromString(await response.text(), 'text/html');
-          return html.title.endsWith(subtitle) && html.querySelector('meta[property="og:description"]')?.content === summary;
+          return html.title.endsWith(subtitle) && html.querySelector('meta[property="og:description"]')?.content === summary
+            && html.querySelector('meta[name="description"]')?.content === summary;
         }""", arg={"url": url, "subtitle": subtitle, "summary": summary})
         for path, title in (("/?channel=blog", "Lottery QA"), ("/archives", "Archives"),
                             ("/categories", "categories"), ("/tags", "tags"), ("/?channel=blog&view=links", "link"),

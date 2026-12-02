@@ -107,6 +107,14 @@ function safeHTML(html, display = false, preview = false) {
           continue;
         }
       }
+      if (display && !inCode && node.tagName === 'SPAN' && node.classList.contains('spoiler')) {
+        const spoiler = document.createElement('span');
+        spoiler.className = 'spoiler';
+        spoiler.tabIndex = -1;
+        copy(node.childNodes, spoiler);
+        destination.append(spoiler);
+        continue;
+      }
       if (!allowed.has(node.tagName)) { copy(node.childNodes, destination, inCode); continue; }
       const element = document.createElement(node.tagName === 'DEL' ? 's' : node.localName);
       const codeBlock = node.tagName === 'CODE' && destination.tagName === 'PRE';
@@ -149,10 +157,10 @@ function commentContent(settings, spec) {
   const content = spec.content || '';
   const raw = spec.raw;
   // Retain separately authored HTML, and recognize HTML from either theme renderer.
-  if (raw && /[$~^]/u.test(raw)) {
+  if (raw && /[$~^]|!!/u.test(raw)) {
     const stored = safeHTML(settings.markdown(raw));
     if (content === stored || content === safeHTML(settings.legacyMarkdown(raw))) {
-      return raw.includes('$') ? safeHTML(settings.markdownWithMath(raw), true) : safeHTML(stored, true);
+      return (raw.includes('$') || raw.includes('!!')) ? safeHTML(settings.displayMarkdown(raw), true) : safeHTML(stored, true);
     }
   }
   return safeHTML(content, true);
