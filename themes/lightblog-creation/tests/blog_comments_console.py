@@ -12,6 +12,8 @@ COMMENT_TASK_LIST = "3. [ ] 待核对\n4. [X] **已核对**\n   - [x] 子任务"
 COMMENT_ORDERED_CONTINUATION = "4) 开始\n   8. 正文继续\n   9. **同一条目**"
 COMMENT_EMOJI = "表情 :smile: :heart: :) :unknown:"
 COMMENT_EMOJI_PUBLISHED = "表情 😄 ❤️ 😃 :unknown:"
+COMMENT_BARE_URL = "https://example.org/qa-bare/path:?term=a_b~#part:"
+COMMENT_BARE_HISTORICAL = "https://example.org/old-comment/path:"
 COUNT_REPLIES = (
     ("count-direct", 0, "直接回复", None, True, False),
     ("count-nested", 0, "嵌套回复", "count-direct", True, False),
@@ -60,7 +62,7 @@ def verify_blog_comments(console, visitor, base, publish):
         visitor.remove_listener("request", capture_module)
         versioned = {urlsplit(url).path.rsplit("/", 1)[-1]: parse_qs(urlsplit(url).query) for url in module_requests}
         assert set(versioned) == {"mount.mjs", "transport.mjs", "attachment.mjs", "waline-halo.mjs",
-                                  "comment-markdown.mjs", "comment-emoji.mjs"}, versioned
+                                  "comment-markdown.mjs", "comment-emoji.mjs", "comment-links.mjs"}, versioned
         assert versioned["mount.mjs"].get("v") and all(query == versioned["mount.mjs"] for query in versioned.values())
         login = wrap.get_by_role("button", name="登录", exact=True)
         login.click()
@@ -116,6 +118,7 @@ def verify_blog_comments(console, visitor, base, publish):
                '$$\\frac{1}{2}$$\n\n```js\nconst answer = 42;\n```\n\n'
                f'[站外]({external_url} "引用资料") [站内](/archives) [正文](#article-container)\n\n'
                f'剧透 !!试验结果!! 与 a~~~删除~~~b\n\n"新留言" -- 测试... (tm)\n\n{COMMENT_EMOJI}\n\n'
+               f"裸网址 {COMMENT_BARE_URL}。紧接正文，另有 www.example.org\n\n"
                f"新网址 <{LINK_PUNCTUATION_URL}> 和 <code>... -- 'box'</code>\n\n"
                f"{COMMENT_TASK_LIST}\n\n{COMMENT_ORDERED_CONTINUATION}")
         wrap.locator(".wl-editor").fill(raw)
@@ -137,6 +140,7 @@ def verify_blog_comments(console, visitor, base, publish):
         assert '"新留言" -- 测试... (tm)' in created["spec"]["raw"]
         assert ' -- 测试... (tm)' in created["spec"]["content"]
         assert COMMENT_EMOJI in created["spec"]["raw"] and COMMENT_EMOJI in created["spec"]["content"]
+        assert f"裸网址 {COMMENT_BARE_URL}。紧接正文" in created["spec"]["raw"]
         assert "<code>... -- 'box'</code>" in created["spec"]["content"]
         assert '<ol start="3">' in created["spec"]["content"] and '[ ] 待核对' in created["spec"]["content"]
         assert '开始<br>8. 正文继续<br>9. <strong>同一条目</strong>' in created["spec"]["content"]
@@ -177,6 +181,11 @@ def verify_blog_comments(console, visitor, base, publish):
         expect(comment.locator("p").filter(has_text="剧透")).to_contain_text("a~删除~b")
         expect(comment.locator("p").filter(has_text="新留言")).to_have_text("“新留言” – 测试… ™")
         expect(comment.locator("p").filter(has_text="表情")).to_have_text(COMMENT_EMOJI_PUBLISHED)
+        bare_paragraph = comment.locator("p").filter(has_text="裸网址")
+        expect(bare_paragraph.locator("a")).to_have_count(1)
+        bare_link = bare_paragraph.get_by_role("link", name=COMMENT_BARE_URL)
+        expect(bare_link).to_have_attribute("href", COMMENT_BARE_URL)
+        expect(bare_paragraph).to_have_text(f"裸网址 {COMMENT_BARE_URL}。紧接正文，另有 www.example.org")
         expect(comment.get_by_role("link", name=LINK_PUNCTUATION_LABEL)).to_have_attribute("href", LINK_PUNCTUATION_URL)
         expect(comment.locator("p").last.locator("code")).to_have_text("… – ‘box’")
         expect(comment.locator("math")).to_have_count(2)
@@ -217,6 +226,18 @@ def verify_blog_comments(console, visitor, base, publish):
             popup.close()
         finally:
             visitor.context.unroute(external_url)
+        network_url = COMMENT_BARE_URL.split("#", 1)[0]
+        visitor.context.route(network_url, lambda route: route.fulfill(
+            content_type="text/html; charset=utf-8", body="<p>裸网址跳转验收</p>"))
+        try:
+            with visitor.expect_popup() as opened:
+                bare_link.click()
+            popup = opened.value
+            popup.wait_for_url(COMMENT_BARE_URL)
+            expect(popup.locator("p")).to_have_text("裸网址跳转验收")
+            popup.close()
+        finally:
+            visitor.context.unroute(network_url)
         comment.get_by_role("link", name="正文").click()
         visitor.wait_for_url(article + "#article-container")
         assert "blog-comment@example.invalid" not in visitor.request.get(public + query).text()
@@ -393,6 +414,10 @@ def verify_blog_comment_counts(console, visitor, base, publish):
     subject = {"group": "content.halo.run", "version": "v1alpha1", "kind": "Post", "name": COUNT_SUBJECT}
     for index in range(13):
         extra = {}
+        if index == 1:
+            extra = {"raw": f"旧裸网址 {COMMENT_BARE_HISTORICAL}。",
+                     "content": (f'<p>旧裸网址 <a href="{COMMENT_BARE_HISTORICAL}%E3%80%82">'
+                                 f"{COMMENT_BARE_HISTORICAL}。</a></p>\n")}
         if index == 2:
             extra = {"raw": COMMENT_EMOJI, "content": f"<p>{COMMENT_EMOJI}</p>\n"}
         if index == 3:
@@ -441,6 +466,9 @@ def verify_blog_comment_counts(console, visitor, base, publish):
     expect(total).to_have_text("15")
     expect(roots).to_have_count(10)
     expect(roots.first).to_have_attribute("id", "count-root-10")
+    previous_link = wrap.locator("#count-root-01 > .wl-card .wl-content a")
+    expect(previous_link).to_have_attribute("href", COMMENT_BARE_HISTORICAL)
+    expect(previous_link).to_have_text(COMMENT_BARE_HISTORICAL)
     expect(wrap.locator("#count-root-02 > .wl-card .wl-content")).to_have_text(COMMENT_EMOJI_PUBLISHED)
     expect(wrap.locator("#count-root-03 > .wl-card .wl-content ol")).to_have_attribute("start", "7")
     numbered = wrap.locator('#count-root-04 > .wl-card .wl-content ol[start="4"]')

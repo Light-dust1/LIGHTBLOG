@@ -1,5 +1,8 @@
 const version = new URL(import.meta.url).search;
-const {hasCommentEmoji, splitCommentEmoji} = await import(new URL('comment-emoji.mjs' + version, import.meta.url));
+const [{hasCommentEmoji, splitCommentEmoji}, {hasBareWebLink, publishedWebLinks}] = await Promise.all([
+  import(new URL('comment-emoji.mjs' + version, import.meta.url)),
+  import(new URL('comment-links.mjs' + version, import.meta.url)),
+]);
 
 const scriptTags = {'~': 'sub', '^': 'sup'};
 const unescapedSpace = /(?:^|[^\\])(?:\\\\)*\s/u;
@@ -176,11 +179,11 @@ export function createCommentMarkdown(MarkdownParser, mathExtensions, renderMath
   const previous = new MarkdownParser({breaks: true}, publicationScripts);
   const previousNumbered = new MarkdownParser({breaks: true}, publicationScripts, literalLists);
   const stored = new MarkdownParser({breaks: true}, publicationScripts, literalLists, orderedContinuation);
-  const displayed = new MarkdownParser({breaks: true}, publicationScripts, publicationPairs, literalLists, orderedContinuation,
+  const displayed = new MarkdownParser({breaks: true}, publicationScripts, publicationPairs, literalLists, orderedContinuation, publishedWebLinks,
     {extensions: mathExtensions(renderMath), walkTokens: applyPublicationTypography});
   return {
     usesDisplayMarkdown: raw => listMarkdown.test(raw) || numberedLine.test(raw) ||
-      /[$~^'"]|!!|\((?:c|r|tm)\)/iu.test(raw) || rarePunctuation.test(raw) || hasCommentEmoji(raw),
+      /[$~^'"]|!!|\((?:c|r|tm)\)/iu.test(raw) || rarePunctuation.test(raw) || hasCommentEmoji(raw) || hasBareWebLink(raw),
     previousListMarkdown: raw => listMarkdown.test(raw) ? previous.parse(raw) : undefined,
     previousNumberedMarkdown: raw => numberedLine.test(raw) ? previousNumbered.parse(raw) : undefined,
     markdown: raw => stored.parse(raw),
@@ -241,7 +244,7 @@ function formatInlineTypography(tokens) {
         if (!token.inRawBlock) rawTag = undefined;
         else rawTag ??= /^<(pre|code|kbd|script)(?=[\s>])/i.exec(token.raw)?.[1].toLowerCase();
       }
-      const automaticLink = token.type === 'link' && token.autolink;
+      const automaticLink = token.autolink === true;
       const codeText = token.type === 'text' && token.escaped && rawTag && rawTag !== 'script';
       if (token.type === 'scriptText' || plainText(token) || automaticLink || codeText) {
         const depth = level + (token.type === 'scriptText' || automaticLink ? 1 : 0);

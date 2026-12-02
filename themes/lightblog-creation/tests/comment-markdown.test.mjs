@@ -161,3 +161,25 @@ test('published comments resolve Unicode emoji shortcodes and bounded shortcuts'
   assert.equal(markdown('A :smile: :) B'), '<p>A :smile: :) B</p>\n');
   assert.equal(displayMarkdown('```md\n:smile: :)\n```'), '<pre><code class="language-md">:smile: :)\n</code></pre>\n');
 });
+
+test('published bare links follow the reference URL boundaries', () => {
+  const testCases = [
+    ['A https://example.org/:smile:。下一句', 'A <a href="https://example.org/:smile:">https://example.org/:smile:</a>。下一句'],
+    ['地址 https://example.org/route_:?a=b~#part:！',
+      '地址 <a href="https://example.org/route_:?a=b~#part:">https://example.org/route_:?a=b~#part:</a>！'],
+    ['A https://example.org/route:) B', 'A <a href="https://example.org/route:">https://example.org/route:</a>) B'],
+    ['A https://example.org:/path B', 'A <a href="https://example.org">https://example.org</a>:/path B'],
+    ['A (https://example.org/a[b]c{d}(e)f), B',
+      'A (<a href="https://example.org/a%5Bb%5Dc%7Bd%7D(e)f">https://example.org/a[b]c{d}(e)f</a>), B'],
+    ['A https://示例.测试/路径: B', 'A <a href="https://xn--fsq092h.xn--0zwm56d/%E8%B7%AF%E5%BE%84:">https://示例.测试/路径:</a> B'],
+    ['A http://[::1]:8080/path: B', 'A <a href="http://[::1]:8080/path:">http://[::1]:8080/path:</a> B'],
+    ['A //example.org/path: and www.example.org', 'A <a href="//example.org/path:">//example.org/path:</a> and www.example.org'],
+    ['A prefixhttps://example.org/path: and `https://example.org/test:`', 'A prefixhttps://example.org/path: and <code>https://example.org/test:</code>'],
+    ['A [https://example.org/path:](https://example.org/) B', 'A <a href="https://example.org/">https://example.org/path:</a> B'],
+  ];
+  for (const [raw, expected] of testCases) {
+    assert.ok(usesDisplayMarkdown(raw), raw);
+    assert.equal(displayMarkdown(raw), `<p>${expected}</p>\n`, raw);
+  }
+  assert.equal(markdown('A https://example.org/route: B'), '<p>A <a href="https://example.org/route">https://example.org/route</a>: B</p>\n');
+});

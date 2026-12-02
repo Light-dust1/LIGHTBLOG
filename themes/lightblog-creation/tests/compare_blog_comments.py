@@ -5,7 +5,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from playwright.sync_api import expect, sync_playwright
 from blog_comments_console import (
-    COMMENT_EMOJI, COMMENT_EMOJI_PUBLISHED, COMMENT_TASK_LIST, COUNT_REPLIES,
+    COMMENT_BARE_HISTORICAL, COMMENT_EMOJI, COMMENT_EMOJI_PUBLISHED, COMMENT_TASK_LIST, COUNT_REPLIES,
     LINK_PUNCTUATION_LABEL, LINK_PUNCTUATION_URL,
 )
 
@@ -120,6 +120,9 @@ def reference_thread(route):
         name = f"count-root-{index:02d}"
         nick = f"分页留言 {index:02d}"
         root = comment(name, nick, index)
+        if index == 1:
+            root["comment"] = (f'<p>旧裸网址 <a href="{COMMENT_BARE_HISTORICAL}" target="_blank" '
+                               f'rel="ugc nofollow noreferrer noopener">{COMMENT_BARE_HISTORICAL}</a>。</p>')
         if index == 2:
             root["comment"] = f"<p>{COMMENT_EMOJI_PUBLISHED}</p>"
         if index == 4:
@@ -161,6 +164,9 @@ def pagination(browser, url, width, reference):
         expect(cards).to_have_count(10)
         expect(count).to_have_text("15")
         expect(load_more).to_be_visible()
+        previous_link = panel.locator("#count-root-01 .wl-content a")
+        expect(previous_link).to_have_attribute("href", COMMENT_BARE_HISTORICAL)
+        expect(previous_link).to_have_text(COMMENT_BARE_HISTORICAL)
         expect(panel.locator("#count-root-02 .wl-content p")).to_have_text(COMMENT_EMOJI_PUBLISHED)
         numbered = panel.locator('#count-root-04 .wl-content ol[start="4"]')
         expect(numbered.locator("li")).to_have_text("开始 8. 正文继续 9. 同一条目", use_inner_text=True)
