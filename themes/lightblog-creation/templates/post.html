@@ -17,7 +17,11 @@
                hasBlogHeader=${not #strings.isEmpty(blogHeaderImage)},
                cover=${post.spec.cover ?: (site.logo ?: #theme.assets('/covers/tide-avatar.webp'))},
                blogShareImage=${#strings.startsWith(cover,'//') ? #strings.substringBefore(siteOrigin,':') + ':' + cover : (#strings.startsWith(cover,'/') ? siteOrigin + cover : cover)},
-               blogShareDescription=${post.status.excerpt ?: site.seo.description}">
+               blogShareDescription=${post.status.excerpt ?: site.seo.description},
+               customAuthorUrl=${post.metadata.annotations?.get('lightblog.run/blog-copyright-author-url')},
+               blogAuthorName=${post.metadata.annotations?.get('lightblog.run/blog-copyright-author') ?: (post.owner?.displayName ?: site.title)},
+               blogAuthorUrl=${customAuthorUrl != null and customAuthorUrl matches '(?i)https?://\S+' ? customAuthorUrl : (post.owner?.permalink ?: '/')},
+               blogAuthorAbsolute=${#strings.startsWith(blogAuthorUrl,'/') ? siteOrigin + blogAuthorUrl : blogAuthorUrl}">
 <head th:replace="~{fragments/site :: head(${post.spec.title + ' | ' + site.title})}"></head>
 <body class="butterfly">
   <th:block th:replace="~{fragments/butterfly :: start}"></th:block>
@@ -27,11 +31,10 @@
     <div class="post-copyright"
          th:if="${post.metadata.annotations == null or post.metadata.annotations['lightblog.run/blog-copyright'] != 'hide'}"
          th:with="annotations=${post.metadata.annotations ?: {:}},
-                  authorUrl=${annotations['lightblog.run/blog-copyright-author-url']},
                   sourceUrl=${annotations['lightblog.run/blog-copyright-source-url']},
                   notice=${annotations['lightblog.run/blog-copyright-notice']},
                   attributionUrl=${sourceUrl != null and sourceUrl matches '(?i)https?://\S+' ? sourceUrl : blogCanonical}">
-      <div class="post-copyright__author"><span class="post-copyright-meta"><i class="fas fa-circle-user fa-fw"></i>文章作者: </span><span class="post-copyright-info"><a th:href="${authorUrl != null and authorUrl matches '(?i)https?://\S+' ? authorUrl : (post.owner?.permalink ?: '/')}" th:text="${annotations['lightblog.run/blog-copyright-author'] ?: (post.owner?.displayName ?: site.title)}"></a></span></div>
+      <div class="post-copyright__author"><span class="post-copyright-meta"><i class="fas fa-circle-user fa-fw"></i>文章作者: </span><span class="post-copyright-info"><a th:href="${blogAuthorUrl}" th:text="${blogAuthorName}"></a></span></div>
       <div class="post-copyright__type"><span class="post-copyright-meta"><i class="fas fa-square-arrow-up-right fa-fw"></i>文章链接: </span><span class="post-copyright-info"><a id="post-permalink" th:href="${attributionUrl}" th:text="${attributionUrl}"></a></span></div>
       <div th:if="${not #strings.isEmpty(notice) or not #strings.isEmpty(settings?.licenseName)}" class="post-copyright__notice"><span class="post-copyright-meta"><i class="fas fa-circle-exclamation fa-fw"></i>版权声明: </span>
         <span th:if="${not #strings.isEmpty(notice)}" class="post-copyright-info post-copyright-custom" th:text="${notice}"></span>

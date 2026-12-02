@@ -118,6 +118,7 @@ def verify_blog_pages(console, visitor, base, publish):
     jump.press("Enter")
     expect(notes.locator(".shuoshuo-content")).to_have_text(["说说验收 1"])
     expect(notes.locator(".shuoshuo-page-info")).to_have_text("第 2 页 / 共 2 页")
+    expect(visitor.locator('head link[rel="canonical"]')).to_have_attribute("href", url)
     expect(visitor.locator("#post-comment")).to_have_count(0)
     expect(notes.locator(".shuoshuo-comment-btn")).to_have_count(0)
     expect(following).to_be_disabled()
@@ -130,6 +131,7 @@ def verify_blog_pages(console, visitor, base, publish):
     expect(notes.locator(".shuoshuo-item")).to_have_count(1)
     expect(notes.locator(".shuoshuo-content")).to_have_text(["说说验收 1"])
     assert visitor.goto(url + "&notePage=1&note=blog-note-7#post-comment").ok
+    expect(visitor.locator('head link[rel="canonical"]')).to_have_attribute("href", url)
     expect_comment_jump(visitor, "Post", "blog-note-7")
     expect(notes.locator(".wl-card-item")).to_contain_text("说说评论 7")
     expect(visitor.locator(".comment-headline")).to_be_in_viewport()

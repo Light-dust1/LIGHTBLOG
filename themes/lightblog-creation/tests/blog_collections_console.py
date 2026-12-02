@@ -60,6 +60,8 @@ def verify_blog_collections(console, visitor, base, publish):
     expect(book).to_be_visible()
     book.click()
     expect_comment_jump(visitor, "Post", "glimmer-qa-album")
+    canonical = visitor.locator('head link[rel="canonical"]')
+    expect(canonical).to_have_attribute("href", base + "/?channel=blog&view=gallery-photo&entry=glimmer-qa-album")
     expect(visitor.locator(".page-title")).to_have_text("四张照片")
     photographs = visitor.locator(".gallery-items img")
     expect(photographs).to_have_count(4)
@@ -72,6 +74,7 @@ def verify_blog_collections(console, visitor, base, publish):
     visitor.set_viewport_size({"width": 390, "height": 860})
     assert visitor.goto(base + "/?channel=blog&view=gallery-photo&entry=unpublished").ok
     expect(visitor.get_by_role("link", name="打开四张照片")).to_be_visible()
+    expect(canonical).to_have_attribute("href", base + "/?channel=blog&view=gallery-group")
     expect(visitor.locator("#to_comment")).to_have_count(0)
 
     for alias, expected in [("bangumis", "bangumi"), ("gallery/anime", "gallery-group"),

@@ -1,5 +1,7 @@
 <!doctype html>
-<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org"
+      th:with="siteOrigin=${#strings.toString(site.url).replaceFirst('^(https?://[^/]+).*$', '$1')},
+               url=${singlePage.status.permalink}, blogCanonical=${#strings.startsWith(url,'/') ? siteOrigin + url : url}">
 <head th:replace="~{fragments/site :: head(${singlePage.spec.title + ' · ' + site.title})}"></head>
 <body class="butterfly" th:insert="~{fragments/butterfly :: blog(${postFinder.list(1,12).items})}"></body>
 </html>

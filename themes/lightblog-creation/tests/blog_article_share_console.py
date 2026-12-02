@@ -1,4 +1,5 @@
 """Verify the Halo editor, attribution and share payload for an actual published post."""
+import json
 from time import monotonic, sleep
 from urllib.parse import parse_qs, urlsplit
 
@@ -149,12 +150,13 @@ def verify_blog_article_share(console, visitor, base, publish):
     canonical = f"{base}/archives/{slug}"
     resource = base + "/apis/content.halo.run/v1alpha1/posts/" + slug
     body = "<h2>分享与版权</h2><p>包含公开分享摘要的文章。</p>"
-    publish("post", "Post", "posts", slug, "文章分享验收", body=body,
+    headline = '文章分享验收 & "引号" </script><script id="metadata-fixture">'
+    publish("post", "Post", "posts", slug, headline, body=body,
             htmlMetas=[{"property": "og:title", "content": "站长指定的分享标题"}])
     settings = base + "/apis/api.console.halo.run/v1alpha1/themes/theme-lightblog-creation/json-config"
     previous = console.request.get(settings).json()
 
-    def check_share():
+    def check_share(author=None):
         expect(visitor.locator('link[rel="canonical"]')).to_have_attribute("href", canonical)
         expect(visitor.locator('meta[property="og:title"]')).to_have_attribute("content", "站长指定的分享标题")
         expect(visitor.locator('meta[property="og:title"]')).to_have_count(1)
@@ -169,6 +171,15 @@ def verify_blog_article_share(console, visitor, base, publish):
         image = panel.get_attribute("data-image")
         assert image.startswith(base + "/themes/"), image
         expect(visitor.locator('meta[property="og:image"]')).to_have_attribute("content", image)
+        schema = json.loads(visitor.locator('head script[type="application/ld+json"]').text_content())
+        assert schema == {"@context": "https://schema.org", "@type": "BlogPosting", "headline": headline,
+                          "url": canonical, "image": image,
+                          "datePublished": visitor.locator(".post-meta-date-created").get_attribute("datetime"),
+                          "dateModified": visitor.locator('meta[property="article:modified_time"]').get_attribute("content"),
+                          "author": [author or {"@type": "Person",
+                                                "name": visitor.locator(".post-copyright__author a").text_content(),
+                                                "url": visitor.locator(".post-copyright__author a").evaluate("a => a.href")}]}
+        expect(visitor.locator("#metadata-fixture")).to_have_count(0)
         for platform, field in (("facebook", "u"), ("twitter", "url"), ("weibo", "url"), ("qq", "url")):
             params = parse_qs(urlsplit(panel.locator(".icon-" + platform).get_attribute("href")).query)
             assert params[field] == [canonical], params
@@ -210,7 +221,8 @@ def verify_blog_article_share(console, visitor, base, publish):
         expect(visitor.locator("#post-permalink")).to_have_attribute("href", "https://example.org/original")
         expect(visitor.locator(".post-copyright-custom")).to_have_text("仅限本站展示 第二行声明", use_inner_text=True)
         expect(visitor.get_by_role("link", name="站点测试许可")).to_have_count(0)
-        check_share()
+        author = {"@type": "Person", "name": "单篇署名", "url": "https://example.org/author"}
+        check_share(author)
 
         console.get_by_role("button", name="设置", exact=True).click()
         copyright_setting = console.locator(".formkit-outer").filter(
@@ -227,7 +239,7 @@ def verify_blog_article_share(console, visitor, base, publish):
         }""", arg=resource)
         reload_published_article(visitor, ".post-copyright", present=False)
         expect(visitor.locator(".post-copyright")).to_have_count(0)
-        check_share()
+        check_share(author)
         assert visitor.evaluate("window.GLOBAL_CONFIG_SITE.pageType") == "post"
         print("Article attribution: theme license, post editor overrides and hiding with stable share URL passed.", flush=True)
     finally:
