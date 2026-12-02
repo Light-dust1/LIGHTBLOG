@@ -312,3 +312,15 @@ test('published indented list text stays in its paragraph and real code stays se
   assert.match(displayMarkdown('- 列表正文\n\n      独立代码\n  列表尾'), /<pre><code>独立代码\n<\/code><\/pre>/u);
   assert.match(displayMarkdown('- 列表正文\n      缩进续行\n\n  第二段'), /<p>列表正文<br>缩进续行<\/p>\n<p>第二段<\/p>/u);
 });
+
+test('published list code preserves trailing spaces after an indented paragraph continuation', () => {
+  const raw = '1. First\n       continuation  \n\n       code one  \n       code two  \n\nAfter';
+  assert.equal(markdown(raw), '<ol>\n<li>First<br>continuation<br><br>code one<br>code two</li>\n</ol>\n<p>After</p>\n');
+  assert.equal(displayMarkdown(raw), '<ol>\n<li><p>First<br>continuation</p>\n<pre><code>code one  \ncode two  \n</code></pre>\n</li>\n</ol>\n<p>After</p>\n');
+  assert.match(displayMarkdown('- > Intro\n  >\n  >     first  \n  >     >  \n  >     '),
+    /<pre><code>first  \n&gt;  \n<\/code><\/pre>/u);
+  const sameLine = '- >     a\u00a0';
+  assert.ok(usesDisplayMarkdown(sameLine));
+  assert.match(displayMarkdown(sameLine), /<pre><code>a\u00a0\n<\/code><\/pre>/u);
+  assert.equal(displayMarkdown('- test\n      \u00a0run\n  afterwards'), '<ul>\n<li>test<br>\u00a0run<br>afterwards</li>\n</ul>\n');
+});

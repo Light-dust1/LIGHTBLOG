@@ -24,6 +24,7 @@ COMMENT_SUB_URL = "https://example.org/qa-sub?item=1&sort=2"
 COMMENT_SUP_URL = "https://example.org/qa-sup"
 COMMENT_TABLE = "表格前言\n| 单列表 |\n---\n首行\n| 次行 |"
 COMMENT_INDENTED_LIST = "- 列表正文\n      缩进续行\n  列表尾"
+COMMENT_INDENTED_CODE = "1. 代码条目\n       缩进文字  \n\n       代码甲  \n       代码乙  \n\n续接正文"
 COUNT_REPLIES = (
     ("count-direct", 0, "直接回复", None, True, False),
     ("count-nested", 0, "嵌套回复", "count-direct", True, False),
@@ -135,7 +136,7 @@ def verify_blog_comments(console, visitor, base, publish):
                f'注释链接 [{COMMENT_TICK_LINK}](/archives "链接标题")，略过 <!note@例子.中国> 后续\n\n'
                f"网址上下标 H~({COMMENT_SUB_URL})~O，X^<{COMMENT_SUP_URL}>^\n\n"
                f"{COMMENT_TABLE}\n\n"
-               f"{COMMENT_INDENTED_LIST}\n\n"
+               f"{COMMENT_INDENTED_LIST}\n\n{COMMENT_INDENTED_CODE}\n\n"
                f"新网址 <{LINK_PUNCTUATION_URL}> 和 <code>... -- 'box'</code>\n\n"
                f"{COMMENT_TASK_LIST}\n\n{COMMENT_ORDERED_CONTINUATION}")
         wrap.locator(".wl-editor").fill(raw)
@@ -206,6 +207,9 @@ def verify_blog_comments(console, visitor, base, publish):
         expect(continued).to_have_text("列表正文 缩进续行 列表尾", use_inner_text=True)
         expect(continued.locator("br")).to_have_count(2)
         expect(continued.locator("pre")).to_have_count(0)
+        code_item = comment.locator("ol li").filter(has_text="代码条目")
+        expect(code_item.locator("p")).to_have_text("代码条目 缩进文字", use_inner_text=True)
+        assert code_item.locator("pre code").text_content() == "代码甲  \n代码乙  \n"
         expect(comment.get_by_role("heading", name="| 单列表 |")).to_have_count(0)
         expect(comment.locator("s")).to_have_text(["划掉", "删除"])
         expect(comment.locator("p").filter(has_text="剧透")).to_contain_text("a~删除~b")

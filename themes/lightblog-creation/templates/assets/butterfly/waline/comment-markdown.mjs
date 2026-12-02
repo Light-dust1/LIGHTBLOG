@@ -181,10 +181,35 @@ const orderedContinuation = {
 };
 
 function hasIndentedListContinuation(raw) {
-  return /^[ \t>]*(?:[-+*]|\d{1,9}[.)])[ \t]/mu.test(raw) && /^[ \t>]*(?: {4}|\t)\S/mu.test(raw);
+  return /^[ \t>]*(?:[-+*]|\d{1,9}[.)])[ \t]+[ \t>]*(?: {4}|\t)\S/mu.test(raw) ||
+    /^[ \t>]*(?:[-+*]|\d{1,9}[.)])[ \t]/mu.test(raw) && /^[ \t>]*(?: {4}|\t)\S/mu.test(raw);
 }
 
 const publishedListContinuation = {
+  tokenizer: {
+    list(source) {
+      const list = literalLists.tokenizer.list.call(this, source);
+      if (!list) return;
+      const trailing = /^[^\S\n]+(?=\n|$)/u.exec(source.slice(list.raw.length))?.[0];
+      if (!trailing) return list;
+
+      // Marked trims the last item before parsing it. Restore spaces that belong to a code line.
+      let last = list;
+      let quoteDepth = 0;
+      while (last?.type === 'list' || last?.type === 'blockquote') {
+        if (last.type === 'blockquote') quoteDepth++;
+        const tokens = last.type === 'list' ? last.items.at(-1)?.tokens : last.tokens;
+        last = tokens?.at(-1);
+      }
+      if (last?.type !== 'code' || last.codeBlockStyle !== 'indented') return list;
+      const lastLine = list.raw.slice(list.raw.lastIndexOf('\n') + 1);
+      if (/^[ \t>]*$/u.test(lastLine) && lastLine.replace(/[^>]/gu, '').length <= quoteDepth) return list;
+
+      last.text = last.text.replace(/\n$/u, '') + trailing;
+      list.raw += trailing;
+      return list;
+    },
+  },
   extensions: [{
     name: 'indentedListContinuation',
     level: 'block',
@@ -193,16 +218,22 @@ const publishedListContinuation = {
       if (this.lexer.state.top || previous?.type !== 'text' || !previous.raw.endsWith('\n') || previous.raw.endsWith('\n\n')) return;
       if (!/^(?: {4}| {0,3}\t)/u.test(source)) return;
       const code = this.lexer.tokenizer.code(source);
-      if (!code || /\n[ \t]*\n/u.test(code.raw) || /^[ \t]*\n/u.test(source.slice(code.raw.length))) return;
+      if (!code) return;
+
+      // Leave the entire blank line for the lexer so code after it can start a new block.
+      let raw = code.raw;
+      const blank = raw.search(/\n[ \t]*\n/u);
+      if (blank >= 0) raw = raw.slice(0, blank);
+      else if (raw.endsWith('\n') && /^[ \t]*\n/u.test(source.slice(raw.length))) raw = raw.slice(0, -1);
 
       // Reuse the pending inline parse so emphasis can span the original and continued lines.
       const inline = this.lexer.inlineQueue.at(-1);
       if (!inline || inline.tokens !== previous.tokens) return;
-      const continued = code.raw.replace(/\n$/u, '').split('\n').map(line => line.trimStart()).join('\n');
+      const continued = raw.replace(/\n$/u, '').replace(/^[ \t]+/gmu, '');
       const text = `${previous.text}\n${continued}`;
       tokens.pop();
       inline.src = text;
-      return {type: 'text', raw: code.raw, text, tokens: previous.tokens};
+      return {type: 'text', raw, text, tokens: previous.tokens, indentedContinuation: true};
     },
   }],
 };
@@ -292,6 +323,13 @@ function applyPublicationTypography(block) {
   if (block.type === 'table') {
     for (const cell of [...block.header, ...block.rows.flat()]) formatInlineTypography(cell.tokens, cell.text);
   } else if (['paragraph', 'heading', 'text'].includes(block.type) && block.tokens) {
+    if (block.indentedContinuation) {
+      const last = block.tokens.at(-1);
+      if (last?.type === 'text' && !last.escaped) {
+        const trailing = /[ \t]+$/u.exec(last.raw)?.[0];
+        if (trailing && last.text.endsWith(trailing)) last.text = last.text.slice(0, -trailing.length);
+      }
+    }
     formatInlineTypography(block.tokens, block.text);
   }
 }
