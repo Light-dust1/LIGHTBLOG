@@ -18,6 +18,84 @@ from chronicle_console import verify_chronicle
 from legacy_routes_console import verify_legacy_routes
 
 
+def verify_watchlist_refresh(console, visitor, base):
+    config_url = base + "/apis/api.console.halo.run/v1alpha1/themes/theme-lightblog-creation/json-config"
+    api = console.context.request
+    original = api.get(config_url).json()
+    collections = original.get("collections", {})
+    url = base + "/?channel=videos"
+    feed = base + "/qa-watchlist"
+    viewport = visitor.viewport_size
+    synced = [{"id": i, "title": f"同步追番 {i}", "watched": 1, "total": 12} for i in range(1, 5)]
+    managed = [{"title": f"新收录追番 {i}", "watched": 2, "total": 12} for i in range(1, 5)]
+    sync_response = {"json": {"items": synced}}
+
+    def set_managed(items):
+        config = {**original, "collections": {**collections,
+                  "bangumiFeedEndpoint": "/qa-watchlist", "watchlist": items}}
+        assert api.put(config_url, data=config).ok
+        console.wait_for_function("""async ([url, titles]) => {
+          const response = await fetch(url, { cache: "no-store" });
+          if (!response.ok) return false;
+          const page = new DOMParser().parseFromString(await response.text(), "text/html");
+          const stage = page.querySelector("[data-watchlist]");
+          const actual = Array.from(stage?.querySelectorAll("[data-watch-entry] h3") ?? [], el => el.textContent.trim());
+          return stage?.dataset.feedUrl === "/qa-watchlist" && JSON.stringify(actual) === JSON.stringify(titles);
+        }""", arg=[url, [item["title"] for item in items]], timeout=15000)
+
+    def supply_sync(route):
+        route.fulfill(**sync_response)
+
+    def refresh():
+        visitor.get_by_role("button", name="展开更多", exact=False).click()
+        expect(visitor.locator(".bangumi-mini-card:visible")).to_have_count(4)
+        visitor.get_by_role("button", name="收起并刷新").click()
+
+    def assert_list(items):
+        titles = visitor.locator(".bangumi-mini-card h3")
+        if items:
+            expect(titles).to_have_text([item["title"] for item in items])
+        else:
+            expect(titles).to_have_count(0)
+        expect(visitor.locator(".bangumi-mini-card:visible")).to_have_count(min(3, len(items)))
+        if len(items) > 3:
+            expect(visitor.get_by_role("button", name="展开更多", exact=False)).to_be_enabled()
+
+    visitor.set_viewport_size({"width": 390, "height": 860})
+    visitor.route(feed, supply_sync)
+    try:
+        set_managed(collections.get("watchlist", []))
+        assert visitor.goto(url).ok
+        assert_list(synced)
+
+        set_managed(managed)
+        sync_response = {"status": 503}
+        refresh()
+        assert_list(managed)
+
+        sync_response = {"json": {"items": synced}}
+        refresh()
+        assert_list(synced)
+
+        sync_response = {"json": {"items": []}}
+        visitor.route(url, lambda route: route.fulfill(status=503))
+        try:
+            refresh()
+            assert_list(managed)
+        finally:
+            visitor.unroute(url)
+
+        set_managed([])
+        refresh()
+        assert_list([])
+        expect(visitor.get_by_role("button", name="展开更多", exact=False)).to_have_count(0)
+        print("Mobile watchlist refresh used current managed entries, recovered sync, kept its last managed snapshot during an outage, and accepted a published empty list.", flush=True)
+    finally:
+        assert api.put(config_url, data=original).ok
+        visitor.unroute(feed, supply_sync)
+        visitor.set_viewport_size(viewport)
+
+
 def verify_profile(console, visitor, base):
     verify_blog_word_counts(console, visitor, base)
     api = console.context.request
@@ -165,6 +243,7 @@ def verify_profile(console, visitor, base):
     expect(visitor.locator(".album-view .bg-gradient-to-br")).to_have_css(
         "background-image", "linear-gradient(to right bottom, rgb(234, 246, 255), rgb(247, 241, 255), rgb(255, 245, 250))")
     print("Profile, video feed settings and cache fallback, watchlist, friends and gallery passed.", flush=True)
+    verify_watchlist_refresh(console, visitor, base)
     verify_glimmer(console, visitor, base, publish, category)
     verify_friends(console, visitor, base, publish)
     verify_blog_indexes(console, visitor, base, publish, category)

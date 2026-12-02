@@ -22,6 +22,47 @@ def media(uid, ready=True, *, state="ok", reason=""):
     }
 
 
+def verify_player(page, cover, width):
+    dialog = page.get_by_role("dialog", name="同一投稿 6")
+    close = dialog.get_by_role("button", name="关闭视频")
+    frame = dialog.locator("iframe")
+    original_overflow = page.evaluate("document.body.style.overflow")
+    cover.click()
+    expect(dialog).to_be_visible()
+    expect(close).to_be_focused()
+    expect(frame).to_have_attribute(
+        "src", "https://player.bilibili.com/player.html?bvid=BV1abcdefgh6&autoplay=0&poster=1&danmaku=1")
+    expect(dialog.get_by_role("link", name="B站观看")).to_have_attribute(
+        "href", "https://www.bilibili.com/video/BV1abcdefgh6/")
+    expect(page.locator("body")).to_have_css("overflow", "hidden")
+
+    dimensions = []
+    for viewport_width in (width, 767, 768):
+        page.set_viewport_size({"width": viewport_width, "height": 960})
+        expect(dialog).to_be_visible()
+        expect(close).to_be_focused()
+        dimensions.append(dialog.evaluate("""el => {
+          const box = node => {
+            const r = node.getBoundingClientRect();
+            return [r.x, r.y, r.width, r.height].map(value => Math.round(value * 10) / 10);
+          };
+          return [box(el), box(el.querySelector("iframe")), getComputedStyle(el, "::backdrop").backgroundColor];
+        }"""))
+    page.set_viewport_size({"width": width, "height": 960})
+    page.keyboard.press("Escape")
+    expect(dialog).to_have_count(0)
+    expect(cover).to_be_focused()
+    assert page.evaluate("document.body.style.overflow") == original_overflow
+
+    cover.click()
+    expect(dialog).to_be_visible()
+    page.mouse.click(2, 2)
+    expect(dialog).to_have_count(0)
+    expect(cover).to_be_focused()
+    assert page.evaluate("document.body.style.overflow") == original_overflow
+    return dimensions
+
+
 def observe(url, width, local, uid):
     with sync_playwright() as host:
         browser = host.chromium.launch(channel="msedge")
@@ -92,11 +133,7 @@ def observe(url, width, local, uid):
             expect(cards).to_have_count(7)
             cover = cards.last.locator(".owner-video-card__cover")
             expect(cover).to_be_focused()
-            cover.click()
-            expect(page.get_by_role("dialog")).to_be_visible()
-            page.keyboard.press("Escape")
-            expect(cover).to_be_focused()
-            outputs.append([message, metrics])
+            outputs.append([message, metrics, verify_player(page, cover, width)])
         browser.close()
         return outputs
 
@@ -113,4 +150,4 @@ if __name__ == "__main__":
                           ((args.reference, False), (args.local, True))]
             left, right = ref.result(), local.result()
         assert left == right, (width, left, right)
-        print(width, "six feed states, dimensions, pagination and player focus matched", flush=True)
+        print(width, "six feed states, pagination, player geometry, resize, dismissal and focus matched", flush=True)

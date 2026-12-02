@@ -95,22 +95,26 @@ const AcgNavigation = ({ initialItems, feedUrl }) => {
   const [bangumiRefreshing, setBangumiRefreshing] = useState(false);
   const bangumiSectionRef = useRef(null);
   const request = useRef(null);
+  const managedItems = useRef(initialItems);
 
   const hiddenBangumiCount = Math.max(0, bangumiList.length - MOBILE_BANGUMI_LIMIT);
   const showBangumiToggle = hiddenBangumiCount > 0;
 
-  const reload = useCallback(async () => {
+  const reload = useCallback(async (refreshManaged = false) => {
     const controller = new AbortController();
     request.current = controller;
-    const options = { signal: controller.signal };
-    const timeout = setTimeout(() => controller.abort(), 8000);
-    const operation = feedUrl ? loadWatchlistFeed(feedUrl, options) : refreshWatchlist(options);
-    const fresh = await operation.catch(() => null).finally(() => clearTimeout(timeout));
+    const options = () => ({ signal: AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]) });
+    const fresh = feedUrl ? await loadWatchlistFeed(feedUrl, options()).catch(() => null) : null;
     if (request.current !== controller) return false;
+    if (refreshManaged && fresh === null) {
+      const managed = await refreshWatchlist(options());
+      if (request.current !== controller) return false;
+      if (managed !== null) managedItems.current = managed;
+    }
     request.current = null;
-    if (fresh || feedUrl) setBangumiList(fresh ?? initialItems);
+    setBangumiList(fresh ?? managedItems.current);
     return true;
-  }, [feedUrl, initialItems]);
+  }, [feedUrl]);
 
   useEffect(() => {
     if (feedUrl) reload().then(current => { if (current) setLoading(false); });
@@ -124,7 +128,7 @@ const AcgNavigation = ({ initialItems, feedUrl }) => {
     if (bangumiExpanded) {
       setBangumiRefreshing(true);
       setBangumiExpanded(false);
-      if (!await reload()) return;
+      if (!await reload(true)) return;
       setBangumiRefreshing(false);
       bangumiSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
       return;

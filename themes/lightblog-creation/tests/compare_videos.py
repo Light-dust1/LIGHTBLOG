@@ -85,6 +85,7 @@ def main():
                 assert "<div data-watchlist>" in html and "<div data-bili-stage" in html
                 html = re.sub(r"(<div data-watchlist>).*?(</div>)", r"\g<1>" + watch_entries + r"\2", html, count=1, flags=re.S)
                 html = re.sub(r"(<div data-bili-stage[^>]*>).*?(</div>)", r"\g<1>" + videos + r"\2", html, count=1, flags=re.S)
+                html = re.sub(r"<section[^>]*\bdata-bili-posts\b[^>]*>.*?</section>", "", html, flags=re.S)
                 route.fulfill(response=response, body=html)
 
             local.route(args.local, supply)
