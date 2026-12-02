@@ -54,13 +54,20 @@ def measure(browser, url, width, reference):
                 ...[r.x-origin.x, r.y-origin.y, r.width, r.height].map(Math.round)];
             })];
         }""")
-        draft = ('试试 **加粗** 和 H<sub>2</sub>O、x<sup>2</sup>\n\n```js\nconst answer = 42;\n// sample\n```\n\n'
+        draft = ('试试 **加粗** 和 H<sub>2</sub>O、x<sup>2</sup>、$x^2$\n\n$$\\frac{1}{2}$$\n\n'
+                 '```js\nconst answer = 42;\n// sample\n```\n\n'
                  '[站外](https://example.org/ "链接说明") [站内](/link/) [章节](#part "页内")')
         editor.fill(draft)
         panel.get_by_title("预览").click()
         expect(panel.locator(".wl-preview strong")).to_have_text("加粗")
         expect(panel.locator(".wl-preview sub")).to_have_text("2")
         expect(panel.locator(".wl-preview sup")).to_have_text("2")
+        math = panel.locator(".wl-preview math")
+        expect(math).to_have_count(2)
+        layout.append(math.evaluate_all("""nodes => nodes.map(node => [
+          node.getAttribute('display'), node.querySelector('semantics > :first-child').outerHTML,
+          ...[node.clientWidth, node.clientHeight]
+        ])"""))
         code = panel.locator(".wl-preview pre code")
         expect(code).to_have_class("language-js")
         expect(code.locator("span")).to_have_count(4)
@@ -98,6 +105,9 @@ def reference_thread(route):
         name = f"count-root-{index:02d}"
         nick = f"分页留言 {index:02d}"
         root = comment(name, nick, index)
+        if index == 9:
+            root["comment"] = ("<p>旧公式 <math><semantics><mrow><msup><mi>x</mi><mn>3</mn></msup></mrow>"
+                               '<annotation encoding="application/x-tex">x^3</annotation></semantics></math></p>')
         root["children"] = [{
             **comment(child, label, 20 + minute), "rid": name, "pid": quoted or name,
             "reply_user": {"nick": names[quoted] if quoted else nick},
@@ -122,6 +132,13 @@ def pagination(browser, url, width, reference):
         expect(cards).to_have_count(10)
         expect(count).to_have_text("15")
         expect(load_more).to_be_visible()
+        formula = panel.locator("#count-root-09 .wl-content math")
+        expect(formula.locator("msup mn")).to_have_text("3")
+        page.evaluate("document.fonts.ready")
+        math = formula.evaluate("""node => {
+          const rect = node.getBoundingClientRect();
+          return [node.querySelector("msup").outerHTML, Math.round(rect.width), Math.round(rect.height)];
+        }""")
         first_page = cards.evaluate_all("cards => cards.map(card => card.id)")
         load_more.click()
         expect(cards).to_have_count(11)
@@ -136,7 +153,7 @@ def pagination(browser, url, width, reference):
         expect(count).to_have_text("15")
         expect(load_more).to_be_visible()
         sorted_page = cards.evaluate_all("cards => cards.map(card => card.id)")
-        return first_page, full, replies, sorted_page
+        return first_page, full, replies, sorted_page, math
     finally:
         page.close()
 
@@ -153,9 +170,9 @@ if __name__ == "__main__":
             reference = measure(browser, args.reference, width, True)
             local = measure(browser, args.local, width, False)
             assert reference == local, (width, [(a, b) for a, b in zip(reference, local) if a != b])
-            print(width, "Waline composer layout, Markdown, code and link preview, and sorting matched", flush=True)
+            print(width, "Waline composer layout, Markdown, formula, code and link preview, and sorting matched", flush=True)
             if args.pagination_url:
                 reference = pagination(browser, args.reference, width, True)
                 local = pagination(browser, args.pagination_url, width, False)
                 assert reference == local, (width, reference, local)
-                print(width, "Waline comment total, two pages and reply targets matched", flush=True)
+                print(width, "Waline comment total, two pages, reply targets and published formula matched", flush=True)

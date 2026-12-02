@@ -17,7 +17,7 @@ async function readIdentity(userEndpoint, signal) {
 }
 
 export async function mountComment(root, {signal, returnTo} = {}) {
-  const [{init, haloUser, renderMarkdown}, {configure}, {uploadCommentImage}] = await Promise.all([
+  const [{init, haloUser, renderMarkdown, renderMath}, {configure}, {uploadCommentImage}] = await Promise.all([
     loadAsset('waline-halo.mjs'), loadAsset('transport.mjs'), loadAsset('attachment.mjs'),
   ]);
   const {commentKind, commentName, login, logout, profile, avatar} = root.dataset;
@@ -26,11 +26,14 @@ export async function mountComment(root, {signal, returnTo} = {}) {
   const userEndpoint = apiPath('userEndpoint');
   signal?.throwIfAborted();
   const path = '/' + commentKind + '/' + commentName;
+  const markdown = (raw, texRenderer = null) =>
+    renderMarkdown(raw, {emojiMap: {}, highlighter: null, texRenderer});
   const settings = {path, login, logout, profile, avatar, user: false, canManage: false, returnTo, signal,
     comments: apiPath('comments'), trackers: apiPath('trackers'),
     commentResources: apiPath('commentResources'), moderation: apiPath('moderation'),
     subject: {group: 'content.halo.run', version: 'v1alpha1', kind: commentKind, name: commentName},
-    markdown: raw => renderMarkdown(raw, {emojiMap: {}, highlighter: null, texRenderer: null}),
+    markdown,
+    markdownWithMath: raw => markdown(raw, renderMath),
   };
   const identityRequest = new AbortController();
   const timeout = setTimeout(() => identityRequest.abort(), 5000);

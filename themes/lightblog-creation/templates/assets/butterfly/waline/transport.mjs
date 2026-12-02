@@ -42,7 +42,7 @@ function safeURL(value, {website = false} = {}) {
 const allowed = new Set('P BR STRONG EM B I S DEL SUB SUP CODE PRE BLOCKQUOTE UL OL LI HR A IMG H1 H2 H3 H4 H5 H6 TABLE THEAD TBODY TR TH TD'.split(' '));
 const drop = new Set(['SCRIPT', 'STYLE', 'IFRAME', 'OBJECT', 'SVG', 'TEMPLATE', 'FORM']);
 const mathNamespace = 'http://www.w3.org/1998/Math/MathML';
-const mathTags = new Set('math semantics mrow mi mn mo ms mtext mfrac msqrt mroot mstyle mspace mpadded mphantom mfenced menclose mtable mtr mtd msub msup msubsup munder mover munderover mmultiscripts mprescripts none'.split(' '));
+const mathTags = new Set('math semantics annotation mrow mi mn mo ms mtext mfrac msqrt mroot mstyle mspace mpadded mphantom mfenced menclose mtable mtr mtd msub msup msubsup munder mover munderover mmultiscripts mprescripts none'.split(' '));
 const mathAttributes = new Set('display displaystyle scriptlevel mathvariant mathsize mathcolor mathbackground stretchy fence separator form lspace rspace width height depth accent accentunder linethickness rowspan columnspan rowalign columnalign rowspacing columnspacing notation movablelimits'.split(' '));
 // Waline's built-in highlighter emits a single color per token.
 const tokenColor = /^color:\s*(#(?:23AC69|91C132|F19726|E8552D|1AAB8E|E1147F|2980C1|1BA1E6|9FA0A0|E30B20|A3338B)|slategray)\s*;?$/i;
@@ -79,8 +79,16 @@ function safeHTML(html, display = false, preview = false) {
       if (node.nodeType === Node.TEXT_NODE) { destination.append(node.textContent); continue; }
       if (node.nodeType !== Node.ELEMENT_NODE || drop.has(node.tagName)) continue;
       if (node.namespaceURI === mathNamespace) {
-        if (!preview || !mathTags.has(node.localName)) continue;
-        const math = document.createElementNS(mathNamespace, node.localName);
+        const tag = node.localName;
+        if (!display || !mathTags.has(tag) || (tag !== 'math' && destination.namespaceURI !== mathNamespace)) continue;
+        const math = document.createElementNS(mathNamespace, tag);
+        if (tag === 'annotation') {
+          if (node.getAttribute('encoding') !== 'application/x-tex') continue;
+          math.setAttribute('encoding', 'application/x-tex');
+          math.textContent = node.textContent;
+          destination.append(math);
+          continue;
+        }
         for (const {name, value} of node.attributes) {
           if (mathAttributes.has(name)) math.setAttribute(name, value);
         }
@@ -88,7 +96,7 @@ function safeHTML(html, display = false, preview = false) {
         destination.append(math);
         continue;
       }
-      if (node.namespaceURI !== 'http://www.w3.org/1999/xhtml') continue;
+      if (node.namespaceURI !== 'http://www.w3.org/1999/xhtml' || destination.namespaceURI === mathNamespace) continue;
       if (preview && inCode && node.tagName === 'SPAN') {
         const color = tokenColor.exec(node.getAttribute('style') || '');
         if (color) {
@@ -137,6 +145,16 @@ async function read(path, params, signal, credentials = 'omit') {
   return response.json();
 }
 
+function commentContent(settings, spec) {
+  const content = spec.content || '';
+  const raw = spec.raw;
+  // Halo only accepts ordinary HTML. Enhance theme-rendered comments without replacing separately authored HTML.
+  if (raw?.includes('$') && content.includes('$') && content === safeHTML(settings.markdown(raw))) {
+    return safeHTML(settings.markdownWithMath(raw), true);
+  }
+  return safeHTML(content, true);
+}
+
 function display({settings, known}, record, root, previous) {
   const {metadata, spec} = record;
   const id = metadata.name;
@@ -150,7 +168,7 @@ function display({settings, known}, record, root, previous) {
     time: spec.creationTime || metadata.creationTimestamp,
     avatar: safeURL(owner?.avatar || owner?.annotations?.avatar) || settings.avatar,
     link: safeURL(spec.owner?.annotations?.website, {website: true}),
-    comment: safeHTML(spec.content || '', true),
+    comment: commentContent(settings, spec),
     orig: spec.raw || '',
     status: spec.hidden ? 'spam' : spec.approved ? 'approved' : 'waiting',
     like: record.stats?.upvote || 0,
@@ -312,7 +330,7 @@ async function manage({settings, known}, name, record, method, draft) {
   if (!patch.length) return reply(null, '没有需要保存的修改。');
   const response = await send(target, patch, 'PATCH');
   const {spec} = await response.json();
-  return reply(fields.raw === undefined ? {} : {comment: safeHTML(spec.content || '', true), orig: spec.raw || ''});
+  return reply(fields.raw === undefined ? {} : {comment: commentContent(settings, spec), orig: spec.raw || ''});
 }
 
 async function submit(session, draft) {
