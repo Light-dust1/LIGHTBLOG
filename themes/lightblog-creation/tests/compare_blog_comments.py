@@ -7,8 +7,8 @@ from urllib.parse import parse_qs, urlsplit
 from playwright.sync_api import expect, sync_playwright
 from blog_comments_console import (
     COMMENT_BARE_HISTORICAL, COMMENT_BARE_HISTORICAL_LABEL, COMMENT_EMOJI, COMMENT_EMOJI_PUBLISHED,
-    COMMENT_SUB_URL, COMMENT_SUP_URL, COMMENT_TASK_LIST, COUNT_REPLIES,
-    LINK_PUNCTUATION_LABEL, LINK_PUNCTUATION_URL,
+    COMMENT_SUB_URL, COMMENT_SUP_URL, COMMENT_TABLE, COMMENT_TASK_LIST, COUNT_REPLIES,
+    LINK_PUNCTUATION_LABEL, LINK_PUNCTUATION_URL, comment_image,
 )
 
 
@@ -245,27 +245,32 @@ def pagination(browser, url, width, reference):
         page.close()
 
 
-def published_script_links(browser, url, width, reference):
+def published_formatting(browser, url, width, reference):
     page = browser.new_page(viewport={"width": width, "height": 860}, locale="zh-CN")
     try:
-        raw = f"网址上下标 H~({COMMENT_SUB_URL})~O，X^<{COMMENT_SUP_URL}>^"
+        raw = f"网址上下标 H~({COMMENT_SUB_URL})~O，X^<{COMMENT_SUP_URL}>^\n\n{COMMENT_TABLE}"
         sub_url, sup_url = map(escape, (COMMENT_SUB_URL, COMMENT_SUP_URL))
+        avatar = "https://example.org/qa-comment-avatar.png"
+        page.route(avatar, lambda route: route.fulfill(content_type="image/png", body=comment_image()["buffer"]))
         if reference:
             rel = "ugc nofollow noreferrer noopener"
             sub = f'<a href="{sub_url}" target="_blank" rel="{rel}">{sub_url}</a>'
             sup = f'<a href="{sup_url}" target="_blank" rel="{rel}">{sup_url}</a>'
-            item = {"objectId": "script-link-qa", "nick": "上下标样本", "time": "2026-01-01T00:00:00Z",
-                    "comment": f"<p>网址上下标 H<sub>({sub})</sub>O，X<sup>&lt;{sup}&gt;</sup></p>",
+            item = {"objectId": "script-link-qa", "nick": "上下标样本", "time": "2026-01-01T00:00:00Z", "avatar": avatar,
+                    "comment": (f"<p>网址上下标 H<sub>({sub})</sub>O，X<sup>&lt;{sup}&gt;</sup></p>"
+                                "<table><thead><tr><th>单列表</th></tr></thead>"
+                                "<tbody><tr><td>首行</td></tr><tr><td>次行</td></tr></tbody></table>"),
                     "like": 0, "status": "approved", "children": []}
             page.route("**/api/comment?**", lambda route: route.fulfill(
                 headers={"access-control-allow-origin": "*"},
                 json={"errno": 0, "data": {"count": 1, "totalPages": 1, "data": [item]}},
             ))
         else:
-            stored = f"<p>网址上下标 H<sub>({sub_url})</sub>O，X<sup>&lt;{sup_url}&gt;</sup></p>\n"
+            stored = (f"<p>网址上下标 H<sub>({sub_url})</sub>O，X<sup>&lt;{sup_url}&gt;</sup></p>\n"
+                      "<h2>| 单列表 |</h2>\n<p>首行<br>| 次行 |</p>\n")
             item = {"metadata": {"name": "script-link-qa", "creationTimestamp": "2026-01-01T00:00:00Z"},
                     "spec": {"raw": raw, "content": stored, "approved": True,
-                             "owner": {"kind": "Email", "displayName": "上下标样本"}},
+                             "owner": {"kind": "Email", "displayName": "上下标样本", "avatar": avatar}},
                     "replies": {"items": [], "total": 0, "hasNext": False}}
             page.route("**/apis/api.halo.run/v1alpha1/comments?**", lambda route: route.fulfill(
                 json={"items": [item], "total": 1, "page": 1, "hasNext": False},
@@ -275,14 +280,23 @@ def published_script_links(browser, url, width, reference):
         panel = page.locator("#waline-wrap")
         panel.scroll_into_view_if_needed()
         body = panel.locator("#script-link-qa .wl-content")
+        expect(panel.locator("#script-link-qa .wl-user img")).to_have_attribute("src", avatar)
         sub_link, sup_link = (body.locator(tag + " a") for tag in ("sub", "sup"))
         expect(sub_link).to_have_attribute("href", COMMENT_SUB_URL)
         expect(sup_link).to_have_attribute("href", COMMENT_SUP_URL)
+        table = body.locator("table")
+        expect(table.locator("thead th")).to_have_text("单列表")
+        expect(table.locator("tbody td")).to_have_text(["首行", "次行"])
         page.evaluate("document.fonts.ready")
         formatting = body.locator("sub a, sup a").evaluate_all("""links => links.map(link => {
           const style = getComputedStyle(link), rect = link.getBoundingClientRect();
           return [link.parentElement.localName, link.textContent, link.target, link.rel, style.fontSize,
             getComputedStyle(link.parentElement).verticalAlign, Math.round(rect.width), Math.round(rect.height)];
+        })""")
+        table_formatting = table.locator("th, td").evaluate_all("""cells => cells.map(cell => {
+          const style = getComputedStyle(cell), rect = cell.getBoundingClientRect();
+          return [cell.localName, cell.textContent, style.fontSize, style.textAlign,
+            Math.round(rect.width), Math.round(rect.height)];
         })""")
         page.context.route(COMMENT_SUP_URL, lambda route: route.fulfill(body="OK"))
         with page.expect_popup() as opened:
@@ -291,7 +305,7 @@ def published_script_links(browser, url, width, reference):
         popup.wait_for_url(COMMENT_SUP_URL)
         assert popup.evaluate("window.opener === null")
         popup.close()
-        return formatting
+        return formatting, table_formatting
     finally:
         page.context.close()
 
@@ -314,7 +328,7 @@ if __name__ == "__main__":
                 local = pagination(browser, args.pagination_url, width, False)
                 assert reference == local, (width, reference, local)
                 print(width, "Waline comment totals, replies, typography, formula, scripts, strike and spoilers matched", flush=True)
-                reference = published_script_links(browser, args.reference, width, True)
-                local = published_script_links(browser, args.local, width, False)
+                reference = published_formatting(browser, args.reference, width, True)
+                local = published_formatting(browser, args.local, width, False)
                 assert reference == local, (width, reference, local)
-                print(width, "Published superscript and subscript links, styling and navigation matched", flush=True)
+                print(width, "Published script links and table layout matched", flush=True)

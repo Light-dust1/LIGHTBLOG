@@ -278,3 +278,16 @@ test('published URLs inside superscripts and subscripts follow the source block 
   assert.equal(displayMarkdown('X^(http://[::00001])^'), '<p>X<sup>(http://[::00001])</sup></p>\n');
   assert.equal(markdown(`H~(${url})~O`), '<p>H<sub>(https://example.org/路径?item=1&amp;sort=2)</sub>O</p>\n');
 });
+
+test('published single-column tables accept a divider without pipes', () => {
+  const raw = '| 单列表 |\n---\n首行\n| 次行 |';
+  assert.equal(markdown(raw), '<h2>| 单列表 |</h2>\n<p>首行<br>| 次行 |</p>\n');
+  assert.match(displayMarkdown(raw), /^<table>\s*<thead>\s*<tr>\s*<th>单列表<\/th>[\s\S]*<td>首行<\/td>[\s\S]*<td>次行<\/td>[\s\S]*<\/table>\n$/u);
+  const quote = '> | 单列 |\r\n> ---\r\n> 正文';
+  assert.ok(usesDisplayMarkdown(quote));
+  assert.match(displayMarkdown(quote), /^<blockquote>\n<table>[\s\S]*<th>单列<\/th>[\s\S]*<td>正文<\/td>[\s\S]*<\/blockquote>\n$/u);
+  assert.match(displayMarkdown('- 标题 |\n  ---\n  正文'), /^<table>[\s\S]*<th>- 标题<\/th>[\s\S]*<td>正文<\/td>/u);
+  assert.equal(displayMarkdown('标题\n---'), '<h2>标题</h2>\n');
+  assert.equal(displayMarkdown('| 列 |\n-'), '<h2>| 列 |</h2>\n');
+  assert.equal(displayMarkdown('| A | B |\n---'), '<h2>| A | B |</h2>\n');
+});

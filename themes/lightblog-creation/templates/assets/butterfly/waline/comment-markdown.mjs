@@ -180,14 +180,36 @@ const orderedContinuation = {
   },
 };
 
+const borderlessTable = /^( {0,3}(?![ \t])[^\n]*\|[^\n]*\n)( {0,3}:?-+:?[ \t]*)(?=\n|$)/u;
+const hasBorderlessTable = /\|[^\n]*\r?\n[ >\t]*:?-+:?[ \t]*(?=\r?\n|$)/u;
+const publishedTables = {
+  extensions: [{
+    name: 'borderlessCommentTable',
+    level: 'block',
+    tokenizer(source) {
+      const match = borderlessTable.exec(source);
+      if (!match) return;
+      const [raw, header, divider] = match;
+      const cell = divider.trim();
+      if (cell === '-') return;
+      // Marked needs pipes in the divider. Pass a framed divider to its regular table tokenizer.
+      const framed = `${header}|${cell}|${source.slice(raw.length)}`;
+      const table = this.lexer.tokenizer.table(framed);
+      if (!table) return;
+      table.raw = source.slice(0, table.raw.length - (framed.length - source.length));
+      return table;
+    },
+  }],
+};
+
 export function createCommentMarkdown(MarkdownParser, mathExtensions, renderMath) {
   const previous = new MarkdownParser({breaks: true}, publicationScripts);
   const previousNumbered = new MarkdownParser({breaks: true}, publicationScripts, literalLists);
   const stored = new MarkdownParser({breaks: true}, publicationScripts, literalLists, orderedContinuation);
-  const displayed = new MarkdownParser({breaks: true}, publicationScripts, publicationPairs, literalLists, orderedContinuation, publishedWebLinks,
+  const displayed = new MarkdownParser({breaks: true}, publicationScripts, publicationPairs, literalLists, orderedContinuation, publishedTables, publishedWebLinks,
     {extensions: mathExtensions(renderMath), walkTokens: applyPublicationTypography});
   return {
-    usesDisplayMarkdown: raw => listMarkdown.test(raw) || numberedLine.test(raw) ||
+    usesDisplayMarkdown: raw => hasBorderlessTable.test(raw) || listMarkdown.test(raw) || numberedLine.test(raw) ||
       /[$~^'"]|!!|\((?:c|r|tm)\)/iu.test(raw) || rarePunctuation.test(raw) || hasCommentEmoji(raw) || hasPublishedLinkSyntax(raw),
     previousListMarkdown: raw => listMarkdown.test(raw) ? previous.parse(raw) : undefined,
     previousNumberedMarkdown: raw => numberedLine.test(raw) ? previousNumbered.parse(raw) : undefined,
