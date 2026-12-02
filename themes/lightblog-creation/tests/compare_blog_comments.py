@@ -1,7 +1,9 @@
 """Compare the actual Waline composer and interactive preview with Butterfly's live Link page."""
 import argparse
+from urllib.parse import parse_qs, urlsplit
 
 from playwright.sync_api import expect, sync_playwright
+from blog_comments_console import COUNT_REPLIES
 
 
 def measure(browser, url, width, reference):
@@ -52,10 +54,73 @@ def measure(browser, url, width, reference):
         page.close()
 
 
+def reference_thread(route):
+    query = parse_qs(urlsplit(route.request.url).query)
+    page = int(query.get("page", ["1"])[0])
+    size = int(query.get("pageSize", ["10"])[0])
+    ascending = query.get("sortBy") == ["insertedAt_asc"]
+    order = sorted(range(11), reverse=not ascending)
+    displayed = order[(page - 1) * size:page * size]
+    replies = [item for item in COUNT_REPLIES if item[4] and not item[5]]
+    names = {name: nick for name, _, nick, *_ in replies}
+
+    def comment(name, nick, minute):
+        return {"objectId": name, "nick": nick, "comment": f"<p>{nick}</p>",
+                "time": f"2026-01-01T00:{minute:02d}:00Z", "like": 0, "status": "approved"}
+
+    data = []
+    for index in displayed:
+        name = f"count-root-{index:02d}"
+        nick = f"分页留言 {index:02d}"
+        root = comment(name, nick, index)
+        root["children"] = [{
+            **comment(child, label, 20 + minute), "rid": name, "pid": quoted or name,
+            "reply_user": {"nick": names[quoted] if quoted else nick},
+        } for minute, (child, parent, label, quoted, _, _) in enumerate(replies) if parent == index]
+        data.append(root)
+    route.fulfill(headers={"access-control-allow-origin": "*"}, json={"errno": 0, "data": {
+        "count": len(order) + len(replies), "totalPages": (len(order) + size - 1) // size, "data": data,
+    }})
+
+
+def pagination(browser, url, width, reference):
+    page = browser.new_page(viewport={"width": width, "height": 860}, locale="zh-CN")
+    try:
+        if reference:
+            page.route("**/api/comment?**", reference_thread)
+        assert page.goto(url, wait_until="domcontentloaded", timeout=30000).ok
+        panel = page.locator("#waline-wrap")
+        panel.scroll_into_view_if_needed()
+        cards = panel.locator(".wl-cards > .wl-card-item")
+        count = panel.locator(".wl-count .wl-num")
+        load_more = panel.locator(".wl-operation .wl-btn")
+        expect(cards).to_have_count(10)
+        expect(count).to_have_text("15")
+        expect(load_more).to_be_visible()
+        first_page = cards.evaluate_all("cards => cards.map(card => card.id)")
+        load_more.click()
+        expect(cards).to_have_count(11)
+        expect(count).to_have_text("15")
+        expect(load_more).to_have_count(0)
+        full = cards.evaluate_all("cards => cards.map(card => card.id)")
+        replies = panel.locator(".wl-reply-to a").evaluate_all(
+            "links => links.map(link => [link.textContent, link.getAttribute('href')])"
+        )
+        panel.get_by_role("button", name="按倒序").click()
+        expect(cards.first).to_have_attribute("id", "count-root-00")
+        expect(count).to_have_text("15")
+        expect(load_more).to_be_visible()
+        sorted_page = cards.evaluate_all("cards => cards.map(card => card.id)")
+        return first_page, full, replies, sorted_page
+    finally:
+        page.close()
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("local")
     parser.add_argument("reference")
+    parser.add_argument("--pagination-url")
     args = parser.parse_args()
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(channel="msedge")
@@ -64,3 +129,8 @@ if __name__ == "__main__":
             local = measure(browser, args.local, width, False)
             assert reference == local, (width, [(a, b) for a, b in zip(reference, local) if a != b])
             print(width, "Waline composer layout, Markdown preview and sort controls matched", flush=True)
+            if args.pagination_url:
+                reference = pagination(browser, args.reference, width, True)
+                local = pagination(browser, args.pagination_url, width, False)
+                assert reference == local, (width, reference, local)
+                print(width, "Waline comment total, two pages and reply targets matched", flush=True)

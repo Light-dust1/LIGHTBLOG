@@ -92,11 +92,12 @@ function display(record, root, previous) {
   const {metadata, spec} = record;
   const id = metadata.name;
   const owner = record.owner || spec.owner;
-  const quote = spec.quoteReply;
-  const replyName = previous?.get(quote);
+  const nick = owner?.displayName || '匿名';
+  const parent = root && (spec.quoteReply || root);
+  const replyName = previous ? previous.get(parent) : known.get(parent)?.nick;
   const type = record.siteOwner ? 'administrator' : owner?.kind === 'User' ? 'guest' : '';
   const entry = {
-    objectId: id, nick: owner?.displayName || '匿名', type,
+    objectId: id, nick, type,
     time: spec.creationTime || metadata.creationTimestamp,
     avatar: safeURL(owner?.avatar || owner?.annotations?.avatar) || settings.avatar,
     link: safeURL(spec.owner?.annotations?.website, {website: true}),
@@ -104,9 +105,9 @@ function display(record, root, previous) {
     orig: spec.raw || '',
     status: spec.hidden ? 'spam' : spec.approved ? 'approved' : 'waiting',
     like: record.stats?.upvote || 0,
-    ...(root ? {pid: quote || root, rid: root, reply_user: replyName ? {nick: replyName} : null} : {children: [], sticky: spec.top}),
+    ...(root ? {pid: parent, rid: root, reply_user: replyName ? {nick: replyName} : null} : {children: [], sticky: spec.top}),
   };
-  known.set(id, {plural: root ? 'replies' : 'comments', root});
+  known.set(id, {plural: root ? 'replies' : 'comments', root, nick});
   return entry;
 }
 
@@ -115,7 +116,7 @@ function consoleRecords(result, kind, matchesSubject) {
     if (!record || record.metadata.deletionTimestamp || !matchesSubject(record.spec)) return [];
     const siteOwner = record.spec.owner?.kind === 'User' &&
       record.spec.owner.annotations?.['content.halo.run/site-owner'] === 'true';
-    return [{metadata: record.metadata, spec: record.spec, owner, stats, siteOwner}];
+    return [{metadata: record.metadata, spec: record.spec, status: record.status, owner, stats, siteOwner}];
   });
   return {...result, items};
 }
@@ -135,8 +136,7 @@ async function rootPage(query, signal) {
     Object.entries(settings.subject).every(([field, value]) => subjectRef?.[field] === value));
 }
 
-async function replyPage(commentName, page, signal) {
-  const size = 50;
+async function replyPage(commentName, page, signal, size = 50) {
   if (!settings.canManage) {
     return read(`${settings.comments}/${encodeURIComponent(commentName)}/reply`, {page, size}, signal);
   }
@@ -152,33 +152,63 @@ async function thread(record, signal) {
     replies = await replyPage(result.objectId, replies.page + 1, signal);
     items.push(...replies.items);
   }
-  const previous = new Map(items.map(item => [item.metadata.name, (item.owner || item.spec.owner)?.displayName]));
+  const previous = new Map([[result.objectId, result.nick], ...items.map(item =>
+    [item.metadata.name, (item.owner || item.spec.owner)?.displayName || '匿名'])]);
   result.children = items.map(item => display(item, result.objectId, previous));
   return result;
 }
 
+async function allRootRecords(query, signal) {
+  const items = [];
+  let batch;
+  do {
+    batch = await rootPage({...query, page: (batch?.page || 0) + 1, size: 100, withReplies: false}, signal);
+    items.push(...batch.items);
+  } while (batch.hasNext);
+  return items;
+}
+
+async function countComments(roots, data, signal) {
+  const displayed = new Map(data.map(item => [item.objectId, item.children.length]));
+  const missing = [];
+  let count = roots.length;
+  const statusKey = settings.canManage ? 'replyCount' : 'visibleReplyCount';
+  for (const {metadata, status} of roots) {
+    const id = metadata.name;
+    const replies = displayed.get(id) ?? status?.[statusKey];
+    if (Number.isInteger(replies) && replies >= 0) count += replies;
+    else missing.push(id);
+  }
+  // Older records can lack reconciled counters. Their first reply page still exposes the total.
+  const batchSize = 10;
+  for (let offset = 0; offset < missing.length; offset += batchSize) {
+    const pages = await Promise.all(missing.slice(offset, offset + batchSize).map(id => replyPage(id, 1, signal, 1)));
+    count += pages.reduce((sum, page) => sum + page.total, 0);
+  }
+  return count;
+}
+
 async function list(params, signal) {
   const page = Math.max(1, Number(params.get('page')) || 1);
-  const size = Math.min(50, Math.max(1, Number(params.get('pageSize')) || 10));
+  const size = Math.min(100, Math.max(1, Number(params.get('pageSize')) || 10));
   const order = params.get('sortBy');
   const query = {...settings.subject, size, page, withReplies: true, replySize: 50,
     sort: `spec.creationTime,${order === 'insertedAt_asc' ? 'asc' : 'desc'}`};
   let result;
+  let summary;
   if (order === 'like_desc') {
-    const items = [];
-    let batch;
-    do {
-      batch = await rootPage({...query, page: (batch?.page || 0) + 1, size: 50, withReplies: false}, signal);
-      items.push(...batch.items);
-    } while (batch.hasNext);
-    items.sort((a, b) => Number(Boolean(b.spec.top)) - Number(Boolean(a.spec.top)) ||
+    summary = await allRootRecords(query, signal);
+    summary.sort((a, b) => Number(Boolean(b.spec.top)) - Number(Boolean(a.spec.top)) ||
       (b.stats?.upvote || 0) - (a.stats?.upvote || 0));
-    result = {items: items.slice((page - 1) * size, page * size), total: items.length};
+    result = {items: summary.slice((page - 1) * size, page * size), total: summary.length};
   } else {
     result = await rootPage(query, signal);
   }
-  const data = await Promise.all(result.items.map(entry => thread(entry, signal)));
-  return {data, count: result.total, totalPages: Math.ceil(result.total / size)};
+  const [data, roots] = await Promise.all([
+    Promise.all(result.items.map(entry => thread(entry, signal))),
+    summary ?? (result.total > result.items.length ? allRootRecords(query, signal) : result.items),
+  ]);
+  return {data, count: await countComments(roots, data, signal), totalPages: Math.ceil(roots.length / size)};
 }
 
 const reply = (data, errmsg) => Response.json(errmsg ? {errno: 1, errmsg} : {errno: 0, data});

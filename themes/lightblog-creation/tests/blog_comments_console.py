@@ -4,6 +4,17 @@ import re
 from playwright.sync_api import expect
 
 
+COUNT_SUBJECT = "blog-comment-count-qa"
+COUNT_REPLIES = (
+    ("count-direct", 0, "直接回复", None, True, False),
+    ("count-nested", 0, "嵌套回复", "count-direct", True, False),
+    ("count-newest", 10, "最新楼回复", None, True, False),
+    ("count-middle", 5, "中间楼回复", None, True, False),
+    ("count-waiting", 0, "待审核的楼中楼", None, False, False),
+    ("count-hidden", 5, "隐藏的楼中楼", None, True, True),
+)
+
+
 def comment_image():
     return {"name": "comment-fixture.png", "mimeType": "image/png", "buffer": b64decode(
         "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=")}
@@ -177,3 +188,76 @@ def verify_blog_comments(console, visitor, base, publish):
         print("Blog comments: pending roots and replies, preview markup filtering, upload, edit, pin, hidden reload, restore and delete verified.", flush=True)
     finally:
         assert admin.put(preferences, data=before, timeout=10000).ok
+    verify_blog_comment_counts(console, visitor, base, publish)
+
+
+def verify_blog_comment_counts(console, visitor, base, publish):
+    version = "content.halo.run/v1alpha1"
+    core = base + "/apis/" + version
+    public = base + "/apis/api.halo.run/v1alpha1/comments"
+    article = base + "/archives/" + COUNT_SUBJECT + "#post-comment"
+    publish("post", "Post", "posts", COUNT_SUBJECT, "博客评论分页验收")
+
+    def create(kind, name, nick, minute, approved=True, hidden=False, **fields):
+        spec = {"raw": nick, "content": f"<p>{nick}</p>", "priority": 0, "top": False,
+                "owner": {"kind": "Email", "name": name + "@example.invalid", "displayName": nick},
+                "creationTime": f"2026-01-01T00:{minute:02d}:00Z",
+                "approved": approved, "hidden": hidden, "allowNotification": False, **fields}
+        response = console.request.post(core + ("/comments" if kind == "Comment" else "/replies"), data={
+            "kind": kind, "apiVersion": version, "metadata": {"name": name}, "spec": spec, "status": {},
+        })
+        assert response.ok, response.text()
+
+    subject = {"group": "content.halo.run", "version": "v1alpha1", "kind": "Post", "name": COUNT_SUBJECT}
+    for index in range(13):
+        create("Comment", f"count-root-{index:02d}", f"分页留言 {index:02d}", index,
+               approved=index != 11, hidden=index == 12, subjectRef=subject)
+    for minute, (name, parent, nick, quoted, approved, hidden) in enumerate(COUNT_REPLIES, start=20):
+        quote_fields = {"quoteReply": quoted} if quoted else {}
+        create("Reply", name, nick, minute, approved, hidden, commentName=f"count-root-{parent:02d}", **quote_fields)
+
+    # The oldest root starts off-screen. Wait for Halo's observed counters before checking its contribution.
+    visitor.goto(article)
+    visitor.wait_for_function("""async url => {
+        const root = await (await fetch(url, {cache: 'no-store'})).json();
+        return root.status?.visibleReplyCount === 2;
+    }""", arg=public + "/count-root-00")
+    visitor.reload()
+    wrap = visitor.locator("[data-blog-comment]")
+    wrap.scroll_into_view_if_needed()
+    roots = wrap.locator(".wl-cards > .wl-card-item")
+    total = wrap.locator(".wl-count .wl-num")
+    more = wrap.locator(".wl-operation .wl-btn")
+    expect(total).to_have_text("15")
+    expect(roots).to_have_count(10)
+    expect(roots.first).to_have_attribute("id", "count-root-10")
+    expect(wrap.locator("#count-root-00")).to_have_count(0)
+    more.click()
+    expect(roots).to_have_count(11)
+    expect(total).to_have_text("15")
+    expect(more).to_have_count(0)
+    direct = wrap.locator("#count-direct .wl-reply-to a")
+    nested = wrap.locator("#count-nested .wl-reply-to a")
+    expect(direct).to_have_text("@分页留言 00")
+    expect(direct).to_have_attribute("href", "#count-root-00")
+    expect(nested).to_have_text("@直接回复")
+    expect(nested).to_have_attribute("href", "#count-direct")
+    expect(wrap.locator("#count-waiting, #count-hidden, #count-root-11, #count-root-12")).to_have_count(0)
+    for sort, first in (("按倒序", "count-root-00"), ("按热度", "count-root-10"), ("按正序", "count-root-10")):
+        wrap.get_by_role("button", name=sort).click()
+        expect(wrap.locator(".wl-sort .active")).to_have_text(sort)
+        expect(total).to_have_text("15")
+        expect(roots).to_have_count(10)
+        expect(roots.first).to_have_attribute("id", first)
+        expect(more).to_be_visible()
+
+    console.goto(article)
+    editor = console.locator("[data-blog-comment]")
+    expect(editor.locator(".wl-count .wl-num")).to_have_text("19")
+    expect(editor.locator(".wl-cards > .wl-card-item")).to_have_count(10)
+    editor.locator(".wl-operation .wl-btn").click()
+    expect(editor.locator(".wl-cards > .wl-card-item")).to_have_count(13)
+    expect(editor.locator(".wl-count .wl-num")).to_have_text("19")
+    expect(editor.locator("#count-waiting .wl-waiting")).to_be_disabled()
+    expect(editor.locator("#count-hidden .wl-spam")).to_be_disabled()
+    print("Blog comment totals: public and moderation totals, two pages, three sorts and direct/nested targets verified.", flush=True)
