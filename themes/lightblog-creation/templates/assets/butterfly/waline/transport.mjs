@@ -70,7 +70,7 @@ function commentLink(element, value, published) {
   element.rel = 'ugc nofollow noreferrer noopener';
 }
 
-function safeHTML(html, display = false, preview = false) {
+function safeHTML(html, {display = false, preview = false, legacyLists = false} = {}) {
   const source = document.createElement('template');
   source.innerHTML = html;
   const result = document.createElement('div');
@@ -97,6 +97,14 @@ function safeHTML(html, display = false, preview = false) {
         continue;
       }
       if (node.namespaceURI !== 'http://www.w3.org/1999/xhtml' || destination.namespaceURI === mathNamespace) continue;
+      if (preview && !inCode && node.tagName === 'INPUT' && node.type === 'checkbox' && node.disabled) {
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.disabled = true;
+        checkbox.defaultChecked = node.defaultChecked;
+        destination.append(checkbox);
+        continue;
+      }
       if (preview && inCode && node.tagName === 'SPAN') {
         const color = tokenColor.exec(node.getAttribute('style') || '');
         if (color) {
@@ -119,6 +127,10 @@ function safeHTML(html, display = false, preview = false) {
       const element = document.createElement(node.tagName === 'DEL' ? 's' : node.localName);
       const codeBlock = node.tagName === 'CODE' && destination.tagName === 'PRE';
       if (codeBlock && codeLanguage.test(node.className)) element.className = node.className;
+      if (node.tagName === 'OL' && !legacyLists) {
+        const start = node.getAttribute('start')?.trim();
+        if (start && /^[+-]?\d+$/u.test(start)) element.setAttribute('start', start);
+      }
       if (node.tagName === 'A') {
         commentLink(element, node.getAttribute('href'), display && !preview);
       }
@@ -143,7 +155,7 @@ function safeHTML(html, display = false, preview = false) {
 }
 
 export function sanitizeCommentPreview(html) {
-  return safeHTML(html, true, true);
+  return safeHTML(html, {display: true, preview: true});
 }
 
 async function read(path, params, signal, credentials = 'omit') {
@@ -156,14 +168,18 @@ async function read(path, params, signal, credentials = 'omit') {
 function commentContent(settings, spec) {
   const content = spec.content || '';
   const raw = spec.raw;
-  // Retain separately authored HTML, and recognize HTML from either theme renderer.
+  // Re-render comments whose stored HTML matches a current or historical theme renderer.
   if (raw && settings.usesDisplayMarkdown(raw)) {
     const stored = safeHTML(settings.markdown(raw));
-    if (content === stored || content === safeHTML(settings.legacyMarkdown(raw))) {
-      return safeHTML(settings.displayMarkdown(raw), true);
+    const previousList = content === stored ? undefined : settings.previousListMarkdown(raw);
+    const legacyOptions = {legacyLists: previousList !== undefined};
+    if (content === stored ||
+        (previousList !== undefined && content === safeHTML(previousList, legacyOptions)) ||
+        content === safeHTML(settings.legacyMarkdown(raw), legacyOptions)) {
+      return safeHTML(settings.displayMarkdown(raw), {display: true});
     }
   }
-  return safeHTML(content, true);
+  return safeHTML(content, {display: true});
 }
 
 function display({settings, known}, record, root, previous) {

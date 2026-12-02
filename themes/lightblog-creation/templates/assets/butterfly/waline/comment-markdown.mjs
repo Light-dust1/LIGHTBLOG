@@ -139,12 +139,26 @@ const publicationScripts = {
   },
 };
 
+const listMarkdown = /\[[ xX]\] +\S|\b\d{1,9}[.)][ \t]+|<ol(?=[\s>])/iu;
+const literalLists = {
+  tokenizer: {
+    list(source) {
+      // Keep table and link parsing enabled while parsing list markers as ordinary Markdown.
+      const tokenizer = Object.create(this);
+      tokenizer.options = {...this.options, gfm: false};
+      return Object.getPrototypeOf(this).list.call(tokenizer, source);
+    },
+  },
+};
+
 export function createCommentMarkdown(MarkdownParser, mathExtensions, renderMath) {
-  const stored = new MarkdownParser({breaks: true}, publicationScripts);
-  const displayed = new MarkdownParser({breaks: true}, publicationScripts, publicationPairs,
+  const previous = new MarkdownParser({breaks: true}, publicationScripts);
+  const stored = new MarkdownParser({breaks: true}, publicationScripts, literalLists);
+  const displayed = new MarkdownParser({breaks: true}, publicationScripts, publicationPairs, literalLists,
     {extensions: mathExtensions(renderMath), walkTokens: applyPublicationTypography});
   return {
-    usesDisplayMarkdown: raw => /[$~^'"]|!!|\((?:c|r|tm)\)/iu.test(raw) || rarePunctuation.test(raw),
+    usesDisplayMarkdown: raw => listMarkdown.test(raw) || /[$~^'"]|!!|\((?:c|r|tm)\)/iu.test(raw) || rarePunctuation.test(raw),
+    previousListMarkdown: raw => listMarkdown.test(raw) ? previous.parse(raw) : undefined,
     markdown: raw => stored.parse(raw),
     displayMarkdown: raw => displayed.parse(raw),
   };

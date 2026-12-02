@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {createCommentMarkdown} from '../templates/assets/butterfly/waline/comment-markdown.mjs';
 import {MarkdownParser, mathExtensions, renderMath, renderMarkdown} from '../templates/assets/butterfly/waline/waline-halo.mjs';
 
-const {markdown, displayMarkdown, usesDisplayMarkdown} = createCommentMarkdown(MarkdownParser, mathExtensions, renderMath);
+const {markdown, displayMarkdown, usesDisplayMarkdown, previousListMarkdown} =
+  createCommentMarkdown(MarkdownParser, mathExtensions, renderMath);
 
 test('comment publication recognizes script notation from Waline', () => {
   const fixtures = [
@@ -109,4 +110,19 @@ test('typography applies to automatic link labels and inline HTML code text', ()
   assert.equal(displayMarkdown('<pre><code>plain... --</code></pre>'), '<pre><code>plain... --</code></pre>');
   assert.equal(displayMarkdown("a <script>const value = 'literal...';</script> b"),
     "<p>a <script>const value = 'literal...';</script> b</p>\n");
+});
+
+test('comment publication keeps literal task markers and resolves reference links inside lists', () => {
+  const raw = '3. [ ] pending\n4. [X]   **done**\n   - [x] nested';
+  const expected = '<ol start="3">\n<li>[ ] pending</li>\n<li>[X]   <strong>done</strong><ul>\n' +
+    '<li>[x] nested</li>\n</ul>\n</li>\n</ol>\n';
+  assert.equal(markdown(raw), expected);
+  assert.equal(displayMarkdown(raw), expected);
+  assert.ok(usesDisplayMarkdown(raw));
+  assert.match(previousListMarkdown(raw), /<input checked="" disabled="" type="checkbox">/u);
+  assert.equal(previousListMarkdown('simple comment'), undefined);
+  assert.equal(displayMarkdown('- [x] note\n\n[x]: https://example.org'),
+    '<ul>\n<li><a href="https://example.org">x</a> note</li>\n</ul>\n');
+  assert.match(displayMarkdown('7) [X] code `[ ]`\n   | one | two |\n   | --- | --- |\n   | 1 | 2 |'),
+    /^<ol start="7">\n<li>\[X\] code <code>\[ \]<\/code><table>/u);
 });

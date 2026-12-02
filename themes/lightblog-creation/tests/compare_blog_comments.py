@@ -4,7 +4,7 @@ from contextlib import ExitStack
 from urllib.parse import parse_qs, urlsplit
 
 from playwright.sync_api import expect, sync_playwright
-from blog_comments_console import COUNT_REPLIES, LINK_PUNCTUATION_LABEL, LINK_PUNCTUATION_URL
+from blog_comments_console import COMMENT_TASK_LIST, COUNT_REPLIES, LINK_PUNCTUATION_LABEL, LINK_PUNCTUATION_URL
 
 
 def measure(browser, url, width, reference):
@@ -77,6 +77,16 @@ def measure(browser, url, width, reference):
           [link.textContent, link.getAttribute('href'), link.title, link.target, link.rel])"""))
         panel.get_by_title("预览").click()
         expect(editor).to_have_value(draft)
+        editor.fill(COMMENT_TASK_LIST)
+        panel.get_by_title("预览").click()
+        task_list = panel.locator(".wl-preview ol")
+        expect(task_list).to_have_attribute("start", "3")
+        boxes = task_list.get_by_role("checkbox")
+        expect(boxes).to_have_count(3)
+        layout.append(boxes.evaluate_all("""boxes => boxes.map(box => [box.checked, box.disabled,
+          ...[box.getBoundingClientRect().width, box.getBoundingClientRect().height].map(Math.round)])"""))
+        panel.get_by_title("预览").click()
+        expect(editor).to_have_value(COMMENT_TASK_LIST)
         heading = wrap.locator(".wl-sort")
         expect(heading.get_by_role("button")).to_have_text(["按正序", "按倒序", "按热度"])
         heading.get_by_role("button", name="按热度").click()
@@ -105,6 +115,8 @@ def reference_thread(route):
         name = f"count-root-{index:02d}"
         nick = f"分页留言 {index:02d}"
         root = comment(name, nick, index)
+        if index == 6:
+            root["comment"] = '<ol start="5"><li>[x] 历史 H<sub>2</sub>O</li><li>[ ] 待处理</li></ol>'
         if index == 7:
             root["comment"] = (f'<p>旧网址 <a href="{LINK_PUNCTUATION_URL}" target="_blank" '
                                f'rel="ugc nofollow noreferrer noopener">{LINK_PUNCTUATION_LABEL}</a> 和 <code>… – ‘box’</code></p>')
@@ -140,6 +152,10 @@ def pagination(browser, url, width, reference):
         expect(cards).to_have_count(10)
         expect(count).to_have_text("15")
         expect(load_more).to_be_visible()
+        task_list = panel.locator("#count-root-06 .wl-content ol")
+        expect(task_list).to_have_attribute("start", "5")
+        expect(task_list.locator("li")).to_have_text(["[x] 历史 H2O", "[ ] 待处理"])
+        expect(task_list.get_by_role("checkbox")).to_have_count(0)
         typography = panel.locator("#count-root-08 .wl-content p")
         expect(typography).to_have_text("“旧评论” – test… ™ and it’s done!!!")
         code_typography = panel.locator("#count-root-07 .wl-content")
