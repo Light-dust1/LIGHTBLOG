@@ -44,6 +44,9 @@ def verify_profile(console, visitor, base):
     category("profile-qa", "作品验收")
     publish("post", "Post", "posts", "profile-qa-work", "验收作品", categories=["profile-qa"], tags=[])
     publish("page", "SinglePage", "singlepages", "profile-qa-page", "独立关于页", template="page_profile.html")
+    category("video-qa", "视频分类验收")
+    publish("post", "Post", "posts", "video-qa-post", "分类视频", categories=["video-qa"], tags=[],
+            publishTime="2026-08-01T03:00:00Z")
 
     console.goto(base + "/console/creation-content")
     console.get_by_role("link", name="个人栏目设置").click()
@@ -55,6 +58,9 @@ def verify_profile(console, visitor, base):
     project_field = console.locator(".formkit-outer").filter(has=console.get_by_text("项目分类", exact=True))
     project_field.locator("input").fill("作品验收")
     console.locator(".post-category-dropdown:visible").get_by_text("作品验收", exact=True).click()
+    video_field = console.locator(".formkit-outer").filter(has=console.get_by_text("视频与追番分类", exact=True))
+    video_field.locator("input").fill("视频分类验收")
+    console.locator(".post-category-dropdown:visible").get_by_text("视频分类验收", exact=True).click()
     console.get_by_role("button", name="添加工具行", exact=True).click()
     console.get_by_role("button", name="添加工具", exact=True).click()
     console.locator("input[name=label]").first.fill("Halo 工具")
@@ -119,7 +125,11 @@ def verify_profile(console, visitor, base):
     expect(visitor.locator(".project-code")).to_have_text(["01", "02", "03", "04"])
     expect(visitor.locator("a.project")).to_have_count(1)
     assert visitor.goto(base + "/?channel=videos").ok
+    video_section = visitor.locator("section.owner-videos")
+    expect(video_section).to_have_count(1)
+    expect(video_section.locator("h2 span")).to_have_text("2 条投稿")
     expect(visitor.get_by_text("验收投稿", exact=True).first).to_be_visible()
+    expect(video_section.get_by_role("link", name="打开：分类视频")).to_have_attribute("href", base + "/archives/video-qa-post")
     expect(visitor.get_by_text("验收番剧", exact=True).first).to_be_visible()
     expect(visitor.get_by_role("status").filter(has_text="暂用已收录视频")).to_be_visible()
     assert console.locator("input[name=biliFeedEndpoint]").input_value() == "/qa-owner-videos"
@@ -127,7 +137,8 @@ def verify_profile(console, visitor, base):
         visitor.route("**/qa-owner-videos", lambda route: route.fulfill(json={
             "ready": True, "syncedAt": "2026-11-01T08:40:00Z",
             "owner": {"uid": "42", "name": "同步空间"},
-            "items": [{"bvid": "BV1abcdefgh0", "title": "同步投稿", "publishedAt": "2026-11-01T08:30:00Z"}],
+            "items": [{"bvid": f"BV1abcdefgh{i}", "title": "同步投稿" if i == 0 else f"同步投稿 {i}",
+                       "publishedAt": "2026-11-01T08:30:00Z"} for i in range(6)],
             "sync": {"state": "error", "reason": "upstream_rejected", "attemptedAt": "2026-11-02T08:40:00Z"}
         }))
         visitor.reload()
@@ -135,6 +146,15 @@ def verify_profile(console, visitor, base):
     expect(visitor.get_by_role("link", name="同步空间")).to_have_attribute("href", "https://space.bilibili.com/42")
     expect(visitor.get_by_text("同步投稿", exact=True).first).to_be_visible()
     expect(visitor.get_by_text("验收投稿", exact=True)).to_have_count(0)
+    expect(video_section).to_have_count(1)
+    expect(video_section.locator("h2 span")).to_have_text("7 条投稿")
+    expect(video_section.locator(".owner-video-card")).to_have_count(6)
+    video_section.get_by_role("button", name="加载更多视频").click()
+    expect(video_section.locator(".owner-video-card")).to_have_count(7)
+    article = video_section.get_by_role("link", name="打开：分类视频")
+    expect(article).to_be_focused()
+    article.click()
+    expect(visitor.locator(".post-title")).to_have_text("分类视频")
     visitor.unroute("**/qa-owner-videos")
     assert visitor.goto(base + "/?channel=friends").ok
     expect(visitor.get_by_role("link", name="验收友站", exact=False)).to_have_attribute("href", "https://example.org/")

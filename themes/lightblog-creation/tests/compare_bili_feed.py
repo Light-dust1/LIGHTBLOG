@@ -32,6 +32,7 @@ def observe(url, width, local, uid):
                 bound = re.sub(r"(<div data-bili-stage)[^>]*>.*?</div>",
                                r'\1 data-feed-url="' + SYNC_ENDPOINT + '"><a data-bvid="BV1abcdefgh9" data-title="' +
                                FALLBACK_TITLE + '"></a></div>', response.text(), count=1, flags=re.S)
+                bound = re.sub(r"<section[^>]*\bdata-bili-posts\b[^>]*>.*?</section>", "", bound, flags=re.S)
                 route.fulfill(response=response, body=bound)
             page.route(url, html)
         request = "**" + SYNC_ENDPOINT

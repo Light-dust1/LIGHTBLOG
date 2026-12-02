@@ -103,38 +103,34 @@ function BiliVideoPlayer({ video, onClose }) {
 function VideoCard({ video, onPlay }) {
   const [failedCover, setFailedCover] = useState(null);
   const coverFailed = failedCover === video.cover;
+  const article = Boolean(video.href);
+  const href = article ? video.href : getBiliVideoHref(video.bvid);
+  const label = `${article ? "打开" : "播放"}：${video.title}`;
+  const cover = (
+    <>
+      {video.cover && !coverFailed ? (
+        <img src={video.cover} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer"
+          onError={() => setFailedCover(video.cover)} />
+      ) : (
+        <LuVideo className="owner-video-card__fallback" aria-hidden="true" />
+      )}
+      <span className="owner-video-card__play" aria-hidden="true"><LuPlay /></span>
+      {!article && <span className="owner-video-card__duration">
+        <LuClock3 aria-hidden="true" />
+        {video.duration}
+      </span>}
+    </>
+  );
   return (
     <article className="owner-video-card" data-video-bvid={video.bvid}>
-      <button
-        className="owner-video-card__cover"
-        type="button"
-        onClick={() => onPlay(video)}
-        aria-label={`播放：${video.title}`}
-        title={`播放：${video.title}`}
-      >
-        {video.cover && !coverFailed && (
-          <img
-            src={video.cover}
-            alt=""
-            loading="lazy"
-            decoding="async"
-            referrerPolicy="no-referrer"
-            onError={() => setFailedCover(video.cover)}
-          />
-        )}
-        {(!video.cover || coverFailed) && (
-          <LuVideo className="owner-video-card__fallback" aria-hidden="true" />
-        )}
-        <span className="owner-video-card__play" aria-hidden="true">
-          <LuPlay />
-        </span>
-        <span className="owner-video-card__duration">
-          <LuClock3 aria-hidden="true" />
-          {video.duration}
-        </span>
-      </button>
+      {article ? (
+        <a className="owner-video-card__cover" href={href} aria-label={label} title={label}>{cover}</a>
+      ) : (
+        <button className="owner-video-card__cover" type="button" onClick={() => onPlay(video)}
+          aria-label={label} title={label}>{cover}</button>
+      )}
       <div className="owner-video-card__details">
-        <h3>{video.title}</h3>
+        <h3>{article ? <a href={href}>{video.title}</a> : video.title}</h3>
         <p>{video.description}</p>
         <div className="owner-video-card__footer">
           <time dateTime={video.publishedAt}>
@@ -142,11 +138,11 @@ function VideoCard({ video, onPlay }) {
             {formatVideoDate(video.publishedAt)}
           </time>
           <a
-            href={getBiliVideoHref(video.bvid)}
-            target="_blank"
-            rel="noopener noreferrer"
+            href={href}
+            target={article ? undefined : "_blank"}
+            rel={article ? undefined : "noopener noreferrer"}
           >
-            B站观看 <LuArrowUpRight aria-hidden="true" />
+            {article ? "查看视频" : "B站观看"} <LuArrowUpRight aria-hidden="true" />
           </a>
         </div>
       </div>
@@ -154,7 +150,7 @@ function VideoCard({ video, onPlay }) {
   );
 }
 
-function MyBiliVideos({ videos, ownerName, ownerUrl, feedUrl }) {
+function MyBiliVideos({ videos, posts, ownerName, ownerUrl, feedUrl }) {
   const [playingVideo, setPlayingVideo] = useState(null);
   const [visibleCount, setVisibleCount] = useState(6);
   const [feed, setFeed] = useState(null);
@@ -163,7 +159,7 @@ function MyBiliVideos({ videos, ownerName, ownerUrl, feedUrl }) {
   const sourceVideos = feed?.items ?? videos;
   const profileUrl = feed?.ownerUrl ?? ownerUrl;
   const profileName = feed?.ownerName || ownerName;
-  const publicVideos = sourceVideos.filter(video => getBiliVideoHref(video.bvid));
+  const publicVideos = [...sourceVideos.filter(video => getBiliVideoHref(video.bvid)), ...posts];
 
   useEffect(() => {
     if (!feedUrl) return;
@@ -229,7 +225,7 @@ function MyBiliVideos({ videos, ownerName, ownerUrl, feedUrl }) {
         data-layout={getVideoGridVariant(publicVideos.length)}
       >
         {publicVideos.slice(0, visibleCount).map((video) => (
-          <VideoCard key={video.bvid} video={video} onPlay={setPlayingVideo} />
+          <VideoCard key={video.bvid || video.href} video={video} onPlay={setPlayingVideo} />
         ))}
       </div>
       {visibleCount < publicVideos.length && (
@@ -260,8 +256,15 @@ export function mountView() {
   const watchRoot = watchlist && createRoot(watchlist);
   if (mediaRoot) {
     const videos = Array.from(mount.querySelectorAll("[data-bvid]"), node => ({ ...node.dataset }));
-    mediaRoot.render(<MyBiliVideos videos={videos} ownerName={mount.dataset.ownerName}
+    const fallback = document.querySelector("[data-bili-posts]");
+    const posts = Array.from(fallback?.querySelectorAll(".owner-video-card") ?? [], node => {
+      const cover = node.querySelector(".owner-video-card__cover");
+      return { href: cover.href, cover: cover.querySelector("img").src, title: node.querySelector("h3").textContent,
+        description: node.querySelector("p").textContent, publishedAt: node.dataset.publishedAt };
+    });
+    mediaRoot.render(<MyBiliVideos videos={videos} posts={posts} ownerName={mount.dataset.ownerName}
       ownerUrl={mount.dataset.ownerUrl} feedUrl={mount.dataset.feedUrl} />);
+    fallback?.remove();
   }
   watchRoot?.render(<AcgNavigation initialItems={readWatchlist(watchlist)} feedUrl={watchlist.dataset.feedUrl} />);
   return () => {
