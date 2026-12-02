@@ -1,0 +1,4 @@
+Hexo Butterfly Tag Plugins Plus by Akilar and contributors.
+Files: tag-plugins.css and carousel-touch.js.
+Source: https://github.com/Akilarlxh/hexo-butterfly-tag-plugins-plus/tree/8b5256fc4e364856c4a37a445d4bb149cbcfb5ef/lib
+License: Apache License 2.0. See LICENSE.txt.

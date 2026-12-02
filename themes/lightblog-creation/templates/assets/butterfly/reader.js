@@ -15,6 +15,19 @@
   for (const caption of article?.querySelectorAll('figure[data-content-type="image"] > figcaption') || []) {
     caption.classList.add("img-alt", "text-center");
   }
+  if (typeof window.carouselinit === "function") {
+    for (const carousel of article?.querySelectorAll(".carousel[id]") || []) {
+      const { id } = carousel;
+      const drag = document.getElementById(id + "-drag-container");
+      const spin = document.getElementById(id + "-spin-container");
+      const ground = document.getElementById(id + "-carousel-ground");
+      if (document.getElementById(id) === carousel && carousel.contains(drag) &&
+          drag.contains(spin) && drag.contains(ground) && spin.querySelector("img,video") &&
+          !spin.style.animationName) {
+        window.carouselinit(id);
+      }
+    }
+  }
   const card = document.getElementById("card-toc");
   const headings = article?.querySelectorAll("h1,h2,h3,h4,h5,h6") || [];
   if (headings.length && card) {

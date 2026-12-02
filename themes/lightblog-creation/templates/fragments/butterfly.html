@@ -8,6 +8,8 @@
 <link rel="stylesheet" th:href="${#theme.assets('/butterfly/fontawesome-free/css/regular.min.css')}">
 <link rel="stylesheet" th:href="${#theme.assets('/butterfly/fontawesome-free/css/brands.min.css')}">
 <link rel="stylesheet" th:href="${#theme.assets('/butterfly/node-snackbar/dist/snackbar.min.css')}">
+<link rel="stylesheet" th:href="${#theme.assets('/butterfly/tag-plugins/tag-plugins.css')}">
+<script th:if="${post != null}" th:src="${#theme.assets('/butterfly/tag-plugins/carousel-touch.js')}"></script>
 <script defer data-blog-defer-start th:src="${#theme.assets('/butterfly/image-lazy.js')}"></script>
 <noscript><style>img[data-blog-deferred] { display: none; }</style></noscript>
 <script defer th:src="${#theme.assets('/butterfly/preferences.js')}"></script>
