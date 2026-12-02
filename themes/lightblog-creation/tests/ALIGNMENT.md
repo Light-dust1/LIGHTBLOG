@@ -214,4 +214,12 @@ node themes/lightblog-creation/tools/export-hexo-posts.mjs 'D:/Desktop/taozhiyy-
 
 0.70.0 → 0.71.0 独立 MySQL 整包升级通过。390、1440 像素各通过 27 个公开入口回归。重启 MySQL 和 Halo 后，活动主题、升级前页面和已发布文章均正常。
 
+### 0.72.0 博客首屏偏好
+
+对照 Butterfly 的 `head.pug` 与 `scripts/helpers/inject_head_js.js`。博客模板在正文解析前恢复保存的配色和侧栏状态，同步浏览器主题色，并使用参考站的移动端视口配置。继续使用既有浏览器偏好存储。独立 Halo 核验首页、归档和沉浸式首页的页头作用范围。
+
+Edge 在 390、1440 像素下分别读取参考博客和独立 Halo 的首页与归档，检查正文开头的深色配色、侧栏隐藏标记、浏览器主题色和视口值。83 项主题单元测试通过。同期复测参考博客文章及友链的 Waline 读请求，两处仍返回 HTTP 500 和业务码 500。
+
+0.71.0 → 0.72.0 独立 MySQL 整包升级、管理台回归和数据库重启通过。390、1440 像素各通过 27 个公开入口，重启后复验活动主题、已有独立页及已发布文章。
+
 `compare_home.py` 检查四个视口和封面加载重试。`compare_home_motion.py` 校验扇面动画和签名采样，指定 `--output` 时会对同一画面的桌面截图逐像素比对。`compare_home_stages.py` 检查明信片、卡片和信封。

@@ -13,6 +13,7 @@ from access_console import verify_access
 from owner_console import verify_owner_console
 from audit_public_pages import collect
 from compare_home import verify_home_cover_order
+from compare_reader import verify_blog_initial_appearance
 from hexo_export_console import verify_hexo_bundle, verify_hexo_export
 from compare_home_history import (
     verify_console_cover_history,
@@ -148,6 +149,7 @@ def verify(port, package, upgrade_from=None, audit_output=None, hexo_export=None
             print("Theme upgrade: settings and published content preserved, homepage and personal assets versioned once.", flush=True)
         assert console.locator('input[name="label1"], input[name="label3"]').evaluate_all(
             "inputs => inputs.map(input => input.name)") == ["label3", "label1"]
+        verify_blog_initial_appearance(browser, base, local=True)
         verify_home_cover_order(browser, base + "/")
         print("Home covers: first and third images, names, palettes and editor order verified.", flush=True)
         for width in (390, 1440):

@@ -2,7 +2,7 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <head th:fragment="head(pageTitle)">
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" th:content="${blogCanonical != null ? 'width=device-width, initial-scale=1.0,viewport-fit=cover' : 'width=device-width, initial-scale=1'}">
   <title th:text="${pageTitle}">LIGHTBLOG</title>
   <link th:if="${blogCanonical != null}" rel="canonical" th:href="${blogCanonical}">
   <script th:if="${blogWebsite == true}" type="application/ld+json" th:inline="javascript"
@@ -16,7 +16,10 @@
                                   'url':blogCanonical,'image':blogShareImage,'datePublished':blogPublishedIso,
                                   'dateModified':blogModifiedIso ?: blogPublishedIso,'author':{author}} }">[[${posting}]]</script>
   </th:block>
-  <th:block th:if="${blogCanonical != null}"><th:block th:replace="~{fragments/blog-meta :: sharing(${pageTitle})}"></th:block></th:block>
+  <th:block th:if="${blogCanonical != null}">
+    <th:block th:replace="~{fragments/blog-meta :: sharing(${pageTitle})}"></th:block>
+    <script th:src="${#theme.assets('/butterfly/preferences.js')}"></script>
+  </th:block>
   <link rel="stylesheet" th:href="${#theme.assets('/creation.css')}">
   <link rel="stylesheet" th:href="${#theme.assets('/journal.css')}">
   <link th:if="${motionLanding == true}" rel="stylesheet" th:href="${#theme.assets('/home-motion.css')}">

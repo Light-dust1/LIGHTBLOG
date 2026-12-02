@@ -9,6 +9,58 @@ from playwright.sync_api import expect, sync_playwright
 BLOG = "https://bistutzyy.github.io/"
 
 
+def appearance_at_body_start(page, url):
+    """Read the setting before body styles or deferred scripts have run."""
+    probe = """<script>window.blogInitialAppearance = {
+      theme: document.documentElement.dataset.theme ?? null,
+      asideHidden: document.documentElement.classList.contains('hide-aside'),
+      color: document.querySelector('meta[name="theme-color"]')?.content ?? null,
+      viewport: document.querySelector('meta[name="viewport"]').content,
+    };</script>"""
+
+    def instrument(route):
+        response = route.fetch()
+        assert response.ok, (url, response.status)
+        html, count = re.subn(r"<body\b[^>]*>", lambda match: match[0] + probe,
+                              response.text(), count=1, flags=re.IGNORECASE)
+        assert count == 1, url
+        route.fulfill(response=response, body=html)
+
+    is_document = lambda request_url: request_url == url
+    page.route(is_document, instrument)
+    try:
+        assert page.goto(url, wait_until="domcontentloaded").ok
+        return page.evaluate("window.blogInitialAppearance")
+    finally:
+        page.unroute(is_document, instrument)
+
+
+def verify_blog_initial_appearance(browser, base, local=False):
+    prefix = "lightblog-butterfly:" if local else ""
+    urls = [base + path for path in (("/?channel=blog", "/archives") if local else ("/", "/archives/"))]
+    for width in (390, 1440):
+        page = browser.new_page(viewport={"width": width, "height": 860})
+        try:
+            page.add_init_script("""(() => {
+              const prefix = '%s';
+              const expiry = Date.now() + 60000;
+              localStorage.setItem(prefix + 'theme', JSON.stringify({value: 'dark', expiry}));
+              localStorage.setItem(prefix + 'aside-status', JSON.stringify({value: 'hide', expiry}));
+            })()""" % prefix)
+            for url in urls:
+                observed = appearance_at_body_start(page, url)
+                expected = {"theme": "dark", "asideHidden": True, "color": "#0d0d0d",
+                            "viewport": "width=device-width, initial-scale=1.0,viewport-fit=cover"}
+                assert observed == expected, (width, url, observed)
+            if local:
+                observed = appearance_at_body_start(page, base + "/")
+                assert observed == {"theme": None, "asideHidden": False, "color": None,
+                                    "viewport": "width=device-width, initial-scale=1"}, observed
+        finally:
+            page.context.close()
+    print("Blog appearance: mobile and desktop apply the saved theme and sidebar before body rendering.", flush=True)
+
+
 def local_fixture(route):
     response = route.fetch()
     # Keep the real Halo shell. A long article exercises scrolling without changing published posts.
@@ -117,6 +169,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     with sync_playwright() as host:
         browser = host.chromium.launch(channel="msedge")
+        verify_blog_initial_appearance(browser, BLOG.rstrip("/"))
         page = browser.new_page()
         page.goto(BLOG, wait_until="domcontentloaded")
         remote = urljoin(BLOG, page.locator(".article-title").first.get_attribute("href"))
