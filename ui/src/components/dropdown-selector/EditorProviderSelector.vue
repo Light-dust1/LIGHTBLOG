@@ -8,10 +8,11 @@ import {
 import type { EditorProvider } from "@halo-dev/ui-shared";
 import { useEditorExtensionPoints } from "@/composables/use-editor-extension-points";
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
     provider?: EditorProvider;
     allowForcedSelect?: boolean;
+    htmlSource?: boolean;
   }>(),
   {
     provider: undefined,
@@ -23,7 +24,9 @@ const emit = defineEmits<{
   (event: "select", provider: EditorProvider): void;
 }>();
 
-const { editorProviders, fetchEditorProviders } = useEditorExtensionPoints();
+const { editorProviders, fetchEditorProviders } = useEditorExtensionPoints({
+  htmlSource: props.htmlSource,
+});
 
 fetchEditorProviders();
 </script>

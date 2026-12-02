@@ -3,6 +3,7 @@ import { markRaw, shallowRef, type Ref } from "vue";
 import { useI18n } from "vue-i18n";
 import Logo from "@/assets/logo-64x64.png?inline";
 import DefaultEditor from "@/components/editor/DefaultEditor.vue";
+import HtmlSourceEditor from "@/components/editor/HtmlSourceEditor.vue";
 import { usePluginModuleStore } from "@/stores/plugin";
 
 interface useEditorExtensionPointsReturn {
@@ -10,7 +11,9 @@ interface useEditorExtensionPointsReturn {
   fetchEditorProviders: () => Promise<void>;
 }
 
-export function useEditorExtensionPoints(): useEditorExtensionPointsReturn {
+export function useEditorExtensionPoints({
+  htmlSource = false,
+}: { htmlSource?: boolean } = {}): useEditorExtensionPointsReturn {
   // resolve plugin extension points
   const { pluginModules } = usePluginModuleStore();
   const { t } = useI18n();
@@ -24,6 +27,15 @@ export function useEditorExtensionPoints(): useEditorExtensionPointsReturn {
       logo: Logo,
     },
   ]);
+
+  if (htmlSource) {
+    editorProviders.value.push({
+      name: "html-source",
+      displayName: "HTML",
+      component: markRaw(HtmlSourceEditor),
+      rawType: "HTML_SOURCE",
+    });
+  }
 
   async function fetchEditorProviders() {
     for (const pluginModule of pluginModules) {

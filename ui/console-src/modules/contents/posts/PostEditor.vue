@@ -53,7 +53,9 @@ const { t } = useI18n();
 const { mutateAsync: postUpdateMutate } = usePostUpdateMutate();
 
 // Editor providers
-const { editorProviders, fetchEditorProviders } = useEditorExtensionPoints();
+const { editorProviders, fetchEditorProviders } = useEditorExtensionPoints({
+  htmlSource: true,
+});
 const currentEditorProvider = shallowRef<EditorProvider>();
 const storedEditorProviderName = useLocalStorage("editor-provider-name", "");
 
@@ -528,6 +530,7 @@ async function handleMatchAttachmentPermalinks(urls: string[]) {
         v-if="editorProviders.length > 1"
         :provider="currentEditorProvider"
         :allow-forced-select="!isUpdateMode"
+        html-source
         @select="handleChangeEditorProvider"
       />
       <VButton

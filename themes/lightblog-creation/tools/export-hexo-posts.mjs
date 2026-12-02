@@ -88,7 +88,7 @@ function toDraft(post, frontMatter, html) {
           categories: [], tags: [], htmlMetas: [], excerpt: { autoGenerate: !description, raw: description },
         },
       },
-      content: { raw: html, content: html, rawType: 'HTML' },
+    content: { raw: html, content: html, rawType: 'HTML_SOURCE' },
     },
   };
 }
