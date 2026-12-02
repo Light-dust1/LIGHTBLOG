@@ -3,6 +3,7 @@ import argparse
 import secrets
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 
 from playwright.sync_api import expect, sync_playwright
 from profile_console import verify_profile
@@ -101,12 +102,20 @@ def verify(port, package, upgrade_from=None, audit_output=None):
             after = context.request.get(config)
             assert after.ok and after.json() == before.json()
             visitor.goto(base + "/")
+            def check_asset_version(files):
+                for filename in files:
+                    suffix = "/assets/" + filename
+                    attribute = "href" if filename.endswith(".css") else "src"
+                    url = visitor.locator(f'[{attribute}*="{suffix}"]').get_attribute(attribute)
+                    assert parse_qs(urlsplit(url).query) == {"v": [upgraded["spec"]["version"]]}, url
+            check_asset_version(["creation.css", "journal.css", "home-motion.css", "journal.mjs", "home-motion.js"])
             expect(visitor.locator(".visitor-network-chip--address")).to_have_text("测试地区")
             visitor.locator(".source-arcade-lever button").click()
             expect(visitor.locator(".wallpaper-prize-card h3")).to_have_text(custom_title)
             visitor.goto(base + "/upgrade-qa")
             expect(visitor.get_by_text("升级前保存的正文", exact=True)).to_be_visible()
-            print("Theme upgrade: saved configuration, active homepage and published page preserved.", flush=True)
+            check_asset_version(["home-motion.css", "personal.js", "seasonal.css"])
+            print("Theme upgrade: settings and published content preserved, homepage and personal assets versioned once.", flush=True)
         verify_profile(console, visitor, base)
         verify_exhibition(console, visitor, base)
         verify_access(console, browser, base, f"{api}/{name}", password)

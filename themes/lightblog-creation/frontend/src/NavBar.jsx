@@ -26,33 +26,58 @@ const NavBar = ({ navLinks, logoSrc, loopAudioSrc, content }) => {
   const menuBtnRef = useRef(null);
   const closeBtnRef = useRef(null);
   const consoleTriggerRef = useRef(null);
+  const audioRequestedRef = useRef(false);
 
   // Halo renders a new document for each personal column. Carry the current track across that navigation.
   useEffect(() => {
     const audio = audioElementRef.current;
     const key = "lightblog.navigation.audio";
-    try {
-      const saved = JSON.parse(sessionStorage.getItem(key));
-      sessionStorage.removeItem(key);
-      if (saved && saved.from === document.referrer && saved.src === audio.src &&
-          performance.getEntriesByType("navigation")[0]?.type === "navigate") {
-        audio.currentTime = saved.time;
-        setIsAudioPlaying(true);
-        setIsIndicatorActive(true);
-      }
-    } catch { /* Storage can be disabled by the browser. */ }
+    const restore = (cachedPage = false) => {
+      try {
+        const saved = JSON.parse(sessionStorage.getItem(key));
+        const navigation = performance.getEntriesByType("navigation")[0]?.type;
+        const relatedPage = cachedPage || navigation === "back_forward" ||
+          (navigation === "navigate" && saved?.from === document.referrer);
+        const canRestore = relatedPage && saved?.src === audio.src;
+        if (!canRestore && !cachedPage) {
+          sessionStorage.removeItem(key);
+          return;
+        }
+        const playing = canRestore && saved.playing !== false;
+        if (canRestore && Number.isFinite(saved.time)) audio.currentTime = saved.time;
+        audioRequestedRef.current = playing;
+        setIsAudioPlaying(playing);
+        setIsIndicatorActive(playing);
+        // A cached document can keep React's state while the browser stops its media.
+        if (cachedPage && playing) audio.play()?.catch(() => {
+          setIsAudioPlaying(false);
+          setIsIndicatorActive(false);
+        });
+        if (cachedPage && !playing) audio.pause();
+      } catch { /* Storage can be disabled by the browser. */ }
+    };
+    restore();
     const remember = () => {
       try {
-        if (audio.paused) sessionStorage.removeItem(key);
+        if (!audioRequestedRef.current && audio.currentTime === 0) sessionStorage.removeItem(key);
         else {
           const page = new URL(location.href);
           page.hash = "";
-          sessionStorage.setItem(key, JSON.stringify({from:page.href, src:audio.src, time:audio.currentTime}));
+          sessionStorage.setItem(key, JSON.stringify({
+            from: page.href, src: audio.src, time: audio.currentTime, playing: audioRequestedRef.current,
+          }));
         }
       } catch { /* Playback still works within this page. */ }
     };
+    const restoreCachedPage = event => {
+      if (event.persisted) restore(true);
+    };
     window.addEventListener("pagehide", remember);
-    return () => window.removeEventListener("pagehide", remember);
+    window.addEventListener("pageshow", restoreCachedPage);
+    return () => {
+      window.removeEventListener("pagehide", remember);
+      window.removeEventListener("pageshow", restoreCachedPage);
+    };
   }, [loopAudioSrc]);
 
   const closeConsole = useCallback(() => {
@@ -116,8 +141,10 @@ const NavBar = ({ navLinks, logoSrc, loopAudioSrc, content }) => {
   }, []);
 
   const toggleAudioIndicator = () => {
-    setIsAudioPlaying((prev) => !prev);
-    setIsIndicatorActive((prev) => !prev);
+    const playing = !isAudioPlaying;
+    audioRequestedRef.current = playing;
+    setIsAudioPlaying(playing);
+    setIsIndicatorActive(playing);
   };
 
   useEffect(() => {

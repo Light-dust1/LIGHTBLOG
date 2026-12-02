@@ -13,11 +13,11 @@
     <meta th:if="${#lists.isEmpty(customMeta.?[#this['property'] == 'og:description']) and not #strings.isEmpty(blogShareDescription)}" property="og:description" th:content="${blogShareDescription}">
     <meta th:if="${#lists.isEmpty(customMeta.?[#this['property'] == 'og:image'])}" property="og:image" th:content="${blogShareImage}">
   </th:block>
-  <link rel="stylesheet" th:href="${#theme.assets('/creation.css') + '?v=' + (theme?.spec?.version ?: 'preview')}">
-  <link rel="stylesheet" th:href="${#theme.assets('/journal.css') + '?v=' + (theme?.spec?.version ?: 'preview')}">
-  <link th:if="${motionLanding == true}" rel="stylesheet" th:href="${#theme.assets('/home-motion.css') + '?v=' + (theme?.spec?.version ?: 'preview')}">
-  <link th:if="${channelTitle != null or singlePage != null}" rel="stylesheet" th:href="${#theme.assets('/seasonal.css') + '?v=' + (theme?.spec?.version ?: 'preview')}">
-  <script type="module" th:src="${#theme.assets('/journal.mjs') + '?v=' + (theme?.spec?.version ?: 'preview')}"></script>
+  <link rel="stylesheet" th:href="${#theme.assets('/creation.css')}">
+  <link rel="stylesheet" th:href="${#theme.assets('/journal.css')}">
+  <link th:if="${motionLanding == true}" rel="stylesheet" th:href="${#theme.assets('/home-motion.css')}">
+  <link th:if="${channelTitle != null or singlePage != null}" rel="stylesheet" th:href="${#theme.assets('/seasonal.css')}">
+  <script type="module" th:src="${#theme.assets('/journal.mjs')}"></script>
 </head>
 <body>
   <header th:fragment="navigation(immersive)"
