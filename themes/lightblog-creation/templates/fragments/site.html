@@ -12,6 +12,8 @@
     <meta th:if="${#lists.isEmpty(customMeta.?[#this['property'] == 'og:site_name'])}" property="og:site_name" th:content="${site.title}">
     <meta th:if="${#lists.isEmpty(customMeta.?[#this['property'] == 'og:description']) and not #strings.isEmpty(blogShareDescription)}" property="og:description" th:content="${blogShareDescription}">
     <meta th:if="${#lists.isEmpty(customMeta.?[#this['property'] == 'og:image'])}" property="og:image" th:content="${blogShareImage}">
+    <meta th:if="${blogPublishedIso != null and #lists.isEmpty(customMeta.?[#this['property'] == 'article:published_time'])}" property="article:published_time" th:content="${blogPublishedIso}">
+    <meta th:if="${blogModifiedIso != null and #lists.isEmpty(customMeta.?[#this['property'] == 'article:modified_time'])}" property="article:modified_time" th:content="${blogModifiedIso}">
   </th:block>
   <link rel="stylesheet" th:href="${#theme.assets('/creation.css')}">
   <link rel="stylesheet" th:href="${#theme.assets('/journal.css')}">

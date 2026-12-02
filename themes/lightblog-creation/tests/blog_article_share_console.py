@@ -1,18 +1,19 @@
 """Verify the Halo editor, attribution and share payload for an actual published post."""
+from time import monotonic, sleep
 from urllib.parse import parse_qs, urlsplit
 
 from playwright.sync_api import expect
 
 
 def reload_published_article(visitor, selector, present=True):
-    visitor.wait_for_function("""async ({url, selector, present}) => {
-        const response = await fetch(url, {cache: 'no-store', headers: {Accept: 'text/html'}});
-        if (!response.ok) return false;
-        const html = new DOMParser().parseFromString(await response.text(), 'text/html');
-        return html.querySelector('#article-container') && Boolean(html.querySelector(selector)) === present;
-    }""", arg={"url": visitor.url, "selector": selector, "present": present}, polling=250, timeout=12000)
-    response = visitor.reload()
-    assert response and response.ok, (response.status if response else None, visitor.url)
+    deadline = monotonic() + 12
+    while True:
+        response = visitor.reload(wait_until="domcontentloaded", timeout=12000)
+        if response and response.ok and visitor.locator("#article-container").count():
+            if bool(visitor.locator(selector).count()) == present:
+                return
+        assert monotonic() < deadline, (visitor.url, response.status if response else None, selector, present)
+        sleep(0.25)
 
 
 def verify_blog_header(console, visitor, base, publish):
@@ -82,6 +83,65 @@ def verify_blog_header(console, visitor, base, publish):
     thumbnail = visitor.locator('.post_cover a[title="文章头图验收"] img')
     expect(thumbnail).to_have_attribute("data-lazy-src", cover)
     print("Article header: editor attachment, hide and restore, reference heights at both widths, and stable card and share images verified.", flush=True)
+
+
+def verify_blog_dates(console, visitor, base, publish):
+    slug = "blog-date-qa"
+    published = "2026-05-17T14:00:00.000Z"
+    modified = "2026-05-17T16:00:00.000Z"
+    publish("post", "Post", "posts", slug, "文章日期验收", publishTime=published)
+    assert visitor.goto(base + "/archives/" + slug).ok
+    created = visitor.locator(".post-meta-date-created")
+    updated = visitor.locator(".post-meta-date-updated")
+    published_meta = visitor.locator('meta[property="article:published_time"]')
+    modified_meta = visitor.locator('meta[property="article:modified_time"]')
+    expect(created).to_have_text("2026-05-17")
+    expect(created).to_have_attribute("title", "发表于 2026-05-17 22:00:00")
+    expect(created).to_have_attribute("datetime", published)
+    expect(published_meta).to_have_attribute("content", published)
+    assert updated.get_attribute("datetime") == modified_meta.get_attribute("content")
+
+    console.goto(base + "/console/posts/editor?name=" + slug)
+    settings = console.get_by_role("button", name="设置", exact=True)
+    dialog = console.get_by_role("dialog")
+    date_field = dialog.locator('input[name="lightblog.run/blog-updated-date"]')
+    selector = f'.post-meta-date-updated[datetime="{modified}"]'
+    resource = base + "/apis/content.halo.run/v1alpha1/posts/" + slug
+
+    def save_date(value):
+        date_field.fill(value)
+        with console.expect_response(lambda response: response.request.method == "PUT"
+                                     and response.url == resource and response.ok) as saved:
+            dialog.get_by_role("button", name="保存", exact=True).click()
+        annotations = saved.value.json()["metadata"].get("annotations") or {}
+        assert (annotations.get("lightblog.run/blog-updated-date") or "") == value
+
+    settings.click()
+    save_date("2026-05-18")
+    reload_published_article(visitor, selector)
+    viewport = visitor.viewport_size
+    try:
+        for width in (390, 1440):
+            visitor.set_viewport_size({"width": width, "height": 860})
+            expect(updated).to_be_visible()
+            expect(updated).to_have_text("2026-05-18")
+            expect(updated).to_have_attribute("title", "更新于 2026-05-18 00:00:00")
+    finally:
+        visitor.set_viewport_size(viewport)
+    expect(modified_meta).to_have_attribute("content", modified)
+    expect(published_meta).to_have_attribute("content", published)
+
+    settings.click()
+    expect(date_field).to_have_value("2026-05-18")
+    save_date("")
+    reload_published_article(visitor, selector, present=False)
+    assert updated.get_attribute("datetime") == modified_meta.get_attribute("content")
+
+    settings.click()
+    expect(date_field).to_have_value("")
+    save_date("2026-05-18")
+    reload_published_article(visitor, selector)
+    print("Article dates: authored date, Shanghai date and UTC metadata matched, and clearing restored the system date.", flush=True)
 
 
 def verify_blog_article_share(console, visitor, base, publish):
@@ -173,3 +233,4 @@ def verify_blog_article_share(console, visitor, base, publish):
     finally:
         assert console.request.put(settings, data=previous).ok
     verify_blog_header(console, visitor, base, publish)
+    verify_blog_dates(console, visitor, base, publish)

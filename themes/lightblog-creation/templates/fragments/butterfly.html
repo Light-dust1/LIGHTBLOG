@@ -62,16 +62,16 @@
   class="menus_item"><a class="site-page" th:href="@{/(channel='blog',view='bangumi')}"><i class="fa-fw fas fa-play-circle"></i><span> 追番</span></a></div><div
   class="menus_item"><a class="site-page" th:href="@{/(channel='blog',view='gallery')}"><i class="fa-fw fas fa-images"></i><span> 相册</span></a></div></div>
 <div th:fragment="postInfo" id="post-info"
-     th:with="published=${post.spec.publishTime}, modified=${post.status.lastModifyTime}, hasDate=${published != null or modified != null}">
+     th:with="hasDate=${published != null or modified != null}">
   <h1 class="post-title" th:text="${post.spec.title}"></h1>
   <div id="post-meta">
     <div class="meta-firstline"><span class="post-meta-date" th:if="${hasDate}"><th:block th:if="${published != null}"><i
       class="far fa-calendar-alt fa-fw post-meta-icon"></i><span class="post-meta-label">发表于</span><time
-      class="post-meta-date-created" th:datetime="${published}" th:title="|发表于 ${#temporals.format(published,'yyyy-MM-dd HH:mm:ss')}|"
-      th:text="${#temporals.format(published,'yyyy-MM-dd')}"></time></th:block><th:block th:if="${modified != null}"><span
+      class="post-meta-date-created" th:datetime="${blogPublishedIso}" th:title="|发表于 ${#temporals.format(published,'yyyy-MM-dd HH:mm:ss',blogZone)}|"
+      th:text="${#temporals.format(published,'yyyy-MM-dd',blogZone)}"></time></th:block><th:block th:if="${modified != null}"><span
       class="post-meta-separator" th:if="${published != null}">|</span><i class="fas fa-history fa-fw post-meta-icon"></i><span
-      class="post-meta-label">更新于</span><time class="post-meta-date-updated" th:datetime="${modified}"
-      th:title="|更新于 ${#temporals.format(modified,'yyyy-MM-dd HH:mm:ss')}|" th:text="${#temporals.format(modified,'yyyy-MM-dd')}"></time></th:block></span><span
+      class="post-meta-label">更新于</span><time class="post-meta-date-updated" th:datetime="${blogModifiedIso}"
+      th:title="|更新于 ${#temporals.format(modified,'yyyy-MM-dd HH:mm:ss',blogZone)}|" th:text="${#temporals.format(modified,'yyyy-MM-dd',blogZone)}"></time></th:block></span><span
       class="post-meta-categories" th:unless="${#lists.isEmpty(post.categories)}"><span class="post-meta-separator" th:if="${hasDate}">|</span><th:block
       th:each="term, position : ${post.categories}"><i class="fas fa-inbox fa-fw post-meta-icon"></i><a class="post-meta-categories"
       th:href="@{${term.status.permalink}}" th:text="${term.spec.displayName}"></a><i class="fas fa-angle-right post-meta-separator"

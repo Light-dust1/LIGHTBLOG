@@ -497,6 +497,10 @@ spec:
       label: 博客 · 独立头图
       accepts: [image/*]
       help: 留空时用文章封面作为头图。只影响文章页的头图。
+    - $formkit: date
+      name: lightblog.run/blog-updated-date
+      label: 博客 · 更新日期
+      help: 按北京时间记录手填的更新日期。留空时使用文章最后修改时间。
 ---
 apiVersion: v1alpha1
 kind: AnnotationSetting
