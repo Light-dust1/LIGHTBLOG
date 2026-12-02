@@ -12,6 +12,7 @@ from exhibition_console import verify_exhibition
 from access_console import verify_access
 from audit_public_pages import collect
 from compare_home import verify_home_cover_order
+from hexo_export_console import verify_hexo_export
 from compare_home_history import (
     verify_console_cover_history,
     verify_console_draw_history,
@@ -20,7 +21,7 @@ from compare_home_history import (
 )
 
 
-def verify(port, package, upgrade_from=None, audit_output=None):
+def verify(port, package, upgrade_from=None, audit_output=None, hexo_export=None):
     base = f"http://127.0.0.1:{port}"
     name = "theme-lightblog-creation"
     with sync_playwright() as playwright:
@@ -155,6 +156,8 @@ def verify(port, package, upgrade_from=None, audit_output=None):
         print("Immersive navigation: history kept the cover and player, and cover selection cancelled a pending page.",
               flush=True)
         verify_profile(console, visitor, base)
+        if hexo_export is not None:
+            verify_hexo_export(console, visitor, base, hexo_export)
         verify_exhibition(console, visitor, base)
         verify_access(console, browser, base, f"{api}/{name}", password)
         browser.close()
@@ -172,5 +175,7 @@ if __name__ == "__main__":
     parser.add_argument("package", type=Path)
     parser.add_argument("--upgrade-from", type=Path)
     parser.add_argument("--audit-output", type=Path)
+    parser.add_argument("--hexo-export", type=Path, help="JSON export of reference blog drafts")
     args = parser.parse_args()
-    verify(args.port, args.package, args.upgrade_from, args.audit_output)
+    hexo_export = json.loads(args.hexo_export.read_text(encoding="utf-8-sig")) if args.hexo_export else None
+    verify(args.port, args.package, args.upgrade_from, args.audit_output, hexo_export)

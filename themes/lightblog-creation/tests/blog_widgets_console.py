@@ -59,7 +59,8 @@ def verify_carousel(page, carousel):
     expect(spin).to_have_css("width", "120px")
     expect(spin).to_have_css("height", "170px")
     expect(first).to_have_attribute("style", re.compile(r"rotateY\(0deg\) translateZ\(240px\)"))
-    expect(spin.locator("img").nth(1)).to_have_attribute("style", re.compile(r"rotateY\(120deg\)"))
+    angle = 360 / spin.locator("img").count()
+    expect(spin.locator("img").nth(1)).to_have_attribute("style", re.compile(rf"rotateY\({angle:g}deg\)"))
     carousel.scroll_into_view_if_needed()
     box = carousel.bounding_box()
     x, y = box["x"] + 20, box["y"] + 80
