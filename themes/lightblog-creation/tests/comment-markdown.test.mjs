@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createCommentMarkdown} from '../templates/assets/butterfly/waline/comment-markdown.mjs';
 import {MarkdownParser, mathExtensions, renderMath, renderMarkdown} from '../templates/assets/butterfly/waline/waline-halo.mjs';
 
-const {markdown, displayMarkdown} = createCommentMarkdown(MarkdownParser, mathExtensions, renderMath);
+const {markdown, displayMarkdown, usesDisplayMarkdown} = createCommentMarkdown(MarkdownParser, mathExtensions, renderMath);
 
 test('comment publication recognizes script notation from Waline', () => {
   const fixtures = [
@@ -40,7 +40,7 @@ test('published spoilers match Waline marker pairing while storage retains the M
     ['!!!a!!!', '!' + span('a') + '!'],
     ['!!a!!!!!', span('a') + '!!!'],
     ['!!a !!b!!', '!!a ' + span('b')],
-    ['!! a !! and !!!!', '!! a !! and !!!!'],
+    ['!! a !! and !!!!', '!! a !! and !!!'],
     ['!!a **b!! c**', span('a **b') + ' c**'],
     ['**a !!b** c!!', '<strong>a !!b</strong> c!!'],
     ['!!a [b](https://example.org)!!', span('a <a href="https://example.org">b</a>')],
@@ -68,4 +68,25 @@ test('published strikethrough pairs grouped tildes and keeps the remaining marke
   ];
   for (const [raw, expected] of fixtures) assert.equal(displayMarkdown(raw), `<p>${expected}</p>\n`, raw);
   assert.equal(markdown('a~~~b~~~c'), '<p>a~~~b~~~c</p>\n');
+});
+
+test('published typography follows Waline in text and leaves stored markup intact', () => {
+  const fixtures = [
+    ['(c) (R) (TM) +- ... ?!... !!!! a -- b --- c,,', '© ® ™ ± … ?!.. !!! a – b — c,'],
+    ['a!!??!! or a?????', 'a!!! or a???'],
+    ['a!!??!!', 'a!!??!!'],
+    [`"hello **world**" and 'it' won't stop`, '“hello <strong>world</strong>” and ‘it’ won’t stop'],
+    [`"hello\nworld"`, '“hello<br>world”'],
+    ['a^"b"^ and ~(c)~', 'a<sup>&quot;b&quot;</sup> and <sub>©</sub>'],
+    ['a ^"b"^', 'a <sup>“b”</sup>'],
+    ['"[a--b](https://example.org/a--b)"', '“<a href="https://example.org/a--b">a–b</a>”'],
+    ['`text... (tm)` and <https://example.org/a--b>', '<code>text... (tm)</code> and <a href="https://example.org/a--b">https://example.org/a--b</a>'],
+    [String.raw`\"plain\" and \(c)`, '&quot;plain&quot; and (c)'],
+  ];
+  for (const [raw, expected] of fixtures) {
+    assert.ok(usesDisplayMarkdown(raw), raw);
+    assert.equal(displayMarkdown(raw), `<p>${expected}</p>\n`, raw);
+  }
+  assert.equal(markdown('"hello" -- (tm)...'), '<p>&quot;hello&quot; -- (tm)...</p>\n');
+  assert.equal(usesDisplayMarkdown('普通评论'), false);
 });

@@ -101,7 +101,7 @@ def verify_blog_comments(console, visitor, base, publish):
         raw = ('论证 **重点** 和 H~2~O、x^2^、~~划掉~~，行内公式 $x^2$，代码 `$x^2$`\n\n'
                '$$\\frac{1}{2}$$\n\n```js\nconst answer = 42;\n```\n\n'
                f'[站外]({external_url} "引用资料") [站内](/archives) [正文](#article-container)\n\n'
-               '剧透 !!试验结果!! 与 a~~~删除~~~b')
+               '剧透 !!试验结果!! 与 a~~~删除~~~b\n\n"新留言" -- 测试... (tm)')
         wrap.locator(".wl-editor").fill(raw)
         with visitor.expect_response(lambda r: r.url == public and r.request.method == "POST") as posted:
             wrap.get_by_role("button", name="提交", exact=True).click()
@@ -118,6 +118,8 @@ def verify_blog_comments(console, visitor, base, publish):
         assert "<math" not in created["spec"]["content"] and "<code>$x^2$</code>" in created["spec"]["content"]
         assert "$x^2$" in created["spec"]["raw"] and "$$\\frac{1}{2}$$" in created["spec"]["raw"]
         assert "!!试验结果!!" in created["spec"]["content"] and 'class="spoiler"' not in created["spec"]["content"]
+        assert '"新留言" -- 测试... (tm)' in created["spec"]["raw"]
+        assert ' -- 测试... (tm)' in created["spec"]["content"]
         assert '<a href="#article-container">正文</a>' in created["spec"]["content"]
         assert '<a href="/archives">站内</a>' in created["spec"]["content"]
         pending = wrap.locator(".wl-card-item").filter(has_text="博客访客")
@@ -151,7 +153,8 @@ def verify_blog_comments(console, visitor, base, publish):
         expect(comment.locator("sub")).to_have_text("2")
         expect(comment.locator("sup")).to_have_text("2")
         expect(comment.locator("s")).to_have_text(["划掉", "删除"])
-        expect(comment.locator("p").last).to_contain_text("a~删除~b")
+        expect(comment.locator("p").filter(has_text="剧透")).to_contain_text("a~删除~b")
+        expect(comment.locator("p").last).to_have_text("“新留言” – 测试… ™")
         expect(comment.locator("math")).to_have_count(2)
         expect(comment.locator("math msup mi")).to_have_text("x")
         expect(comment.locator('math[display="block"] mfrac mn')).to_have_text(["1", "2"])
@@ -333,6 +336,9 @@ def verify_blog_comment_counts(console, visitor, base, publish):
     subject = {"group": "content.halo.run", "version": "v1alpha1", "kind": "Post", "name": COUNT_SUBJECT}
     for index in range(13):
         extra = {}
+        if index == 8:
+            extra = {"raw": '"旧评论" -- test... (tm) and it\'s done!!!!',
+                     "content": '<p>"旧评论" -- test... (tm) and it\'s done!!!!</p>\n'}
         if index == 9:
             extra = {"raw": "旧公式 $x^3$ 和 H~2~O 19^th^ !!外层 !!内层!! 尾!! 和 a~~~历史~~~b",
                      "content": "<p>旧公式 $x^3$ 和 H<s>2</s>O 19^th^ !!外层 !!内层!! 尾!! 和 a~~~历史~~~b</p>\n"}
@@ -362,6 +368,7 @@ def verify_blog_comment_counts(console, visitor, base, publish):
     expect(total).to_have_text("15")
     expect(roots).to_have_count(10)
     expect(roots.first).to_have_attribute("id", "count-root-10")
+    expect(wrap.locator("#count-root-08 > .wl-card .wl-content")).to_have_text("“旧评论” – test… ™ and it’s done!!!")
     expect(wrap.locator("#count-root-09 > .wl-card .wl-content math msup mn")).to_have_text("3")
     expect(wrap.locator("#count-root-09 > .wl-card .wl-content sub")).to_have_text("2")
     expect(wrap.locator("#count-root-09 > .wl-card .wl-content sup")).to_have_text("th")

@@ -157,7 +157,7 @@ function commentContent(settings, spec) {
   const content = spec.content || '';
   const raw = spec.raw;
   // Retain separately authored HTML, and recognize HTML from either theme renderer.
-  if (raw && /[$~^]|!!/u.test(raw)) {
+  if (raw && settings.usesDisplayMarkdown(raw)) {
     const stored = safeHTML(settings.markdown(raw));
     if (content === stored || content === safeHTML(settings.legacyMarkdown(raw))) {
       return safeHTML(settings.displayMarkdown(raw), true);

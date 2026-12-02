@@ -142,9 +142,126 @@ const publicationScripts = {
 export function createCommentMarkdown(MarkdownParser, mathExtensions, renderMath) {
   const stored = new MarkdownParser({breaks: true}, publicationScripts);
   const displayed = new MarkdownParser({breaks: true}, publicationScripts, publicationPairs,
-    {extensions: mathExtensions(renderMath)});
+    {extensions: mathExtensions(renderMath), walkTokens: applyPublicationTypography});
   return {
+    usesDisplayMarkdown: raw => /[$~^'"]|!!|\((?:c|r|tm)\)/iu.test(raw) || rarePunctuation.test(raw),
     markdown: raw => stored.parse(raw),
     displayMarkdown: raw => displayed.parse(raw),
   };
+}
+
+const abbreviations = {c: '©', r: '®', tm: '™'};
+const rarePunctuation = /\+-|\.\.|\?{4}|!{4}|,,|--/;
+
+function replacePunctuation(text) {
+  const expanded = text.replace(/\((c|r|tm)\)/gi, (_, abbreviation) => abbreviations[abbreviation.toLowerCase()]);
+  if (!rarePunctuation.test(expanded)) return expanded;
+  return expanded.replace(/\+-/g, '±').replace(/\.{2,}/g, '…').replace(/([?!])…/g, '$1..')
+    .replace(/([?!]){4,}/g, '$1$1$1').replace(/,{2,}/g, ',')
+    .replace(/(^|[^-])---(?=[^-]|$)/g, '$1—').replace(/(^|\s)--(?=\s|$)/g, '$1–')
+    .replace(/(^|[^-\s])--(?=[^-\s]|$)/g, '$1–');
+}
+
+function applyPublicationTypography(block) {
+  if (block.type === 'table') {
+    for (const cell of [...block.header, ...block.rows.flat()]) formatInlineTypography(cell.tokens);
+  } else if (['paragraph', 'heading', 'text'].includes(block.type) && block.tokens) {
+    formatInlineTypography(block.tokens);
+  }
+}
+
+function formatInlineTypography(tokens) {
+  const nodes = [];
+  const fields = [];
+
+  function plainText(token) {
+    return token?.type === 'text' && !token.escaped && !token.tokens;
+  }
+
+  function visit(items, level) {
+    // The paired-delimiter tokenizer keeps unmatched runs separate from surrounding text.
+    if (items.some(token => token.type === 'pairedText' && !token.tokens)) {
+      let position = 0;
+      for (const token of items) {
+        if (token.type === 'pairedText' && !token.tokens) {
+          token.type = 'text';
+          token.text = token.raw;
+        }
+        const preceding = items[position - 1];
+        if (plainText(preceding) && plainText(token)) {
+          preceding.text += token.text;
+          preceding.raw += token.raw;
+        } else {
+          items[position++] = token;
+        }
+      }
+      items.length = position;
+    }
+    for (const token of items) {
+      if (token.type === 'scriptText' || plainText(token)) {
+        const depth = level + (token.type === 'scriptText' ? 1 : 0);
+        const parts = token.text.split('\n').map(text => ({level: depth, text: replacePunctuation(text), changes: []}));
+        for (const [index, part] of parts.entries()) {
+          if (index) nodes.push({level: depth, boundary: true});
+          nodes.push(part);
+        }
+        fields.push({token, parts});
+        if (depth !== level) nodes.push({level});
+      } else if (token.tokens && !token.autolink && token.type !== 'image') {
+        if (token.prefix) nodes.push({level, text: token.prefix});
+        visit(token.tokens, level + (token.nesting || 1));
+        nodes.push({level, text: token.suffix});
+      } else {
+        nodes.push({level, text: token.text, boundary: token.type === 'br'});
+      }
+    }
+  }
+
+  function adjacent(index, direction) {
+    for (let next = index + direction; nodes[next] && !nodes[next].boundary; next += direction) {
+      const text = nodes[next].text;
+      if (text) return direction < 0 ? text.at(-1) : text[0];
+    }
+    return ' ';
+  }
+
+  visit(tokens, 0);
+  const openers = [];
+  for (const [index, node] of nodes.entries()) {
+    while (openers.length && openers.at(-1).node.level > node.level) openers.pop();
+    if (!node.changes) continue;
+    for (const match of node.text.matchAll(/['"]/g)) {
+      const position = match.index;
+      const single = match[0] === "'";
+      const before = node.text[position - 1] || adjacent(index, -1);
+      const after = node.text[position + 1] || adjacent(index, 1);
+      const beforeSpace = whitespace.test(before);
+      const afterSpace = whitespace.test(after);
+      const beforePunct = punctuation.test(before);
+      const afterPunct = punctuation.test(after);
+      if (!single && after === '"' && /[0-9]/.test(before)) continue;
+      let opens = !afterSpace && (!afterPunct || beforeSpace || beforePunct);
+      let closes = !beforeSpace && (!beforePunct || afterSpace || afterPunct);
+      if (opens && closes) [opens, closes] = [beforePunct, afterPunct];
+      if (closes) {
+        const opener = openers.findLastIndex(item => item.single === single && item.node.level === node.level);
+        if (opener !== -1) {
+          const start = openers[opener];
+          start.node.changes.push([start.position, single ? '‘' : '“']);
+          node.changes.push([position, single ? '’' : '”']);
+          openers.length = opener;
+          continue;
+        }
+      }
+      if (opens) openers.push({node, position, single});
+      else if (single) node.changes.push([position, '’']);
+    }
+  }
+
+  for (const {token, parts} of fields) {
+    token.text = parts.map(({text, changes}) => {
+      const quotes = new Map(changes);
+      return text.replace(/['"]/g, (quote, position) => quotes.get(position) || quote);
+    }).join('\n');
+  }
 }

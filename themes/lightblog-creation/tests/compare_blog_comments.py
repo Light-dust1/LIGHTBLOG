@@ -105,6 +105,8 @@ def reference_thread(route):
         name = f"count-root-{index:02d}"
         nick = f"分页留言 {index:02d}"
         root = comment(name, nick, index)
+        if index == 8:
+            root["comment"] = "<p>“旧评论” – test… ™ and it’s done!!!</p>"
         if index == 9:
             root["comment"] = ("<p>旧公式 <math><semantics><mrow><msup><mi>x</mi><mn>3</mn></msup></mrow>"
                                '<annotation encoding="application/x-tex">x^3</annotation></semantics></math>'
@@ -135,6 +137,8 @@ def pagination(browser, url, width, reference):
         expect(cards).to_have_count(10)
         expect(count).to_have_text("15")
         expect(load_more).to_be_visible()
+        typography = panel.locator("#count-root-08 .wl-content p")
+        expect(typography).to_have_text("“旧评论” – test… ™ and it’s done!!!")
         published = panel.locator("#count-root-09 .wl-content")
         formula = published.locator("math")
         expect(formula.locator("msup mn")).to_have_text("3")
@@ -172,6 +176,11 @@ def pagination(browser, url, width, reference):
           const rect = node.getBoundingClientRect(), style = getComputedStyle(node);
           return [Math.round(rect.width), Math.round(rect.height), style.borderRadius, style.backgroundColor];
         }"""))
+        formatting.append(typography.evaluate("""node => {
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          return [...range.getClientRects()].map(({width, height}) => [Math.round(width), Math.round(height)]);
+        }"""))
         first_page = cards.evaluate_all("cards => cards.map(card => card.id)")
         load_more.click()
         expect(cards).to_have_count(11)
@@ -208,4 +217,4 @@ if __name__ == "__main__":
                 reference = pagination(browser, args.reference, width, True)
                 local = pagination(browser, args.pagination_url, width, False)
                 assert reference == local, (width, reference, local)
-                print(width, "Waline comment total, reply targets, formula, scripts, strike and spoiler interaction matched", flush=True)
+                print(width, "Waline comment totals, replies, typography, formula, scripts, strike and spoilers matched", flush=True)
