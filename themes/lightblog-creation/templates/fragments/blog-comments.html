@@ -1,0 +1,18 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org"><body>
+<th:block th:fragment="panel(kind, target)">
+  <th:block th:if="${site.comment.enable and target != null and target.spec.allowComment != false}">
+    <hr class="custom-hr">
+    <div id="post-comment">
+      <div class="comment-head"><div class="comment-headline"><i class="fas fa-comments fa-fw"></i><span> 评论</span></div></div>
+      <div class="comment-wrap"><div><div id="waline-wrap" data-blog-comment
+        th:data-comment-kind="${kind}" th:data-comment-name="${target.metadata.name}" th:data-account-only="${site.comment.systemUserOnly}"
+        th:data-user-endpoint="@{/apis/api.console.halo.run/v1alpha1/users/-}" th:data-comments="@{/apis/api.halo.run/v1alpha1/comments}"
+        th:data-trackers="@{/apis/api.halo.run/v1alpha1/trackers}" th:data-login="@{/login}" th:data-logout="@{/logout}" th:data-profile="@{/uc/profile}"
+        th:data-avatar="${site.logo ?: #theme.assets('/covers/tide-avatar.webp')}"></div></div></div>
+    </div>
+    <link rel="stylesheet" th:href="${#theme.assets('/butterfly/waline/waline.css')}">
+    <script type="module" th:src="${#theme.assets('/butterfly/waline/mount.mjs')}"></script>
+  </th:block>
+</th:block>
+</body></html>

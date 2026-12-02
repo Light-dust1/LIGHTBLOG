@@ -8,3 +8,4 @@ templates/assets/showcase/*.css text eol=lf
 templates/assets/butterfly/effects/*.min.js -text
 templates/assets/butterfly/bangumi.min.css -text
 templates/assets/butterfly/infinitegrid/dist/infinitegrid.min.js -text
+templates/assets/butterfly/waline/waline.css -text

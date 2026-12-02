@@ -41,10 +41,7 @@
       </div>
       <script type="module" th:src="${#theme.assets('/butterfly/related-posts.mjs')}"></script>
     </th:block>
-    <div id="post-comment" th:if="${haloCommentEnabled == true and post.spec.allowComment != false}">
-      <div class="comment-head"><i class="fas fa-comments fa-fw"></i><span> 评论</span></div>
-      <halo:comment group="content.halo.run" kind="Post" th:attr="name=${post.metadata.name}" />
-    </div>
+    <th:block th:replace="~{fragments/blog-comments :: panel('Post', ${post})}"></th:block>
   </div><aside th:replace="~{fragments/butterfly :: blogSidebar}"></aside></main>
   <footer th:replace="~{fragments/butterfly :: blogFooter}"></footer>
 </body>

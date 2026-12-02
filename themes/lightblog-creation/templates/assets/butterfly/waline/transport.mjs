@@ -1,0 +1,194 @@
+const bridge = new URL('./halo', import.meta.url);
+const browserFetch = globalThis.fetch.bind(globalThis);
+let settings;
+const known = new Map();
+
+export const serverURL = bridge.href;
+
+export function configure(config) {
+  settings = config;
+  known.clear();
+}
+
+export function haloLogin() {
+  const url = new URL(settings.login, location.origin);
+  url.searchParams.set('redirect_uri', location.pathname + location.search + '#post-comment');
+  location.assign(url);
+  return new Promise(() => {});
+}
+
+export function haloLogout() { location.assign(settings.logout); }
+export function haloProfile() { location.assign(settings.profile); }
+
+function safeURL(value, {website = false} = {}) {
+  if (typeof value !== 'string' || !value.trim()) return '';
+  const source = value.trim();
+  try {
+    const url = new URL(website && !source.includes(':') ? 'https://' + source : source, location.href);
+    return ['https:', 'http:'].includes(url.protocol) && !url.username && !url.password ? url.href : '';
+  } catch { return ''; }
+}
+
+const allowed = new Set('P BR STRONG EM B I S DEL CODE PRE BLOCKQUOTE UL OL LI HR A IMG H1 H2 H3 H4 H5 H6 TABLE THEAD TBODY TR TH TD'.split(' '));
+const drop = new Set(['SCRIPT', 'STYLE', 'IFRAME', 'OBJECT', 'SVG', 'MATH', 'TEMPLATE']);
+
+function safeHTML(html, display = false) {
+  const source = document.createElement('template');
+  source.innerHTML = html;
+  const result = document.createElement('div');
+  function copy(nodes, destination) {
+    for (const node of nodes) {
+      if (node.nodeType === Node.TEXT_NODE) { destination.append(node.textContent); continue; }
+      if (node.nodeType !== Node.ELEMENT_NODE || drop.has(node.tagName)) continue;
+      if (!allowed.has(node.tagName)) { copy(node.childNodes, destination); continue; }
+      const element = document.createElement(node.tagName === 'DEL' ? 's' : node.localName);
+      if (node.tagName === 'A') {
+        const href = safeURL(node.getAttribute('href'));
+        if (href) element.href = href;
+      }
+      if (node.tagName === 'IMG') {
+        const src = safeURL(node.getAttribute('src'));
+        if (!src) continue;
+        element.src = src;
+        element.alt = node.getAttribute('alt') || '';
+        if (display && /^https:\/\/(?:cdn\.jsdelivr\.net\/npm|unpkg\.com)\/@waline\/emojis@1\.4\.0\/weibo\//.test(src)) {
+          element.className = 'wl-emoji';
+        }
+      }
+      copy(node.childNodes, element);
+      destination.append(element);
+    }
+  }
+  copy(source.content.childNodes, result);
+  return result.innerHTML;
+}
+
+async function read(path, params, signal) {
+  const query = new URLSearchParams(params);
+  const response = await browserFetch(path + '?' + query, {credentials: 'omit', headers: {Accept: 'application/json'}, signal});
+  if (!response.ok) throw new Error('读取评论失败');
+  return response.json();
+}
+
+function display(record, root, previous) {
+  const {metadata, spec} = record;
+  const id = metadata.name;
+  const owner = record.owner || spec.owner;
+  const quote = spec.quoteReply;
+  const replyName = previous?.get(quote);
+  const type = record.siteOwner ? 'administrator' : owner?.kind === 'User' ? 'guest' : '';
+  const entry = {
+    objectId: id, nick: owner?.displayName || '匿名', type,
+    time: spec.creationTime || metadata.creationTimestamp,
+    avatar: safeURL(owner?.avatar || owner?.annotations?.avatar) || settings.avatar,
+    link: safeURL(spec.owner?.annotations?.website, {website: true}),
+    comment: safeHTML(spec.content || '', true),
+    status: spec.approved && !spec.hidden ? 'approved' : 'waiting',
+    like: record.stats?.upvote || 0,
+    ...(root ? {pid: quote || root, rid: root, reply_user: replyName ? {nick: replyName} : null} : {children: [], sticky: spec.top}),
+  };
+  known.set(id, {plural: root ? 'replies' : 'comments', root});
+  return entry;
+}
+
+async function thread(record, signal) {
+  const result = display(record);
+  let replies = record.replies;
+  const items = [...(replies?.items || [])];
+  while (replies?.hasNext) {
+    replies = await read(`${settings.comments}/${encodeURIComponent(result.objectId)}/reply`, {page: replies.page + 1, size: 50}, signal);
+    items.push(...replies.items);
+  }
+  const previous = new Map(items.map(item => [item.metadata.name, (item.owner || item.spec.owner)?.displayName]));
+  result.children = items.map(item => display(item, result.objectId, previous));
+  return result;
+}
+
+async function list(params, signal) {
+  const page = Math.max(1, Number(params.get('page')) || 1);
+  const size = Math.min(50, Math.max(1, Number(params.get('pageSize')) || 10));
+  const order = params.get('sortBy');
+  const query = {...settings.subject, size, page, withReplies: true, replySize: 50,
+    sort: `spec.creationTime,${order === 'insertedAt_asc' ? 'asc' : 'desc'}`};
+  let result;
+  if (order === 'like_desc') {
+    const items = [];
+    let batch;
+    do {
+      batch = await read(settings.comments, {...query, page: (batch?.page || 0) + 1, size: 50, withReplies: false}, signal);
+      items.push(...batch.items);
+    } while (batch.hasNext);
+    items.sort((a, b) => (b.stats?.upvote || 0) - (a.stats?.upvote || 0));
+    const entries = items.slice((page - 1) * size, page * size);
+    const populated = await Promise.all(entries.map(async entry => ({...entry,
+      replies: await read(`${settings.comments}/${encodeURIComponent(entry.metadata.name)}/reply`, {page: 1, size: 50}, signal),
+    })));
+    result = {items: populated, total: items.length};
+  } else {
+    result = await read(settings.comments, query, signal);
+  }
+  const data = await Promise.all(result.items.map(entry => thread(entry, signal)));
+  return {data, count: result.total, totalPages: Math.ceil(result.total / size)};
+}
+
+const reply = (data, errmsg) => Response.json(errmsg ? {errno: 1, errmsg} : {errno: 0, data});
+
+async function send(path, body) {
+  const response = await browserFetch(path, {
+    method: 'POST', credentials: 'same-origin', headers: {Accept: 'application/json', 'Content-Type': 'application/json'},
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}));
+    throw new Error(error.detail || '操作失败，请稍后重试。');
+  }
+  return response;
+}
+
+async function submit(draft) {
+  const raw = typeof draft.comment === 'string' ? draft.comment.trim() : '';
+  if (!raw || draft.url !== settings.path) return reply(null, '请填写评论内容。');
+  const content = safeHTML(settings.markdown(raw));
+  if (!content.trim()) return reply(null, '请填写评论内容。');
+  const root = draft.rid;
+  if (root && known.get(root)?.plural !== 'comments') return reply(null, '这条评论暂时无法回复。');
+  const payload = {raw, content, allowNotification: true};
+  if (!settings.user) {
+    payload.owner = {displayName: String(draft.nick || '匿名').trim() || '匿名',
+      email: String(draft.mail || '').trim(), website: safeURL(draft.link, {website: true}) || null};
+  }
+  if (root && known.get(draft.pid)?.root === root) payload.quoteReply = draft.pid;
+  if (!root) payload.subjectRef = settings.subject;
+  const response = await send(root ? `${settings.comments}/${encodeURIComponent(root)}/reply` : settings.comments, payload);
+  return reply(display(await response.json(), root));
+}
+
+export async function walineFetch(input, init) {
+  const url = new URL(input, location.href);
+  const start = bridge.pathname + '/api/';
+  if (url.origin !== bridge.origin || !url.pathname.startsWith(bridge.pathname + '/')) {
+    return browserFetch(input, {...init, credentials: 'omit', referrerPolicy: 'no-referrer'});
+  }
+  if (!url.pathname.startsWith(start)) return reply(null, '请使用 Halo 登录。');
+  const resource = url.pathname.slice(start.length);
+  const method = init?.method || 'GET';
+  try {
+    if (resource === 'comment' && method === 'GET' && url.searchParams.get('path') === settings.path) {
+      return reply(await list(url.searchParams, init?.signal));
+    }
+    if (resource === 'comment' && method === 'POST') return await submit(JSON.parse(init.body));
+    if (method === 'PUT' && resource.startsWith('comment/')) {
+      const name = decodeURIComponent(resource.slice('comment/'.length));
+      const plural = known.get(name)?.plural;
+      const {like} = JSON.parse(init.body);
+      if (plural && typeof like === 'boolean') {
+        await send(`${settings.trackers}/${like ? 'upvote' : 'downvote'}`, {group: settings.subject.group, plural, name});
+        return reply({});
+      }
+    }
+    return reply(null, '此操作请在 Halo 评论管理中处理。');
+  } catch (error) {
+    if (error.name === 'AbortError') throw error;
+    return reply(null, error.message || '评论服务暂时不可用。');
+  }
+}

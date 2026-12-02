@@ -16,6 +16,11 @@
           <th:block th:unless="${blogAlbum != null}"><th:block th:replace="~{fragments/blog-gallery :: albums}"></th:block></th:block>
         </th:block>
       </th:block>
+      <th:block th:if="${view == 'bangumi' or view == 'gallery' or view == 'gallery-group'}"
+                th:with="binding=${ {'bangumi':theme.config?.collections?.blogBangumiCommentsPage,'gallery':theme.config?.collections?.blogGalleryCommentsPage,'gallery-group':theme.config?.collections?.blogGalleryGroupCommentsPage}.get(view)},
+                         target=${#strings.isEmpty(binding) ? null : singlePageFinder.getByName(binding)}">
+        <th:block th:replace="~{fragments/blog-comments :: panel('SinglePage', ${target})}"></th:block>
+      </th:block>
     </div>
     <aside th:replace="~{fragments/butterfly :: blogSidebar}"></aside>
   </main>
@@ -50,12 +55,7 @@
     </div>
     <th:block th:if="${singlePage != null}" th:utext="${singlePage.content.content}"></th:block>
   </div></div>
-  <th:block th:if="${site.comment.enable and target?.spec?.allowComment == true}">
-    <hr class="custom-hr">
-    <div id="post-comment"><div class="comment-head"><div class="comment-headline"><i class="fas fa-comments fa-fw"></i><span> 评论</span></div></div>
-      <div class="comment-wrap"><halo:comment group="content.halo.run" kind="SinglePage" th:attr="name=${target.metadata.name}" /></div>
-    </div>
-  </th:block>
+  <th:block th:replace="~{fragments/blog-comments :: panel('SinglePage', ${target})}"></th:block>
 </th:block>
 
 <div th:fragment="friend(url, label, avatar, description)" class="flink-list-item" th:unless="${#strings.isEmpty(url)}">

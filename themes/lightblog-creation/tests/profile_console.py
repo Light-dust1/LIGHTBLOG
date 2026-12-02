@@ -4,6 +4,7 @@ from glimmer_console import verify_glimmer
 from friends_console import verify_friends
 from blog_indexes_console import verify_blog_indexes
 from blog_collections_console import verify_blog_collections
+from blog_comments_console import verify_blog_comments
 from blog_pages_console import verify_blog_pages
 from blog_search_console import verify_blog_search
 from gallery_reader_console import verify_gallery_reader
@@ -134,6 +135,7 @@ def verify_profile(console, visitor, base):
     verify_blog_search(console, visitor, base, publish)
     verify_blog_pages(visitor, base, publish)
     verify_blog_collections(console, visitor, base, publish)
+    verify_blog_comments(console, visitor, base, publish)
     verify_gallery_reader(console, visitor, base, publish, category)
     verify_chronicle(console, visitor, base, publish, category)
     verify_legacy_routes(visitor, base, publish)

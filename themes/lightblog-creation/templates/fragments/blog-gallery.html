@@ -31,12 +31,7 @@
   <div class="container" id="article-container"><div class="gallery-container" data-type="data" data-button="" data-limit="10" data-first="10">
     <div class="gallery-items"></div>
   </div><template data-blog-album-source th:data-permalink="@{${album.status.permalink}}" th:utext="${postFinder.content(album.metadata.name)?.content}"></template></div>
-  <th:block th:if="${site.comment.enable and album.spec.allowComment != false}">
-    <hr class="custom-hr">
-    <div id="post-comment"><div class="comment-head"><div class="comment-headline"><i class="fas fa-comments fa-fw"></i><span> 评论</span></div></div>
-      <div class="comment-wrap"><halo:comment group="content.halo.run" kind="Post" th:attr="name=${album.metadata.name}" /></div>
-    </div>
-  </th:block>
+  <th:block th:replace="~{fragments/blog-comments :: panel('Post', ${album})}"></th:block>
   <script type="module" th:src="${#theme.assets('/blog-gallery.js')}"></script>
 </th:block>
 </body></html>

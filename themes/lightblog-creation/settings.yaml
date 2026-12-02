@@ -406,6 +406,18 @@ spec:
           label: 友链留言内容来源
           clearable: true
           help: 选择已发布且允许评论的独立页面。主站友链和博客「Link」共用这页的留言，在「评论」审核申请和回复。
+        - $formkit: singlePageSelect
+          name: blogBangumiCommentsPage
+          label: 博客追番评论归属页面
+          clearable: true
+        - $formkit: singlePageSelect
+          name: blogGalleryCommentsPage
+          label: 博客相册入口评论归属页面
+          clearable: true
+        - $formkit: singlePageSelect
+          name: blogGalleryGroupCommentsPage
+          label: 博客相册分组评论归属页面
+          clearable: true
         - $formkit: menuSelect
           name: friends
           label: 友链菜单
