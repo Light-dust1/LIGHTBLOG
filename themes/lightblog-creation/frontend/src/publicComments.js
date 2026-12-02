@@ -22,6 +22,7 @@ export function displayItem(record, parentId = 0) {
     ipRegion: record.ipRegion || metadata.annotations?.["content.halo.run/ip-region"] || "未知地区",
     content: commentText(spec),
     createdAt: spec.creationTime || metadata.creationTimestamp,
+    status: spec.hidden ? "hidden" : spec.approved ? "visible" : "pending",
     replies: [],
   };
 }

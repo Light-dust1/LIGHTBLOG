@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {formatGuestbookTime, loadGuestNotes} from "../frontend/src/guestNotes.js";
+import {formatGuestbookTime, loadGuestbookViewer, loadGuestNotes, moderateGuestNote} from "../frontend/src/guestNotes.js";
 import {displayItem} from "../frontend/src/publicComments.js";
 
 test("guest notes use the reference server's UTC+8 calendar day and year", () => {
@@ -32,4 +32,66 @@ test("guest and account badges use server author data on both list and create re
   assert.equal(displayItem({...item, siteOwner: false}).isAdminUser, false);
   assert.equal(displayItem({...item, owner: {kind: "Email", displayName: "站长"}, siteOwner: true}).isAdminUser, false);
   assert.equal(displayItem({...item, ipRegion: "浙江 杭州"}).ipRegion, "浙江 杭州");
+});
+
+test("guestbook grants review controls only to Halo comment managers", async t => {
+  let account = "anonymousUser";
+  let actions = ["system:comments:view"];
+  const mock = t.mock.method(globalThis, "fetch", async (url, {credentials, cache}) => {
+    assert.equal(credentials, "same-origin");
+    assert.equal(cache, "no-store");
+    if (url.endsWith("/permissions")) return Response.json({uiPermissions: actions});
+    return Response.json({user: {metadata: {name: account}, spec: {displayName: "读者"}}});
+  });
+  assert.deepEqual(await loadGuestbookViewer(), {displayName: "", canManage: false});
+  assert.equal(mock.mock.callCount(), 1);
+  account = "reader";
+  assert.deepEqual(await loadGuestbookViewer(), {displayName: "读者", canManage: false});
+  actions = ["system:comments:manage"];
+  assert.equal((await loadGuestbookViewer()).canManage, true);
+  actions = ["*"];
+  assert.equal((await loadGuestbookViewer()).canManage, true);
+});
+
+test("managed notes limit both roots and paginated replies to the selected guestbook", async t => {
+  const subject = {group: "content.halo.run", version: "v1alpha1", kind: "SinglePage", name: "book"};
+  const row = (id, fields) => ({metadata: {name: id}, spec: {raw: id, approved: true, ...fields}});
+  t.mock.method(globalThis, "fetch", async (url, {credentials}) => {
+    assert.equal(credentials, "same-origin");
+    const path = new URL(url, "http://local.test");
+    if (path.pathname.endsWith("/comments")) {
+      assert.equal(path.searchParams.get("fieldSelector"), "spec.subjectRef=content.halo.run/SinglePage/book");
+      return Response.json({items: [
+        {comment: row("root", {subjectRef: subject, hidden: true})},
+        {comment: row("foreign", {subjectRef: {...subject, name: "other-page"}})},
+      ]});
+    }
+    assert.equal(path.searchParams.get("commentName"), "root");
+    if (path.searchParams.get("page") === "1") return Response.json({hasNext: true, items: [
+      {reply: row("first", {commentName: "root", approved: false})},
+      {reply: row("foreign-reply", {commentName: "foreign"})},
+    ]});
+    return Response.json({items: [{reply: row("second", {commentName: "root", quoteReply: "first"})}]});
+  });
+  const notes = await loadGuestNotes("book", 1, undefined, true);
+  assert.deepEqual(notes.items.map(({id, status, rootId}) => [id, status, rootId]), [
+    ["root", "hidden", "root"], ["first", "pending", "root"], ["second", "visible", "root"],
+  ]);
+});
+
+test("moderation uses existing scoped comment and reply resources", async t => {
+  const calls = [];
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    calls.push({url, ...options});
+    return new Response(null, {status: 204});
+  });
+  await moderateGuestNote({id: "root", parentId: 0}, "hide");
+  await moderateGuestNote({id: "child", parentId: "root"}, "delete");
+  await assert.rejects(moderateGuestNote({id: "other", parentId: 0}, "unknown"), /未知/);
+  assert.deepEqual(calls.map(({url, method, credentials}) => [url, method, credentials]), [
+    ["/apis/content.halo.run/v1alpha1/comments/root", "PATCH", "same-origin"],
+    ["/apis/content.halo.run/v1alpha1/replies/child", "DELETE", "same-origin"],
+  ]);
+  assert.deepEqual(JSON.parse(calls[0].body), [{op: "add", path: "/spec/hidden", value: true}]);
+  assert.equal(calls[1].body, undefined);
 });
