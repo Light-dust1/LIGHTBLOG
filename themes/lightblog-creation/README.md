@@ -15,6 +15,19 @@ Compress-Archive -Path theme.yaml, settings.yaml, templates, ui-plugin -Destinat
 
 已有安装可从「主题管理 → 上传安装 / 升级」上传新版。启用主题后刷新管理台，进入「内容 → 创世内容」。主题表单使用 Halo 原生设置，文章与相册内容保存在 Halo 内容库中。
 
+## MySQL 部署
+
+从仓库根目录先运行 `./gradlew :ui:doBuild`，再运行 `./gradlew :application:bootJar`。交付物包括 `application/build/libs` 生成的 Halo JAR，以及按上文打包的创世主题 ZIP。为本站创建一个 `utf8mb4` 数据库，再用 JDK 21 启动 JAR。
+
+| 应用设置 | 用途 |
+| --- | --- |
+| `SPRING_PROFILES_ACTIVE=mysql` | 启用 Halo 的 MySQL 配置。 |
+| `SPRING_R2DBC_URL` | 指向本站专用的 MySQL 数据库，格式为 `r2dbc:pool:mysql://数据库主机:3306/库名`。 |
+| `SPRING_R2DBC_USERNAME`、`SPRING_R2DBC_PASSWORD` | 由服务运行环境提供本站的数据库账号和密码。该账号需要在本站数据库内完成初始化和日常读写。 |
+| `HALO_WORK_DIR` | 指向独立的持久化目录，用于保存主题和本地附件等文件。备份与迁移时同时保存该目录及数据库。 |
+
+在目标域名的 `/system/setup` 完成首次设置，填写访客实际使用的站点地址，再从管理台安装并激活主题。重启服务后复查首页、预先发布的文章和主题设置，再核对旧链接、静态资源与缓存、地区代理及真实同步源。每个环境的验收结果见 `tests/ALIGNMENT.md`。
+
 ## 配置前台栏目
 
 | 页面 | 管理方式 |
