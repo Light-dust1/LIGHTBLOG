@@ -151,8 +151,12 @@ def verify_blog_article_share(console, visitor, base, publish):
     resource = base + "/apis/content.halo.run/v1alpha1/posts/" + slug
     body = "<h2>分享与版权</h2><p>包含公开分享摘要的文章。</p>"
     headline = '文章分享验收 & "引号" </script><script id="metadata-fixture">'
+    summary = "Share preview: returning notes & archive"
     publish("post", "Post", "posts", slug, headline, body=body,
-            htmlMetas=[{"property": "og:title", "content": "站长指定的分享标题"}])
+            tags=["index-all", "index-pair"],
+            excerpt={"autoGenerate": False, "raw": summary},
+            htmlMetas=[{"property": "og:title", "content": "站长指定的分享标题"},
+                       {"name": "twitter:card", "content": "summary_large_image"}])
     settings = base + "/apis/api.console.halo.run/v1alpha1/themes/theme-lightblog-creation/json-config"
     previous = console.request.get(settings).json()
 
@@ -171,6 +175,12 @@ def verify_blog_article_share(console, visitor, base, publish):
         image = panel.get_attribute("data-image")
         assert image.startswith(base + "/themes/"), image
         expect(visitor.locator('meta[property="og:image"]')).to_have_attribute("content", image)
+        expect(visitor.locator('meta[property="og:description"]')).to_have_attribute("content", summary)
+        expect(visitor.locator('meta[name="description"]')).to_have_attribute("content", summary)
+        expect(visitor.locator('meta[name="twitter:card"]')).to_have_attribute("content", "summary_large_image")
+        expect(visitor.locator('meta[name="twitter:card"]')).to_have_count(1)
+        expect(visitor.locator('meta[name="twitter:image"]')).to_have_attribute("content", image)
+        assert set(visitor.locator('meta[property="article:tag"]').evaluate_all("nodes => nodes.map(node => node.content)")) == {"常用标签", "专题标签"}
         schema = json.loads(visitor.locator('head script[type="application/ld+json"]').text_content())
         assert schema == {"@context": "https://schema.org", "@type": "BlogPosting", "headline": headline,
                           "url": canonical, "image": image,
@@ -179,6 +189,7 @@ def verify_blog_article_share(console, visitor, base, publish):
                           "author": [author or {"@type": "Person",
                                                 "name": visitor.locator(".post-copyright__author a").text_content(),
                                                 "url": visitor.locator(".post-copyright__author a").evaluate("a => a.href")}]}
+        expect(visitor.locator('meta[property="article:author"]')).to_have_attribute("content", schema["author"][0]["name"])
         expect(visitor.locator("#metadata-fixture")).to_have_count(0)
         for platform, field in (("facebook", "u"), ("twitter", "url"), ("weibo", "url"), ("qq", "url")):
             params = parse_qs(urlsplit(panel.locator(".icon-" + platform).get_attribute("href")).query)
@@ -246,3 +257,47 @@ def verify_blog_article_share(console, visitor, base, publish):
         assert console.request.put(settings, data=previous).ok
     verify_blog_header(console, visitor, base, publish)
     verify_blog_dates(console, visitor, base, publish)
+    verify_blog_site_cards(console, visitor, base)
+
+
+def verify_blog_site_cards(console, visitor, base):
+    api = console.context.request
+    settings = base + "/apis/console.api.halo.run/v1alpha1/systemconfigs/"
+    basic, seo = (api.get(settings + key).json() for key in ("basic", "seo"))
+    subtitle, summary = "站点副标题验收", "验收站点的分享摘要"
+    logo = "/themes/theme-lightblog-creation/assets/covers/tide-avatar.webp"
+    url = base + "/?channel=blog"
+    configured = {**basic, "subtitle": subtitle, "logo": logo, "language": "zh-CN"}
+    try:
+        assert api.put(settings + "basic", data=configured).ok
+        assert api.put(settings + "seo", data={**seo, "description": summary}).ok
+        visitor.wait_for_function("""async ({url, subtitle, summary}) => {
+          const response = await fetch(url, {cache:'no-store'});
+          if (!response.ok) return false;
+          const html = new DOMParser().parseFromString(await response.text(), 'text/html');
+          return html.title.endsWith(subtitle) && html.querySelector('meta[property="og:description"]')?.content === summary;
+        }""", arg={"url": url, "subtitle": subtitle, "summary": summary})
+        for path, title in (("/?channel=blog", "Lottery QA"), ("/archives", "Archives"),
+                            ("/categories", "categories"), ("/tags", "tags"), ("/?channel=blog&view=links", "link"),
+                            ("/tags/index-all", "Lottery QA"), ("/categories/index-child", "Lottery QA")):
+            assert visitor.goto(base + path, wait_until="domcontentloaded").ok
+            tags = visitor.locator("head")
+            expect(tags.locator('[property="og:title"]')).to_have_attribute("content", title)
+            expect(tags.locator('[property="og:url"]')).to_have_attribute("content", base + path)
+            expect(tags.locator('[property="og:locale"]')).to_have_attribute("content", "zh_CN")
+            expect(tags.locator('[property="og:image"]')).to_have_attribute("content", base + logo)
+            expect(tags.locator('[name="twitter:image"]')).to_have_attribute("content", base + logo)
+            expect(tags.locator('[name="description"]')).to_have_attribute("content", summary)
+            expect(tags.locator('[name="format-detection"]')).to_have_attribute("content", "telephone=no")
+        for language, locale in (("en", "en_US"), ("es", "es_ES"), ("zh-TW", "zh_TW")):
+            assert api.put(settings + "basic", data={**configured, "language": language}).ok
+            visitor.wait_for_function("""async ([url, locale]) => {
+              const response = await fetch(url, {cache:'no-store'});
+              if (!response.ok) return false;
+              const html = new DOMParser().parseFromString(await response.text(), 'text/html');
+              return html.querySelector('meta[property="og:locale"]')?.content === locale;
+            }""", arg=[url, locale])
+    finally:
+        assert api.put(settings + "basic", data=basic).ok
+        assert api.put(settings + "seo", data=seo).ok
+    print("Blog social cards: configured subtitle, description, locale and logo used across the blog and indexes.", flush=True)

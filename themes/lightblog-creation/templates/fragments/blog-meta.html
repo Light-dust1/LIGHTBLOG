@@ -1,0 +1,35 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org"><head>
+<th:block th:fragment="sharing(pageTitle)"
+          th:with="content=${blogAlbum ?: singlePage},
+                   custom=${post?.spec?.htmlMetas ?: (singlePage?.spec?.htmlMetas ?: {})},
+                   title=${post?.spec?.title ?: (singlePage?.spec?.title ?: (blogLanding == true or category != null or tag != null ? site.title : #strings.substringBefore(pageTitle,' | ')))},
+                   author=${blogAuthorName ?: (theme.config?.reader?.authorName ?: site.title)},
+                   language=${site.language ?: #locale.toLanguageTag()},
+                   locale=${ {'en':'en_US','es':'es_ES'}.get(language) ?: #strings.replace(language,'-','_')},
+                   summary=${#strings.trim(blogShareDescription ?: (content?.status?.excerpt ?: (seoMetaDescription ?: (site.seo.description ?: '')))).replaceAll('[\r\n]+',' ')},
+                   description=${#strings.length(summary) > 200 ? #strings.substring(summary,0,200) : summary},
+                   haloDescription=${post != null or singlePage != null or (channel == 'blog' and not #strings.isEmpty(#strings.trim(site.seo.description)))
+                                     or (site.seo.blockSpiders != true and not #strings.isEmpty(#strings.trim(seoMetaDescription)))},
+                   origin=${#strings.toString(site.url).replaceFirst('^(https?://[^/]+).*$', '$1')},
+                   cover=${#strings.trim(blogShareImage ?: (content?.spec?.cover ?: (site.logo ?: #theme.assets('/covers/tide-avatar.webp'))))},
+                   image=${#strings.startsWith(cover,'//') ? #strings.substringBefore(origin,':') + ':' + cover : (#strings.startsWith(cover,'/') ? origin + cover : (#strings.contains(cover,':') ? cover : #strings.toString(site.url).replaceFirst('/+$','') + '/' + cover))},
+                   publicImage=${image matches '(?i)https?://.+' ? image : null},
+                   iso=${'uuuu-MM-dd''T''HH:mm:ss.SSSXXX'},
+                   published=${blogPublishedIso ?: (content?.spec?.publishTime != null ? #temporals.format(content.spec.publishTime,iso,'UTC') : null)},
+                   updated=${blogModifiedIso ?: (content?.status?.lastModifyTime != null ? #temporals.format(content.status.lastModifyTime,iso,'UTC') : null)},
+                   properties=${ {'og:type':post != null ? 'article' : 'website','og:title':title,'og:url':blogCanonical,
+                                  'og:site_name':site.title,'og:description':description,'og:locale':locale,
+                                  'og:image':publicImage,'article:published_time':published,'article:modified_time':updated,
+                                  'article:author':author} },
+                   names=${ {'author':author,'copyright':author,'format-detection':'telephone=no','theme-color':'#ffffff',
+                             'description':haloDescription ? null : description,'twitter:card':'summary','twitter:image':publicImage} }">
+  <meta th:each="entry : ${properties}" th:if="${not #strings.isEmpty(entry.value) and #lists.isEmpty(custom.?[#this['property'] == #vars.entry.key])}"
+        th:property="${entry.key}" th:content="${entry.value}">
+  <meta th:each="entry : ${names}" th:if="${not #strings.isEmpty(entry.value) and #lists.isEmpty(custom.?[#this['name'] == #vars.entry.key])}"
+        th:name="${entry.key}" th:content="${entry.value}">
+  <th:block th:if="${post != null and #lists.isEmpty(custom.?[#this['property'] == 'article:tag'])}">
+    <meta th:each="tag : ${post.tags}" property="article:tag" th:content="${tag.spec.displayName}">
+  </th:block>
+</th:block>
+</head></html>

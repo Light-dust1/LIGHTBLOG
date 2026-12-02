@@ -62,6 +62,8 @@ def verify_blog_collections(console, visitor, base, publish):
     expect_comment_jump(visitor, "Post", "glimmer-qa-album")
     canonical = visitor.locator('head link[rel="canonical"]')
     expect(canonical).to_have_attribute("href", base + "/?channel=blog&view=gallery-photo&entry=glimmer-qa-album")
+    expect(visitor.locator('head meta[property="og:type"]')).to_have_attribute("content", "website")
+    expect(visitor.locator('head meta[property="og:title"]')).to_have_attribute("content", "四张照片")
     expect(visitor.locator(".page-title")).to_have_text("四张照片")
     photographs = visitor.locator(".gallery-items img")
     expect(photographs).to_have_count(4)

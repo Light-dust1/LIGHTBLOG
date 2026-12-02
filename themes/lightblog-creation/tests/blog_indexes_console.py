@@ -153,6 +153,8 @@ def verify_blog_indexes(console, visitor, base, publish, category):
     expect(visitor.locator("#archive .article-sort-item-title")).to_have_text([titles[4]])
     expect(canonical).to_have_attribute("href", base + "/archives/2022/page/2")
     expect(structured).to_have_count(0)
+    expect(visitor.locator('head meta[property="og:type"]')).to_have_attribute("content", "website")
+    expect(visitor.locator('head meta[property="og:url"]')).to_have_attribute("content", base + "/archives/2022/page/2")
     month = visitor.locator(".card-archive-list-link").filter(has_text="十一月 2022")
     expect(month.locator(".card-archive-list-count")).to_have_text("2")
     month.click()
@@ -169,6 +171,11 @@ def verify_blog_indexes(console, visitor, base, publish, category):
     website = json.loads(structured.text_content())
     assert website == {"@context": "https://schema.org", "@type": "WebSite", "name": "Lottery QA",
                        "alternateName": [urlsplit(base).hostname], "url": base + "/?channel=blog"}, website
+    expect(visitor).to_have_title("Lottery QA")
+    expect(visitor.locator('head meta[property="og:title"]')).to_have_attribute("content", "Lottery QA")
+    expect(visitor.locator('head meta[property="og:url"]')).to_have_attribute("content", base + "/?channel=blog")
+    expect(visitor.locator('head meta[name="twitter:card"]')).to_have_attribute("content", "summary")
+    expect(visitor.locator('head meta[name="theme-color"]')).to_have_attribute("content", "#ffffff")
     first_card = visitor.locator(".recent-post-item").first
     expect(first_card.locator(".sticky")).to_have_count(1)
     expect(first_card.locator(".article-title")).to_have_text(titles[1])
