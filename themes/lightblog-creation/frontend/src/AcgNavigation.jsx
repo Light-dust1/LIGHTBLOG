@@ -1,11 +1,11 @@
 import clsx from "clsx";
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   hasRemoteCover,
   makePosterDataUri,
   resolveCoverSrc,
 } from "./posterPlaceholder";
-import { refreshWatchlist } from "./watchlist";
+import { loadWatchlistFeed, refreshWatchlist } from "./watchlist";
 
 const BANGUMI_CARD =
   "bangumi-mini-card autumn-recipe-card group relative flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-[#7C5CFF]/15 bg-white/50 shadow-[0_8px_28px_rgba(124,92,255,0.08)] backdrop-blur-xl transition-all duration-300 hover:border-[#FF6BAA]/35 hover:shadow-[0_12px_34px_rgba(255,107,170,0.12)] active:border-[#00C2FF]/40";
@@ -88,25 +88,44 @@ const SectionTitle = ({ children, accent = "#7C5CFF" }) => (
   </h3>
 );
 
-const AcgNavigation = ({ initialItems }) => {
+const AcgNavigation = ({ initialItems, feedUrl }) => {
   const [bangumiList, setBangumiList] = useState(initialItems);
+  const [loading, setLoading] = useState(Boolean(feedUrl));
   const [bangumiExpanded, setBangumiExpanded] = useState(false);
   const [bangumiRefreshing, setBangumiRefreshing] = useState(false);
   const bangumiSectionRef = useRef(null);
+  const request = useRef(null);
 
   const hiddenBangumiCount = Math.max(0, bangumiList.length - MOBILE_BANGUMI_LIMIT);
   const showBangumiToggle = hiddenBangumiCount > 0;
+
+  const reload = useCallback(async () => {
+    const controller = new AbortController();
+    request.current = controller;
+    const options = { signal: controller.signal };
+    const timeout = setTimeout(() => controller.abort(), 8000);
+    const operation = feedUrl ? loadWatchlistFeed(feedUrl, options) : refreshWatchlist(options);
+    const fresh = await operation.catch(() => null).finally(() => clearTimeout(timeout));
+    if (request.current !== controller) return false;
+    request.current = null;
+    if (fresh || feedUrl) setBangumiList(fresh ?? initialItems);
+    return true;
+  }, [feedUrl, initialItems]);
+
+  useEffect(() => {
+    if (feedUrl) reload().then(current => { if (current) setLoading(false); });
+    return () => {
+      request.current?.abort();
+      request.current = null;
+    };
+  }, [feedUrl, reload]);
 
   const handleBangumiToggle = async () => {
     if (bangumiExpanded) {
       setBangumiRefreshing(true);
       setBangumiExpanded(false);
-      try {
-        const fresh = await refreshWatchlist();
-        if (fresh) setBangumiList(fresh);
-      } finally {
-        setBangumiRefreshing(false);
-      }
+      if (!await reload()) return;
+      setBangumiRefreshing(false);
       bangumiSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
       return;
     }
@@ -125,7 +144,7 @@ const AcgNavigation = ({ initialItems }) => {
           </h2>
         </header>
 
-            <div ref={bangumiSectionRef} className="mb-12 scroll-mt-28 px-1">
+            {!loading && <div ref={bangumiSectionRef} className="mb-12 scroll-mt-28 px-1">
               <SectionTitle accent="#7C5CFF">追番大追击</SectionTitle>
               <p className="mb-3 px-1 text-[11px] text-[#2D2A3A]/50 md:hidden">
                 {bangumiExpanded
@@ -179,7 +198,7 @@ const AcgNavigation = ({ initialItems }) => {
                   )}
                 </div>
               )}
-            </div>
+            </div>}
       </div>
     </section>
   );

@@ -321,6 +321,10 @@ spec:
             - $formkit: date
               name: publishedAt
               label: 投稿日期
+        - $formkit: text
+          name: bangumiFeedEndpoint
+          label: 追番同步接口
+          help: 填写本站 JSON 路径，例如 /api/v1/bangumi/list。进入视频栏目和手机收起追番时重新读取。接口为空或不可用时显示下方收录的追番。
         - $formkit: repeater
           name: watchlist
           label: 我的追番

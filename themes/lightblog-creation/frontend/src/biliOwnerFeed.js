@@ -1,4 +1,5 @@
 import { getBiliVideoHref } from "./biliVideoModel.js";
+import { fetchLocalFeed } from "./localFeed.js";
 
 const syncErrors = new Map([
   ["upstream_rejected", "B站投稿接口暂不可用"],
@@ -68,20 +69,7 @@ function normalizeBiliFeed(data, endpoint, expectedProfile) {
   };
 }
 
-export async function loadBiliOwnerFeed(path, expectedProfile, {
-  base = location.href, signal, fetchImpl = fetch,
-} = {}) {
-  const endpoint = new URL(path, base);
-  if (!["http:", "https:"].includes(endpoint.protocol) ||
-      endpoint.origin !== new URL(base).origin || endpoint.username || endpoint.password) {
-    throw new Error("Bilibili feed requires a same-origin URL");
-  }
-  const response = await fetchImpl(endpoint, {
-    signal, credentials: "omit", redirect: "error", cache: "no-cache",
-    headers: { Accept: "application/json" },
-  });
-  if (!response.ok || !response.headers.get("content-type")?.includes("application/json")) {
-    throw new Error("Bilibili feed is unavailable");
-  }
-  return normalizeBiliFeed(await response.json(), endpoint, expectedProfile);
+export async function loadBiliOwnerFeed(path, expectedProfile, options) {
+  const { data, endpoint } = await fetchLocalFeed(path, options);
+  return normalizeBiliFeed(data, endpoint, expectedProfile);
 }

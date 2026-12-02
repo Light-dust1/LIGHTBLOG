@@ -263,7 +263,7 @@ export function mountView() {
     mediaRoot.render(<MyBiliVideos videos={videos} ownerName={mount.dataset.ownerName}
       ownerUrl={mount.dataset.ownerUrl} feedUrl={mount.dataset.feedUrl} />);
   }
-  watchRoot?.render(<AcgNavigation initialItems={readWatchlist(watchlist)} />);
+  watchRoot?.render(<AcgNavigation initialItems={readWatchlist(watchlist)} feedUrl={watchlist.dataset.feedUrl} />);
   return () => {
     watchRoot?.unmount();
     mediaRoot?.unmount();

@@ -33,7 +33,7 @@
   <section class="owner-videos" th:unless="${#lists.isEmpty(entries)}"><header class="owner-videos__heading"><div><p class="owner-videos__eyebrow">MY UPLOADS</p><h2>我的视频 <span th:text="|${#lists.size(entries)} 条投稿|"></span></h2></div></header>
   <div class="owner-videos__grid"><article class="owner-video-card" th:each="entry,it : ${entries}"><a class="owner-video-card__cover" th:href="@{${entry.status.permalink}}"><img loading="lazy" alt="" th:src="${entry.spec.cover ?: #theme.assets('/covers/0' + (it.index % 4 + 1) + '.webp')}"></a><div class="owner-video-card__body"><h3><a th:href="@{${entry.status.permalink}}" th:text="${entry.spec.title}"></a></h3><p th:text="${entry.status.excerpt}"></p></div></article></div>
   </section>
-  <div data-watchlist>
+  <div data-watchlist th:data-feed-url="${theme.config?.collections?.bangumiFeedEndpoint}">
     <article data-watch-entry th:each="item : ${theme.config?.collections?.watchlist}"
              th:data-cover="${item.cover}" th:data-total="${item.total}" th:data-watched="${item.watched}"
              th:data-latest="${item.latestEpisode}" th:data-url="${item.url}">

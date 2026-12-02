@@ -102,9 +102,11 @@ Compress-Archive -Path theme.yaml, settings.yaml, templates, ui-plugin -Destinat
 
 文章详情旧链接的最后一段应与导入后 Halo 文章的别名一致。日期旧链接还要求 Halo 归档中的发布日期与原路径相同。建立中文别名时填写中文原文。跳转保留预览主题、来源参数和页面锚点。网络异常时，旧地址提供所属栏目入口，可刷新重试。
 
-## B 站投稿同步
+## B 站投稿与追番同步
 
 在「创世内容 → 个人栏目设置 → B 站投稿同步接口」填写同站公开 JSON 地址，例如 `/api/v1/bili/videos`。可在服务器反向代理该路径到自己的同步服务。填写个人空间地址后，主题会核对接口返回的 UID。同步成功后使用服务返回的投稿；同步失败但还有上次快照时，继续显示快照和失败提示。接口离线、首次同步未完成或数据校验失败时，显示管理台收录的投稿。
+
+「追番同步接口」可填写同站路径 `/api/v1/bangumi/list`。个人栏目在打开页面和手机端点击「收起并刷新」时读取。接口离线、返回空列表或数据校验失败时，展示「我的追番」里已收录的条目。接口可返回数组或 `{ "items": [...] }`，每条包含 `id`、`title`，并可提供 `watched`、`total`、`latestEpisode`、`linkUrl` 和 `coverUrl`。若接口返回 `/api/v1/acg/image/` 下的海报地址，反代同时应提供这个图片路径。
 
 接口应返回 `owner`（`uid`、`name`）、`ready`、`syncedAt` 和 `items`。`ready` 为真时需提供有效同步时间。每条投稿需有唯一 `bvid`、`title` 和 `publishedAt`，可选 `description`、`duration` 与 `cover`。封面支持 B 站图片域名或同站 `/api/v1/acg/image/` 缓存路径。可选 `sync` 用 `state`、`reason` 和 `attemptedAt` 报告同步状态。
 
