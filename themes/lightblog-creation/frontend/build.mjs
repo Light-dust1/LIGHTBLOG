@@ -4,8 +4,10 @@ import tailwind from "tailwindcss";
 import config from "./tailwind.config.js";
 import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
+import { publicLegacyRoutes } from "./src/legacyRoutes.js";
 process.chdir(fileURLToPath(new URL(".", import.meta.url)));
 const output = "../templates/assets/";
+await writeFile(output + "legacy-routes.json", JSON.stringify(publicLegacyRoutes, null, 2) + "\n");
 const bundle = await build({
   entryPoints: ["src/home.jsx"], bundle: true, format: "esm", jsx: "automatic", target: "es2020",
   minify: true, legalComments: "eof", outfile: "home-motion.js", write: false,

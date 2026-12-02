@@ -1,0 +1,129 @@
+{
+  "fixed": {
+    "about": {
+      "channel": "profile"
+    },
+    "bili": {
+      "channel": "videos"
+    },
+    "friends": {
+      "channel": "friends"
+    },
+    "guestbook": {
+      "channel": "guestbook"
+    },
+    "glimmer": {
+      "channel": "glimmer"
+    },
+    "gallery": {
+      "channel": "glimmer"
+    },
+    "moments": {
+      "channel": "glimmer"
+    },
+    "projects": {
+      "channel": "projects"
+    },
+    "blog": {
+      "channel": "blog"
+    },
+    "link": {
+      "channel": "blog",
+      "view": "links"
+    },
+    "shuoshuo": {
+      "channel": "blog",
+      "view": "notes"
+    },
+    "bangumis": {
+      "channel": "blog",
+      "view": "bangumi"
+    },
+    "bangumis/index.html": {
+      "channel": "blog",
+      "view": "bangumi"
+    },
+    "blog/gallery": {
+      "channel": "blog",
+      "view": "gallery"
+    },
+    "blog/gallery/anime": {
+      "channel": "blog",
+      "view": "gallery-group"
+    },
+    "gallery/anime": {
+      "channel": "blog",
+      "view": "gallery-group"
+    },
+    "build": {
+      "channel": "growth"
+    },
+    "build/archives": {
+      "channel": "growth",
+      "view": "archives"
+    },
+    "build/articles": {
+      "channel": "growth",
+      "view": "articles"
+    },
+    "about/projects/opencheck": {
+      "channel": "profile",
+      "project": "opencheck"
+    },
+    "showcase/opencheck.html": {
+      "channel": "profile",
+      "project": "opencheck"
+    }
+  },
+  "builtInAlbums": [
+    "tide-portrait",
+    "festival",
+    "atelier",
+    "comet"
+  ],
+  "reserved": [
+    "channel",
+    "album",
+    "project",
+    "view",
+    "entry"
+  ],
+  "identifier": "^[\\p{L}\\p{N}][\\p{L}\\p{N}._-]*$",
+  "blogSlug": "^[\\p{L}\\p{N}][\\p{L}\\p{M}\\p{N}\\p{Pd}._]*$",
+  "dated": "^(?:blog\\/)?(\\d{4})\\/(0[1-9]|1[0-2])\\/(0[1-9]|[12]\\d|3[01])\\/([^/]+)(?:\\/index\\.html)?$",
+  "archiveSuffix": "^(?:\\d{4}(?:\\/(?:0[1-9]|1[0-2]))?(?:\\/page\\/[1-9]\\d*)?|page\\/[1-9]\\d*)?$",
+  "paginationSuffix": "^page\\/[1-9]\\d*$",
+  "growthGallery": "^build\\/gallery(?:\\/|$)",
+  "details": [
+    {
+      "pattern": "^(?:blog\\/)?gallery\\/anime\\/([^/]+)$",
+      "kind": "blogAlbums",
+      "params": {
+        "channel": "blog",
+        "view": "gallery-group"
+      }
+    },
+    {
+      "pattern": "^gallery\\/([^/]+)$",
+      "kind": "albums",
+      "params": {
+        "channel": "glimmer"
+      }
+    },
+    {
+      "pattern": "^about\\/projects\\/([^/]+)$",
+      "kind": "projects",
+      "params": {
+        "channel": "profile"
+      }
+    },
+    {
+      "pattern": "^build\\/post\\/([^/]+)$",
+      "kind": "growth",
+      "params": {
+        "channel": "growth",
+        "view": "articles"
+      }
+    }
+  ]
+}

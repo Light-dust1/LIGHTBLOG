@@ -23,15 +23,39 @@
     ["about/projects/opencheck", { channel: "profile", project: "opencheck" }],
     ["showcase/opencheck.html", { channel: "profile", project: "opencheck" }]
   ]);
+  var reserved = /* @__PURE__ */ new Set(["channel", "album", "project", "view", "entry"]);
+  var builtinAlbums = /* @__PURE__ */ new Set(["tide-portrait", "festival", "atelier", "comet"]);
   var identifier = /^[\p{L}\p{N}][\p{L}\p{N}._-]*$/u;
   var blogSlug = /^[\p{L}\p{N}][\p{L}\p{M}\p{N}\p{Pd}._]*$/u;
   var blogList = { channel: "blog" };
   var archiveLabels = ["year", "month", "day"].map((part) => "content.halo.run/archive-" + part);
+  var datedPattern = /^(?:blog\/)?(\d{4})\/(0[1-9]|1[0-2])\/(0[1-9]|[12]\d|3[01])\/([^/]+)(?:\/index\.html)?$/;
+  var archiveSuffix = /^(?:\d{4}(?:\/(?:0[1-9]|1[0-2]))?(?:\/page\/[1-9]\d*)?|page\/[1-9]\d*)?$/;
+  var paginationSuffix = /^page\/[1-9]\d*$/;
+  var growthGallery = /^build\/gallery(?:\/|$)/;
+  var patterns = [
+    [/^(?:blog\/)?gallery\/anime\/([^/]+)$/, "blogAlbums", { channel: "blog", view: "gallery-group" }],
+    [/^gallery\/([^/]+)$/, "albums", { channel: "glimmer" }],
+    [/^about\/projects\/([^/]+)$/, "projects", { channel: "profile" }],
+    [/^build\/post\/([^/]+)$/, "growth", { channel: "growth", view: "articles" }]
+  ];
+  var publicLegacyRoutes = {
+    fixed: Object.fromEntries(fixed),
+    builtInAlbums: [...builtinAlbums],
+    reserved: [...reserved],
+    identifier: identifier.source,
+    blogSlug: blogSlug.source,
+    dated: datedPattern.source,
+    archiveSuffix: archiveSuffix.source,
+    paginationSuffix: paginationSuffix.source,
+    growthGallery: growthGallery.source,
+    details: patterns.map(([pattern, kind, params]) => ({ pattern: pattern.source, kind, params }))
+  };
   function legacyTarget(path) {
     const slug = path.replace(/^\/+|\/+$/g, "");
     if (slug === "app") return { kind: "management" };
     if (fixed.has(slug)) return { params: fixed.get(slug) };
-    const dated = /^(?:blog\/)?(\d{4})\/(0[1-9]|1[0-2])\/(0[1-9]|[12]\d|3[01])\/([^/]+)(?:\/index\.html)?$/.exec(slug);
+    const dated = datedPattern.exec(slug);
     if (dated && blogSlug.test(dated[4])) {
       return { params: blogList, kind: "blogPost", id: dated[4], date: dated.slice(1, 4) };
     }
@@ -42,20 +66,14 @@
       if (index === "page" && /^[1-9]\d*$/.test(suffix)) {
         return { params: blogList, route: "home", suffix: [index, suffix] };
       }
-      if (index === "archives" && /^(?:\d{4}(?:\/(?:0[1-9]|1[0-2]))?(?:\/page\/[1-9]\d*)?|page\/[1-9]\d*)?$/.test(suffix)) {
+      if (index === "archives" && archiveSuffix.test(suffix)) {
         return { params: {}, route: index, suffix: segments };
       }
-      if ((index === "tags" || index === "categories") && (!suffix || blogSlug.test(segments[0]) && (segments.length === 1 || /^page\/[1-9]\d*$/.test(segments.slice(1).join("/"))))) {
+      if ((index === "tags" || index === "categories") && (!suffix || blogSlug.test(segments[0]) && (segments.length === 1 || paginationSuffix.test(segments.slice(1).join("/"))))) {
         return { params: {}, route: index, suffix: segments };
       }
     }
-    if (/^build\/gallery(?:\/|$)/.test(slug)) return { params: { channel: "glimmer" } };
-    const patterns = [
-      [/^(?:blog\/)?gallery\/anime\/([^/]+)$/, "blogAlbums", { channel: "blog", view: "gallery-group" }],
-      [/^gallery\/([^/]+)$/, "albums", { channel: "glimmer" }],
-      [/^about\/projects\/([^/]+)$/, "projects", { channel: "profile" }],
-      [/^build\/post\/([^/]+)$/, "growth", { channel: "growth", view: "articles" }]
-    ];
+    if (growthGallery.test(slug)) return { params: { channel: "glimmer" } };
     for (const [pattern, kind, params] of patterns) {
       const id = pattern.exec(slug)?.[1];
       if (id && identifier.test(id)) return { params, kind, id };

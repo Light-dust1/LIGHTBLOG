@@ -92,31 +92,29 @@ def verify_legacy_routes(visitor, base, publish):
         visitor.reload()
         expect(visitor.locator(".post-title")).to_have_text("旧纪事链接验收")
 
-        # These addresses have no SinglePage aliases. The HTML 404 can recover public legacy routes.
+        html_request = {"Accept": "text/html"}
         for path, target, selector in [
             ("/gallery/unpublished-0887?source=old&channel=unrelated", "/?source=old&channel=glimmer", ".glimmer-albums"),
             ("/about/projects/retired-0887", "/?channel=profile", ".motto"),
             ("/blog/archives/2025/08/index.html", "/archives/2025/08", "#archive"),
         ]:
+            redirect = visitor.request.get(base + path, headers=html_request, max_redirects=0)
+            assert redirect.status == 307 and redirect.headers["location"] == target, (path, redirect.status, redirect.headers)
             recovered = visitor.goto(base + path, wait_until="commit")
-            assert recovered and recovered.status == 404, (path, recovered.status if recovered else None)
+            assert recovered and recovered.ok, (path, recovered.status if recovered else None)
             visitor.wait_for_url(base + target)
             expect(visitor.locator(selector).first).to_be_visible()
         dated = base + "/" + quote(f"2025/08/28/{dated_slug}/index.html") + options + "&source=old#section-1"
-        posts_request = "**/apis/api.content.halo.run/v1alpha1/posts?*"
-        visitor.route(posts_request, lambda route: route.fulfill(status=503))
+        expected = base + "/archives/" + quote(dated_slug) + options + "&source=old#section-1"
+        no_script = visitor.context.browser.new_page(java_script_enabled=False,
+                                                      viewport={"width": width, "height": 860})
         try:
-            response = visitor.goto(dated, wait_until="commit")
-            assert response and response.status == 404
-            expect(visitor.get_by_role("status")).to_contain_text("暂时无法打开旧链接")
-            expect(visitor.get_by_role("link", name="打开所属栏目")).to_have_attribute(
-                "href", base + "/" + options + "&source=old&channel=blog#section-1")
+            response = no_script.goto(dated)
+            assert response and response.ok
+            assert no_script.url == expected, (no_script.url, expected)
+            expect(no_script.locator("#section-1")).to_be_in_viewport()
         finally:
-            visitor.unroute(posts_request)
-        response = visitor.reload(wait_until="commit")
-        assert response and response.status == 404
-        visitor.wait_for_url(base + "/archives/" + quote(dated_slug) + options + "&source=old#section-1")
-        expect(visitor.locator("#section-1")).to_be_in_viewport()
+            no_script.close()
         for path in ("/archives/unknown-0887", "/app"):
             response = visitor.goto(base + path, wait_until="load")
             assert response and response.status == 404
@@ -130,4 +128,4 @@ def verify_legacy_routes(visitor, base, publish):
         api = visitor.request.get(base + "/apis/api.content.halo.run/v1alpha1/posts/unknown-0887",
                                   headers={"Accept": "application/problem+json"})
         assert api.status == 404 and "application/problem+json" in api.headers["content-type"]
-    print("Legacy routes: published aliases, direct 404 recovery, fragments, preview options and retry passed.", flush=True)
+    print("Legacy routes: published aliases, HTTP redirects, fragments without JavaScript, preview options and retry passed.", flush=True)

@@ -4,8 +4,10 @@ import java.util.Map;
 import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.web.ErrorProperties;
 import org.springframework.boot.autoconfigure.web.WebProperties;
+import org.springframework.boot.web.error.ErrorAttributeOptions;
 import org.springframework.boot.webflux.autoconfigure.error.DefaultErrorWebExceptionHandler;
 import org.springframework.boot.webflux.error.ErrorAttributes;
 import org.springframework.context.ApplicationContext;
@@ -16,6 +18,7 @@ import org.springframework.web.reactive.function.server.ServerRequest;
 import org.springframework.web.reactive.function.server.ServerResponse;
 import reactor.core.publisher.Mono;
 import reactor.util.context.Context;
+import run.halo.app.theme.LegacyHtmlRedirects;
 import run.halo.app.theme.ThemeContext;
 import run.halo.app.theme.ThemeResolver;
 import run.halo.app.theme.engine.ThemeTemplateAvailabilityProvider;
@@ -27,6 +30,7 @@ public class HaloErrorWebExceptionHandler extends DefaultErrorWebExceptionHandle
     private final ThemeTemplateAvailabilityProvider templateAvailabilityProvider;
 
     private final ThemeResolver themeResolver;
+    private final ObjectProvider<LegacyHtmlRedirects> legacyRedirects;
 
     /**
      * Create a new {@code DefaultErrorWebExceptionHandler} instance.
@@ -45,6 +49,7 @@ public class HaloErrorWebExceptionHandler extends DefaultErrorWebExceptionHandle
         super(errorAttributes, resources, errorProperties, applicationContext);
         this.templateAvailabilityProvider = applicationContext.getBean(ThemeTemplateAvailabilityProvider.class);
         this.themeResolver = applicationContext.getBean(ThemeResolver.class);
+        this.legacyRedirects = applicationContext.getBeanProvider(LegacyHtmlRedirects.class);
     }
 
     @Override
@@ -78,10 +83,19 @@ public class HaloErrorWebExceptionHandler extends DefaultErrorWebExceptionHandle
 
     @Override
     protected Mono<ServerResponse> renderErrorView(ServerRequest request) {
-        return themeResolver
-                .getTheme(request.exchange())
-                .flatMap(themeContext ->
-                        super.renderErrorView(request).contextWrite(Context.of(ThemeContext.class, themeContext)));
+        var status = getHttpStatus(getErrorAttributes(request, ErrorAttributeOptions.defaults()));
+        return themeResolver.getTheme(request.exchange()).flatMap(themeContext -> {
+            var error = super.renderErrorView(request).contextWrite(Context.of(ThemeContext.class, themeContext));
+            if (status != 404) {
+                return error;
+            }
+            return legacyRedirects
+                    .getObject()
+                    .resolve(request, themeContext)
+                    .flatMap(location ->
+                            ServerResponse.temporaryRedirect(location).build())
+                    .switchIfEmpty(error);
+        });
     }
 
     @Override
