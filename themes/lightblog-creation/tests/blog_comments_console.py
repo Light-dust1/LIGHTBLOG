@@ -22,7 +22,7 @@ COMMENT_EMAIL = "!reader@例子.中国"
 COMMENT_TICK_LINK = "笔记`原文"
 COMMENT_SUB_URL = "https://example.org/qa-sub?item=1&sort=2"
 COMMENT_SUP_URL = "https://example.org/qa-sup"
-COMMENT_TABLE = "| 单列表 |\n---\n首行\n| 次行 |"
+COMMENT_TABLE = "表格前言\n| 单列表 |\n---\n首行\n| 次行 |"
 COUNT_REPLIES = (
     ("count-direct", 0, "直接回复", None, True, False),
     ("count-nested", 0, "嵌套回复", "count-direct", True, False),
@@ -197,6 +197,7 @@ def verify_blog_comments(console, visitor, base, publish):
         expect(sub_link).to_have_attribute("target", "_blank")
         expect(comment.locator("sup a")).to_have_attribute("href", COMMENT_SUP_URL)
         table = comment.locator("table")
+        expect(comment.locator("p").filter(has_text="表格前言")).to_have_text("表格前言")
         expect(table.locator("thead th")).to_have_text("单列表")
         expect(table.locator("tbody td")).to_have_text(["首行", "次行"])
         expect(comment.get_by_role("heading", name="| 单列表 |")).to_have_count(0)

@@ -181,17 +181,47 @@ const orderedContinuation = {
 };
 
 const borderlessTable = /^( {0,3}(?![ \t])[^\n]*\|[^\n]*\n)( {0,3}:?-+:?[ \t]*)(?=\n|$)/u;
+const borderlessTableLines = new RegExp(borderlessTable.source, 'gmu');
 const hasBorderlessTable = /\|[^\n]*\r?\n[ >\t]*:?-+:?[ \t]*(?=\r?\n|$)/u;
+
+function isSingleColumnTable(match) {
+  if (!match || match[2].trim() === '-') return false;
+  const header = match[1].trim();
+  if (header === '|') return false;
+  for (let index = 1; index < header.length - 1; index++) {
+    if (header[index] === '|' && header[index - 1] !== '\\') return false;
+  }
+  return true;
+}
+
 const publishedTables = {
+  tokenizer: {
+    lheading(source) {
+      if (!source.includes('|')) return false;
+      const heading = this.rules.block.lheading.exec(source);
+      const startOfHeader = heading ? heading[1].lastIndexOf('\n') + 1 : 0;
+      if (!startOfHeader || !isSingleColumnTable(borderlessTable.exec(source.slice(startOfHeader)))) return false;
+
+      // The last line of a multiline heading is actually the header of the next table.
+      const raw = source.slice(0, startOfHeader);
+      const text = raw.slice(0, -1);
+      const type = this.lexer.state.top ? 'paragraph' : 'text';
+      return {type, raw, text, tokens: this.lexer.inline(text)};
+    },
+  },
   extensions: [{
     name: 'borderlessCommentTable',
     level: 'block',
+    start(source) {
+      for (const match of source.matchAll(borderlessTableLines)) {
+        if (match.index > 0 && isSingleColumnTable(match)) return match.index;
+      }
+    },
     tokenizer(source) {
       const match = borderlessTable.exec(source);
-      if (!match) return;
+      if (!isSingleColumnTable(match)) return;
       const [raw, header, divider] = match;
       const cell = divider.trim();
-      if (cell === '-') return;
       // Marked needs pipes in the divider. Pass a framed divider to its regular table tokenizer.
       const framed = `${header}|${cell}|${source.slice(raw.length)}`;
       const table = this.lexer.tokenizer.table(framed);

@@ -258,7 +258,7 @@ def published_formatting(browser, url, width, reference):
             sup = f'<a href="{sup_url}" target="_blank" rel="{rel}">{sup_url}</a>'
             item = {"objectId": "script-link-qa", "nick": "上下标样本", "time": "2026-01-01T00:00:00Z", "avatar": avatar,
                     "comment": (f"<p>网址上下标 H<sub>({sub})</sub>O，X<sup>&lt;{sup}&gt;</sup></p>"
-                                "<table><thead><tr><th>单列表</th></tr></thead>"
+                                "<p>表格前言</p><table><thead><tr><th>单列表</th></tr></thead>"
                                 "<tbody><tr><td>首行</td></tr><tr><td>次行</td></tr></tbody></table>"),
                     "like": 0, "status": "approved", "children": []}
             page.route("**/api/comment?**", lambda route: route.fulfill(
@@ -267,7 +267,7 @@ def published_formatting(browser, url, width, reference):
             ))
         else:
             stored = (f"<p>网址上下标 H<sub>({sub_url})</sub>O，X<sup>&lt;{sup_url}&gt;</sup></p>\n"
-                      "<h2>| 单列表 |</h2>\n<p>首行<br>| 次行 |</p>\n")
+                      "<h2>表格前言<br>| 单列表 |</h2>\n<p>首行<br>| 次行 |</p>\n")
             item = {"metadata": {"name": "script-link-qa", "creationTimestamp": "2026-01-01T00:00:00Z"},
                     "spec": {"raw": raw, "content": stored, "approved": True,
                              "owner": {"kind": "Email", "displayName": "上下标样本", "avatar": avatar}},
@@ -285,6 +285,7 @@ def published_formatting(browser, url, width, reference):
         expect(sub_link).to_have_attribute("href", COMMENT_SUB_URL)
         expect(sup_link).to_have_attribute("href", COMMENT_SUP_URL)
         table = body.locator("table")
+        expect(body.locator("p").filter(has_text="表格前言")).to_have_text("表格前言")
         expect(table.locator("thead th")).to_have_text("单列表")
         expect(table.locator("tbody td")).to_have_text(["首行", "次行"])
         page.evaluate("document.fonts.ready")

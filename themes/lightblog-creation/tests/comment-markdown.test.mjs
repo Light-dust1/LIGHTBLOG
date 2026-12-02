@@ -291,3 +291,14 @@ test('published single-column tables accept a divider without pipes', () => {
   assert.equal(displayMarkdown('| 列 |\n-'), '<h2>| 列 |</h2>\n');
   assert.equal(displayMarkdown('| A | B |\n---'), '<h2>| A | B |</h2>\n');
 });
+
+test('published single-column tables can interrupt the preceding paragraph', () => {
+  const raw = '表格前言\n| 单列表 |\n---\n首行\n| 次行 |';
+  assert.equal(markdown(raw), '<h2>表格前言<br>| 单列表 |</h2>\n<p>首行<br>| 次行 |</p>\n');
+  assert.match(displayMarkdown(raw), /^<p>表格前言<\/p>\n<table>[\s\S]*<th>单列表<\/th>[\s\S]*<td>首行<\/td>[\s\S]*<td>次行<\/td>/u);
+  assert.match(displayMarkdown('> 引言\n> | 单列 |\n> ---\t\n> 正文'),
+    /^<blockquote>\n<p>引言<\/p>\n<table>[\s\S]*<td>正文<\/td>[\s\S]*<\/blockquote>\n$/u);
+  assert.match(displayMarkdown('- 引言\n  | 列 |\n  ---\n  正文'), /^<ul>\n<li>引言<table>[\s\S]*<\/li>\n<\/ul>\n$/u);
+  assert.equal(displayMarkdown('引言\n| A | B |\n---'), '<h2>引言<br>| A | B |</h2>\n');
+  assert.equal(displayMarkdown('第一行\n第二行\n---'), '<h2>第一行<br>第二行</h2>\n');
+});
