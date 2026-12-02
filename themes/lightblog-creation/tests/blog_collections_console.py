@@ -68,7 +68,10 @@ def verify_blog_collections(console, visitor, base, publish):
     photographs = visitor.locator(".gallery-items img")
     expect(photographs).to_have_count(4)
     assert photographs.evaluate_all("images => images.map(image => image.alt)") == ["窗边", "湖面", "星空", "树林"]
+    photographs.first.evaluate("""image => image.addEventListener('medium-zoom:opened',
+        () => image.dataset.zoomOpened = 'true', {once: true})""")
     photographs.first.click()
+    expect(photographs.first).to_have_attribute("data-zoom-opened", "true")
     expect(visitor.locator(".medium-zoom-image--opened")).to_be_visible()
     expect(visitor.locator(".medium-zoom-overlay")).to_have_css("opacity", "1")
     visitor.keyboard.press("Escape")

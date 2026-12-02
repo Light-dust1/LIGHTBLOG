@@ -74,9 +74,45 @@ def verify_carousel(page, carousel):
     expect(spin).to_have_css("animation-play-state", "running")
 
 
+def verify_media(page, article):
+    media = article.locator('video[data-media-sample]')
+    expect(media).to_have_count(3)
+    page.wait_for_function("[...document.querySelectorAll('video[data-media-sample]')].every(video => video.videoWidth > 0)")
+    for width in (390, 800, 1440):
+        page.set_viewport_size({"width": width, "height": 860})
+        samples = media.evaluate_all("""videos => videos.map(video => {
+          const area = video.closest('#article-container').getBoundingClientRect();
+          const box = video.getBoundingClientRect();
+          return {width: box.width, height: video.height, available: area.width,
+                  authored: video.width, offset: box.x + box.width / 2 - area.x - area.width / 2,
+                  controls: video.controls};
+        })""")
+        for sample, height in zip(samples, (124, 360, 124), strict=True):
+            assert abs(sample["width"] - min(sample["authored"], sample["available"])) < 1, sample
+            assert abs(sample["offset"]) < 1 and sample["height"] == height and sample["controls"], sample
+    video = media.first
+    video.scroll_into_view_if_needed()
+    video.evaluate("async el => {el.muted = true; await el.play()}")
+    page.wait_for_function("document.querySelector('video[data-media-sample]').currentTime > 0.1")
+    video.evaluate("el => el.pause()")
+    assert video.evaluate("el => el.paused")
+    card = article.get_by_role("link", name="仓库信息")
+    expect(card).to_have_class("ghcard")
+    expect(card).to_have_attribute("href", "https://github.com/example/demo")
+    expect(card).to_have_attribute("target", "_blank")
+    card.scroll_into_view_if_needed()
+    assert card.locator("img").evaluate("image => image.decode().then(() => image.naturalWidth > 0)")
+
+
 def verify_blog_widgets(console, visitor, base, publish):
     image = "/themes/theme-lightblog-creation/assets/covers/tide-avatar.webp"
-    body = widget_fixture(image) + tag_plugin_fixture(image)
+    clip = "/themes/theme-lightblog-creation/assets/exhibits/feature-4.mp4"
+    small_video = f'<video data-media-sample controls preload="metadata" width="220" height="124" src="{clip}"></video>'
+    large_video = f'<video data-media-sample controls preload="metadata" width="640" height="360" src="{clip}"></video>'
+    embed_card = ('<a class="ghcard" target="_blank" rel="noopener noreferrer" href="https://github.com/example/demo">'
+                  f'<img src="{image}" alt="仓库信息"></a>')
+    body = (widget_fixture(image) + tag_plugin_fixture(image) + embed_card +
+            f'<figure data-content-type="video">{small_video}</figure>{large_video}<div class="video">{small_video}</div>')
     publish("post", "Post", "posts", "blog-widgets-qa", "博客正文组件验收", body=body)
     viewport = visitor.viewport_size
     visitor.set_viewport_size({"width": 390, "height": 860})
@@ -85,8 +121,9 @@ def verify_blog_widgets(console, visitor, base, publish):
     caption = article.locator("figcaption")
     expect(caption).to_have_class("img-alt text-center")
     expect(caption).to_have_text("原稿图注")
-    expect(article.locator("figure img")).to_have_class("medium-zoom-image")
-    assert round(article.locator("figure").bounding_box()["width"]) == round(article.bounding_box()["width"])
+    photo = article.locator('figure[data-content-type="image"]')
+    expect(photo.locator("img")).to_have_class("medium-zoom-image")
+    assert round(photo.bounding_box()["width"]) == round(article.bounding_box()["width"])
     wrapper = article.locator(".halo-table-wrapper")
     expect(wrapper.locator(":scope > table")).to_be_visible()
     expect(wrapper.locator(".table-wrap")).to_have_count(0)
@@ -118,5 +155,6 @@ def verify_blog_widgets(console, visitor, base, publish):
     expect(article.locator(".timeline .timeline-item-content")).to_have_text("保存配置。")
     expect(article.locator(".progress-bar")).to_have_css("animation-name", "progress-bar-stripes")
     verify_carousel(visitor, article.locator(".carousel"))
+    verify_media(visitor, article)
     visitor.set_viewport_size(viewport)
-    print("Blog widgets: native blocks, inline tags, timeline, progress and carousel drag and wheel verified.", flush=True)
+    print("Blog widgets: native blocks, inline tags, carousel, video layout and playback, and repository cards verified.", flush=True)

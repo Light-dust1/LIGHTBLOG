@@ -94,7 +94,10 @@ def photo_layout(page, url, reference):
         return [img.alt, ...[r.x-origin.x,r.y-origin.y,r.width,r.height].map(Math.round)];
       });
     }""")
+    pictures.first.evaluate("""image => image.addEventListener('medium-zoom:opened',
+        () => image.dataset.zoomOpened = 'true', {once: true})""")
     pictures.first.click()
+    expect(pictures.first).to_have_attribute("data-zoom-opened", "true")
     expect(page.locator(".medium-zoom-image--opened")).to_be_visible()
     expect(page.locator(".medium-zoom-overlay")).to_have_css("opacity", "1")
     page.keyboard.press("Escape")

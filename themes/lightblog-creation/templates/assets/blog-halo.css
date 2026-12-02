@@ -12,8 +12,13 @@ html[data-theme="dark"]:has(.butterfly) { color-scheme: dark; }
 .butterfly .post-copyright-custom { white-space: pre-line; }
 .butterfly .blog-social-github { color: #24292e; }
 .butterfly .blog-social-email { color: #4a7dbe; }
-.butterfly .container figure[data-content-type="image"] { margin: 0; }
+.butterfly .container figure:is([data-content-type="image"], [data-content-type="video"]) { margin: 0; }
 .butterfly .container figure[data-content-type="image"] > figcaption.img-alt { margin-inline: auto; }
+.butterfly #article-container > video,
+.butterfly #article-container figure[data-content-type="video"] > video {
+  display: block;
+  margin-inline: auto;
+}
 .butterfly .container table[data-table-layout]:not(:has(> thead)) > tbody > tr:first-child:not(:has(> td)) {
   background: rgba(153, 169, 191, 0.1);
 }
