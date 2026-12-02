@@ -107,7 +107,8 @@ def reference_thread(route):
         root = comment(name, nick, index)
         if index == 9:
             root["comment"] = ("<p>旧公式 <math><semantics><mrow><msup><mi>x</mi><mn>3</mn></msup></mrow>"
-                               '<annotation encoding="application/x-tex">x^3</annotation></semantics></math></p>')
+                               '<annotation encoding="application/x-tex">x^3</annotation></semantics></math>'
+                               ' 和 H<sub>2</sub>O 19<sup>th</sup></p>')
         root["children"] = [{
             **comment(child, label, 20 + minute), "rid": name, "pid": quoted or name,
             "reply_user": {"nick": names[quoted] if quoted else nick},
@@ -132,13 +133,17 @@ def pagination(browser, url, width, reference):
         expect(cards).to_have_count(10)
         expect(count).to_have_text("15")
         expect(load_more).to_be_visible()
-        formula = panel.locator("#count-root-09 .wl-content math")
+        published = panel.locator("#count-root-09 .wl-content")
+        formula = published.locator("math")
         expect(formula.locator("msup mn")).to_have_text("3")
+        expect(published.locator("sub")).to_have_text("2")
+        expect(published.locator("sup")).to_have_text("th")
         page.evaluate("document.fonts.ready")
-        math = formula.evaluate("""node => {
-          const rect = node.getBoundingClientRect();
-          return [node.querySelector("msup").outerHTML, Math.round(rect.width), Math.round(rect.height)];
-        }""")
+        formatting = published.locator("math, sub, sup").evaluate_all("""nodes => nodes.map(node => {
+          const rect = node.getBoundingClientRect(), style = getComputedStyle(node);
+          return [node.localName, Math.round(rect.width), Math.round(rect.height),
+            style.fontSize, style.verticalAlign];
+        })""")
         first_page = cards.evaluate_all("cards => cards.map(card => card.id)")
         load_more.click()
         expect(cards).to_have_count(11)
@@ -153,7 +158,7 @@ def pagination(browser, url, width, reference):
         expect(count).to_have_text("15")
         expect(load_more).to_be_visible()
         sorted_page = cards.evaluate_all("cards => cards.map(card => card.id)")
-        return first_page, full, replies, sorted_page, math
+        return first_page, full, replies, sorted_page, formatting
     finally:
         page.close()
 
@@ -175,4 +180,4 @@ if __name__ == "__main__":
                 reference = pagination(browser, args.reference, width, True)
                 local = pagination(browser, args.pagination_url, width, False)
                 assert reference == local, (width, reference, local)
-                print(width, "Waline comment total, two pages, reply targets and published formula matched", flush=True)
+                print(width, "Waline comment total, two pages, reply targets, formula and scripts matched", flush=True)

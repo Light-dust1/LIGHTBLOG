@@ -148,9 +148,12 @@ async function read(path, params, signal, credentials = 'omit') {
 function commentContent(settings, spec) {
   const content = spec.content || '';
   const raw = spec.raw;
-  // Halo only accepts ordinary HTML. Enhance theme-rendered comments without replacing separately authored HTML.
-  if (raw?.includes('$') && content.includes('$') && content === safeHTML(settings.markdown(raw))) {
-    return safeHTML(settings.markdownWithMath(raw), true);
+  // Retain separately authored HTML, and recognize HTML from either theme renderer.
+  if (raw && /[$~^]/u.test(raw)) {
+    const stored = safeHTML(settings.markdown(raw));
+    if (content === stored || content === safeHTML(settings.legacyMarkdown(raw))) {
+      return raw.includes('$') ? safeHTML(settings.markdownWithMath(raw), true) : safeHTML(stored, true);
+    }
   }
   return safeHTML(content, true);
 }
