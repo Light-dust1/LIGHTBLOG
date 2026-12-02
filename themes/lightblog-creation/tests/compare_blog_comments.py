@@ -1,12 +1,13 @@
 """Compare the actual Waline composer and interactive preview with Butterfly's live Link page."""
 import argparse
 from contextlib import ExitStack
+from html import escape
 from urllib.parse import parse_qs, urlsplit
 
 from playwright.sync_api import expect, sync_playwright
 from blog_comments_console import (
     COMMENT_BARE_HISTORICAL, COMMENT_BARE_HISTORICAL_LABEL, COMMENT_EMOJI, COMMENT_EMOJI_PUBLISHED,
-    COMMENT_TASK_LIST, COUNT_REPLIES,
+    COMMENT_SUB_URL, COMMENT_SUP_URL, COMMENT_TASK_LIST, COUNT_REPLIES,
     LINK_PUNCTUATION_LABEL, LINK_PUNCTUATION_URL,
 )
 
@@ -244,6 +245,57 @@ def pagination(browser, url, width, reference):
         page.close()
 
 
+def published_script_links(browser, url, width, reference):
+    page = browser.new_page(viewport={"width": width, "height": 860}, locale="zh-CN")
+    try:
+        raw = f"网址上下标 H~({COMMENT_SUB_URL})~O，X^<{COMMENT_SUP_URL}>^"
+        sub_url, sup_url = map(escape, (COMMENT_SUB_URL, COMMENT_SUP_URL))
+        if reference:
+            rel = "ugc nofollow noreferrer noopener"
+            sub = f'<a href="{sub_url}" target="_blank" rel="{rel}">{sub_url}</a>'
+            sup = f'<a href="{sup_url}" target="_blank" rel="{rel}">{sup_url}</a>'
+            item = {"objectId": "script-link-qa", "nick": "上下标样本", "time": "2026-01-01T00:00:00Z",
+                    "comment": f"<p>网址上下标 H<sub>({sub})</sub>O，X<sup>&lt;{sup}&gt;</sup></p>",
+                    "like": 0, "status": "approved", "children": []}
+            page.route("**/api/comment?**", lambda route: route.fulfill(
+                headers={"access-control-allow-origin": "*"},
+                json={"errno": 0, "data": {"count": 1, "totalPages": 1, "data": [item]}},
+            ))
+        else:
+            stored = f"<p>网址上下标 H<sub>({sub_url})</sub>O，X<sup>&lt;{sup_url}&gt;</sup></p>\n"
+            item = {"metadata": {"name": "script-link-qa", "creationTimestamp": "2026-01-01T00:00:00Z"},
+                    "spec": {"raw": raw, "content": stored, "approved": True,
+                             "owner": {"kind": "Email", "displayName": "上下标样本"}},
+                    "replies": {"items": [], "total": 0, "hasNext": False}}
+            page.route("**/apis/api.halo.run/v1alpha1/comments?**", lambda route: route.fulfill(
+                json={"items": [item], "total": 1, "page": 1, "hasNext": False},
+            ))
+
+        assert page.goto(url, wait_until="domcontentloaded", timeout=30000).ok
+        panel = page.locator("#waline-wrap")
+        panel.scroll_into_view_if_needed()
+        body = panel.locator("#script-link-qa .wl-content")
+        sub_link, sup_link = (body.locator(tag + " a") for tag in ("sub", "sup"))
+        expect(sub_link).to_have_attribute("href", COMMENT_SUB_URL)
+        expect(sup_link).to_have_attribute("href", COMMENT_SUP_URL)
+        page.evaluate("document.fonts.ready")
+        formatting = body.locator("sub a, sup a").evaluate_all("""links => links.map(link => {
+          const style = getComputedStyle(link), rect = link.getBoundingClientRect();
+          return [link.parentElement.localName, link.textContent, link.target, link.rel, style.fontSize,
+            getComputedStyle(link.parentElement).verticalAlign, Math.round(rect.width), Math.round(rect.height)];
+        })""")
+        page.context.route(COMMENT_SUP_URL, lambda route: route.fulfill(body="OK"))
+        with page.expect_popup() as opened:
+            sup_link.click()
+        popup = opened.value
+        popup.wait_for_url(COMMENT_SUP_URL)
+        assert popup.evaluate("window.opener === null")
+        popup.close()
+        return formatting
+    finally:
+        page.context.close()
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("local")
@@ -262,3 +314,7 @@ if __name__ == "__main__":
                 local = pagination(browser, args.pagination_url, width, False)
                 assert reference == local, (width, reference, local)
                 print(width, "Waline comment totals, replies, typography, formula, scripts, strike and spoilers matched", flush=True)
+                reference = published_script_links(browser, args.reference, width, True)
+                local = published_script_links(browser, args.local, width, False)
+                assert reference == local, (width, reference, local)
+                print(width, "Published superscript and subscript links, styling and navigation matched", flush=True)

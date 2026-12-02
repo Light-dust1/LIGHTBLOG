@@ -22,6 +22,7 @@ const asciiMailLabel = '[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?';
 const angleEmail = new RegExp(`^<((?:${mailCharacter}|\\.)+@)(${asciiMailLabel}(?:\\.${asciiMailLabel})*)>`);
 const angleMailto = /^(mailto:)([^\s]*@)(\[[\da-f:.]+\]|[^/?#\s]+)([/?#].*)?$/iu;
 const trailingEntity = /&(?:#[\da-fx]{1,8}|[a-z][a-z\d]{1,31});$/iu;
+const coreWebStart = /(?<![^\p{P}\p{Z}\p{Cc}<>｜]|_)(?:https?:\/\/|ftp:\/\/|\/\/)/giu;
 
 export const hasPublishedLinkSyntax = raw => /@|\/\/|\bwww\.|<![a-z]/iu.test(raw) || (raw.includes('[') && raw.includes('`'));
 
@@ -199,7 +200,7 @@ function webLink(raw, scheme, authority, path) {
   }
 }
 
-function parseBareWebLink(source, scheme, boundary) {
+function parseBareWebLink(source, scheme, boundary, normalize = webLink) {
   const rest = source.slice(scheme.length);
   const authority = authorityPattern.exec(rest);
   if (!authority) return;
@@ -209,7 +210,7 @@ function parseBareWebLink(source, scheme, boundary) {
   if (port && (Number(port) > 65535 || /^0\d{4}$/u.test(port))) return;
   if (scheme === '//' && host.toLowerCase() !== 'localhost' && !host.includes('.') && !host.startsWith('[')) return;
   const path = webPath(tail, boundary);
-  return webLink(scheme + rawAuthority + path, scheme, authority, path);
+  return normalize(scheme + rawAuthority + path, scheme, authority, path);
 }
 
 const escape = text => text.replace(/[&<>"']/gu, character => entities[character]);
@@ -265,19 +266,77 @@ export function hasPublishedEmails(source) {
   return source.includes('@') && (/\/\//u.test(source) || !findEmails(source).next().done);
 }
 
-export function splitPublishedEmails(text, skipLeading) {
+function* findEmailLinks(text, skipLeading) {
+  for (const {start, end, scheme, addressStart, host} of findEmails(text, skipLeading)) {
+    yield {start, end, token: emailLink(text.slice(start, end), scheme, addressStart, host)};
+  }
+}
+
+function linkTokens(text, links) {
   const tokens = [];
   let position = 0;
-  for (const {start, end, scheme, addressStart, host} of findEmails(text, skipLeading)) {
+  for (const {start, end, token} of links) {
+    if (start < position) continue;
     const before = text.slice(position, start);
     if (before) tokens.push({type: 'text', raw: before, text: before});
-    tokens.push(emailLink(text.slice(start, end), scheme, addressStart, host));
+    tokens.push(token);
     position = end;
   }
   if (!tokens.length) return;
   const remaining = text.slice(position);
   if (remaining) tokens.push({type: 'text', raw: remaining, text: remaining});
   return tokens;
+}
+
+export function splitPublishedEmails(text, skipLeading) {
+  return linkTokens(text, findEmailLinks(text, skipLeading));
+}
+
+function coreWebLink(raw, scheme, authority, path) {
+  const [rawAuthority, host] = authority;
+  const literalIp = host.startsWith('[');
+  if (literalIp) {
+    try {
+      new URL(`http://${host}`);
+    } catch {
+      return;
+    }
+  }
+  const boundary = literalIp ? -1 : host.search(/[^+a-zA-Z0-9_.\-\u0080-\u{10ffff}]/u);
+  const hostname = boundary < 0 ? host : host.slice(0, boundary);
+  const tail = rawAuthority.slice(hostname.length) + path;
+  const recode = scheme === 'http://' || scheme === 'https://' || scheme === '//';
+  let hrefHost = hostname;
+  let labelHost = hostname;
+  if (!literalIp) {
+    hrefHost = recode ? hostname.split('.').map(asciiLabel).join('.') : encodeAddress(hostname);
+    if (recode) labelHost = hostname.split('.').map(unicodeLabel).join('.');
+  }
+  return {type: 'bareWebLink', raw, autolink: true,
+    href: scheme + hrefHost + encodeAddress(tail), text: scheme + labelHost + displayPath(tail)};
+}
+
+function* findCoreWebLinks(source) {
+  let position = 0;
+  for (const match of source.matchAll(coreWebStart)) {
+    const {index} = match;
+    const scheme = match[0];
+    if (index < position || (scheme === '//' && index > 0 && ':/'.includes(source[index - 1]))) continue;
+    const token = parseBareWebLink(source.slice(index), scheme, undefined, coreWebLink);
+    if (!token) continue;
+    position = index + token.raw.length;
+    yield {start: index, end: position, token};
+  }
+}
+
+export function hasPublishedScriptLink(source) {
+  return !findCoreWebLinks(source).next().done || !findEmails(source).next().done;
+}
+
+export function splitPublishedScriptLinks(text) {
+  const links = [...findCoreWebLinks(text), ...findEmailLinks(text)];
+  links.sort((a, b) => a.start - b.start || b.end - a.end);
+  return linkTokens(text, links);
 }
 
 function codeContinuesPastLabel(source, start, end) {

@@ -265,3 +265,16 @@ test('published email recognizes HTML declarations and keeps a trailing backtick
   assert.equal(displayMarkdown('See `a`bc@例子.中国`'),
     '<p>See <code>a</code><a href="mailto:bc@xn--fsqu00a.xn--fiqs8s%60">bc@例子.中国`</a></p>\n');
 });
+
+test('published URLs inside superscripts and subscripts follow the source block link boundary', () => {
+  const url = 'https://example.org/路径?item=1&sort=2';
+  const link = '<a href="https://example.org/%E8%B7%AF%E5%BE%84?item=1&amp;sort=2">https://example.org/路径?item=1&amp;sort=2</a>';
+  assert.equal(displayMarkdown(`H~${url}~O`), '<p>H<sub>https://example.org/路径?item=1&amp;sort=2</sub>O</p>\n');
+  assert.equal(displayMarkdown(`H~(${url})~O`), `<p>H<sub>(${link})</sub>O</p>\n`);
+  assert.equal(displayMarkdown(`X^<${url}>^`), `<p>X<sup>&lt;${link}&gt;</sup></p>\n`);
+  assert.equal(displayMarkdown(`[X^(${url})^](/archives)`), '<p><a href="/archives">X<sup>(https://example.org/路径?item=1&amp;sort=2)</sup></a></p>\n');
+  assert.equal(displayMarkdown('X^https://a.example.org,https://b.example.org^'),
+    '<p>X<sup><a href="https://a.example.org">https://a.example.org</a>,<a href="https://b.example.org">https://b.example.org</a></sup></p>\n');
+  assert.equal(displayMarkdown('X^(http://[::00001])^'), '<p>X<sup>(http://[::00001])</sup></p>\n');
+  assert.equal(markdown(`H~(${url})~O`), '<p>H<sub>(https://example.org/路径?item=1&amp;sort=2)</sub>O</p>\n');
+});

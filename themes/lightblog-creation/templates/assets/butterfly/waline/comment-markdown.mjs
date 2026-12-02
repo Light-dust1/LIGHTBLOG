@@ -1,8 +1,12 @@
 const version = new URL(import.meta.url).search;
-const [{hasCommentEmoji, splitCommentEmoji}, {hasPublishedEmails, hasPublishedLinkSyntax, publishedWebLinks, splitPublishedEmails}] = await Promise.all([
+const [emoji, links] = await Promise.all([
   import(new URL('comment-emoji.mjs' + version, import.meta.url)),
   import(new URL('comment-links.mjs' + version, import.meta.url)),
 ]);
+const {hasCommentEmoji, splitCommentEmoji} = emoji;
+const {
+  hasPublishedEmails, hasPublishedLinkSyntax, hasPublishedScriptLink, publishedWebLinks, splitPublishedEmails, splitPublishedScriptLinks,
+} = links;
 
 const scriptTags = {'~': 'sub', '^': 'sup'};
 const unescapedSpace = /(?:^|[^\\])(?:\\\\)*\s/u;
@@ -219,6 +223,7 @@ function formatInlineTypography(tokens, source) {
   const nodes = [];
   const fields = [];
   let rawTag;
+  let scriptLinks;
 
   function plainText(token) {
     return token?.type === 'text' && !token.escaped && !token.tokens;
@@ -272,8 +277,16 @@ function formatInlineTypography(tokens, source) {
       }
       const codeText = token.type === 'text' && token.escaped && rawTag && rawTag !== 'script';
       if (plainText(token) || codeText || token.type === 'scriptText') {
-        const pieces = emailLinks && !insideLink && !htmlLink && token.text.includes('@') &&
-          splitPublishedEmails(token.text, items[index - 1]?.type === 'escape');
+        let pieces;
+        if (!insideLink && !htmlLink) {
+          if (token.type === 'scriptText') {
+            // Markdown-it checks the source block before linkifying the literal content of scripts.
+            scriptLinks ??= hasPublishedScriptLink(source);
+            if (scriptLinks) pieces = splitPublishedScriptLinks(token.text);
+          } else if (emailLinks && token.text.includes('@')) {
+            pieces = splitPublishedEmails(token.text, items[index - 1]?.type === 'escape');
+          }
+        }
         if (!pieces) {
           visitText(token, level);
         } else if (token.type === 'scriptText') {
