@@ -22,7 +22,8 @@
 <script defer th:src="${#theme.assets('/butterfly/main.js')}"></script>
 <script defer th:src="${#theme.assets('/butterfly/tw_cn.js')}"></script>
 <div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus">
-  <div class="avatar-img text-center"><img th:src="${site.logo ?: #theme.assets('/covers/tide-avatar.webp')}" alt=""></div>
+  <div class="avatar-img text-center"><img th:src="${site.logo ?: #theme.assets('/covers/tide-avatar.webp')}"
+       th:data-error-avatar="${#theme.assets('/butterfly/friend_404.gif')}" alt=""></div>
   <div th:replace="~{fragments/butterfly :: siteData(true)}"></div>
   <div th:replace="~{fragments/butterfly :: menus}"></div>
 </div></div>
@@ -93,7 +94,8 @@
                 follow=${#strings.trim(reader?.followUrl ?: '')},
                 social=${reader?.useBlogSocial == true ? reader.blogSocial : theme.config?.exhibition?.social},
                 announcementUrl=${#strings.trim(reader?.blogAnnouncementUrl ?: '')}">
-  <div class="card-widget card-info text-center"><div class="avatar-img"><img th:src="${site.logo ?: #theme.assets('/immersive/logo.png')}" alt=""></div><div class="author-info-name" th:text="${theme.config?.reader?.authorName ?: site.title}"></div>
+  <div class="card-widget card-info text-center"><div class="avatar-img"><img th:src="${site.logo ?: #theme.assets('/immersive/logo.png')}"
+       th:data-error-avatar="${#theme.assets('/butterfly/friend_404.gif')}" alt=""></div><div class="author-info-name" th:text="${theme.config?.reader?.authorName ?: site.title}"></div>
     <div class="author-info-description" th:text="${reader?.blogAuthorDescription ?: site.subtitle}"></div>
     <div th:replace="~{fragments/butterfly :: siteData(false)}"></div>
     <a th:if="${not #strings.isEmpty(follow)}" id="card-info-btn" target="_blank" rel="noopener" th:href="${follow}"><i th:class="${follow matches githubPattern ? 'fab fa-github' : 'fas fa-link'}"></i><span>Follow Me</span></a>

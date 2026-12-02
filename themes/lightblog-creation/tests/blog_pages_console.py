@@ -1,8 +1,36 @@
 """Verify that the Butterfly blog pages use the real Halo site content and pagination."""
 import re
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, urljoin, urlsplit
 
 from playwright.sync_api import expect
+
+
+def verify_avatar_fallback(browser, url):
+    placeholder = re.compile(r"/butterfly/friend_404\.gif(?:\?.*)?$")
+
+    def expect_placeholder(image):
+        expect(image).to_have_attribute("src", placeholder)
+        expect(image).to_have_js_property("currentSrc", urljoin(url, image.get_attribute("src")))
+        image.evaluate("image => image.decode()")
+
+    for width in (390, 800, 1440):
+        page = browser.new_page(viewport={"width": width, "height": 860})
+        try:
+            page.route(re.compile(r"/(immersive/logo\.png|covers/tide-avatar\.webp)(?:\?.*)?$"),
+                       lambda route: route.fulfill(status=404))
+            assert page.goto(url).ok
+            if width < 900:
+                page.locator("#toggle-menu .site-page").click()
+                expect_placeholder(page.locator("#sidebar-menus .avatar-img img"))
+                page.locator("#menu-mask").click(position={"x": 6, "y": 60})
+            for selector in (".flink-item-icon img", ".card-info .avatar-img img"):
+                image = page.locator(selector).first
+                image.scroll_into_view_if_needed()
+                expect_placeholder(image)
+        finally:
+            page.close()
+    print("Blog avatar fallback: broken friend and author images, including the mobile menu, decoded the Butterfly GIF.",
+          flush=True)
 
 
 def expect_comment_jump(visitor, kind, subject):
@@ -25,6 +53,7 @@ def verify_blog_pages(console, visitor, base, publish):
     expect(visitor.locator(".flink-desc pre").nth(1)).to_contain_text("#您的网址")
     expect(visitor.locator(".flink-list-item a").filter(has_text="验收友站")).to_have_attribute("href", "https://example.org/")
     expect(visitor.locator(".flink-list-item").first).to_be_visible()
+    verify_avatar_fallback(visitor.context.browser, visitor.url)
     expect_comment_jump(visitor, "SinglePage", "friends-qa")
     visitor.evaluate("window.scrollTo(0, 500)")
     visitor.locator("#to_comment").click()

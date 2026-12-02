@@ -73,8 +73,12 @@ function arrangeCategories(tree) {
 }
 document.querySelectorAll("[data-category-tree]").forEach(arrangeCategories);
 
-for (const cover of document.querySelectorAll("img[data-error-cover]")) {
-  const fallback = () => { cover.src = cover.dataset.errorCover; };
-  if (cover.complete && !cover.naturalWidth) fallback();
-  else cover.addEventListener("error", fallback, {once: true});
+for (const image of document.querySelectorAll("img[data-error-cover], img[data-error-avatar]")) {
+  const fallback = () => {
+    image.removeAttribute("srcset");
+    image.removeAttribute("sizes");
+    image.src = image.dataset.errorAvatar ?? image.dataset.errorCover;
+  };
+  if (image.complete && !image.naturalWidth) fallback();
+  else image.addEventListener("error", fallback, {once: true});
 }

@@ -58,7 +58,8 @@
 
 <div th:fragment="friend(url, label, avatar, description)" class="flink-list-item" th:unless="${#strings.isEmpty(url)}">
   <a th:href="@{${url}}" th:title="${label}" target="_blank" rel="noopener">
-    <div class="flink-item-icon"><img class="no-lightbox" th:alt="${label}" th:src="${avatar ?: #theme.assets('/covers/tide-avatar.webp')}" loading="lazy"></div>
+    <div class="flink-item-icon"><img class="no-lightbox" th:alt="${label}" th:src="${avatar ?: #theme.assets('/covers/tide-avatar.webp')}"
+         th:data-error-avatar="${#theme.assets('/butterfly/friend_404.gif')}" loading="lazy"></div>
     <div class="flink-item-name" th:text="${label}"></div>
     <div class="flink-item-desc" th:title="${description}" th:text="${description}"></div>
   </a>
