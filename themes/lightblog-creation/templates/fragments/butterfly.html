@@ -6,6 +6,7 @@
 <link rel="stylesheet" th:href="${#theme.assets('/butterfly/fontawesome-free/css/fontawesome.min.css')}">
 <link rel="stylesheet" th:href="${#theme.assets('/butterfly/fontawesome-free/css/solid.min.css')}">
 <link rel="stylesheet" th:href="${#theme.assets('/butterfly/fontawesome-free/css/regular.min.css')}">
+<link rel="stylesheet" th:href="${#theme.assets('/butterfly/fontawesome-free/css/brands.min.css')}">
 <link rel="stylesheet" th:href="${#theme.assets('/butterfly/node-snackbar/dist/snackbar.min.css')}">
 <script defer data-blog-defer-start th:src="${#theme.assets('/butterfly/image-lazy.js')}"></script>
 <noscript><style>img[data-blog-deferred] { display: none; }</style></noscript>
@@ -85,14 +86,23 @@
 <div th:fragment="siteData(center)" class="site-data" th:classappend="${center ? 'text-center' : ''}"><a th:href="@{${site.routes.archivesUri}}"><div class="headline">文章</div><div class="length-num" th:text="${postFinder.list(1,1).total}"></div></a>
       <a th:href="@{${site.routes.tagsUri}}"><div class="headline">标签</div><div class="length-num" th:text="${#lists.size(tagFinder.listAll())}"></div></a>
       <a th:href="@{${site.routes.categoriesUri}}"><div class="headline">分类</div><div class="length-num" th:text="${#lists.size(categoryFinder.listAll())}"></div></a></div>
-<aside th:fragment="blogSidebar" class="aside-content" id="aside-content">
+<aside th:fragment="blogSidebar" class="aside-content" id="aside-content"
+       th:with="reader=${theme.config?.reader}, githubPattern='(?i)https?://(www[.])?github[.]com([/?#].*)?', webPattern='(?i)https?://.+',
+                follow=${#strings.trim(reader?.followUrl ?: '')},
+                social=${reader?.useBlogSocial == true ? reader.blogSocial : theme.config?.exhibition?.social},
+                announcementUrl=${#strings.trim(reader?.blogAnnouncementUrl ?: '')}">
   <div class="card-widget card-info text-center"><div class="avatar-img"><img th:src="${site.logo ?: #theme.assets('/immersive/logo.png')}" alt=""></div><div class="author-info-name" th:text="${theme.config?.reader?.authorName ?: site.title}"></div>
-    <div class="author-info-description" th:text="${site.subtitle}"></div>
+    <div class="author-info-description" th:text="${reader?.blogAuthorDescription ?: site.subtitle}"></div>
     <div th:replace="~{fragments/butterfly :: siteData(false)}"></div>
-    <a th:if="${theme.config?.reader?.followUrl}" id="card-info-btn" target="_blank" rel="noopener" th:href="${theme.config.reader.followUrl}"><i class="fas fa-link"></i><span>Follow Me</span></a>
-    <div class="card-info-social-icons"><a class="social-icon" th:each="item : ${theme.config?.exhibition?.social}" th:href="${item.href}" th:title="${item.title}" th:aria-label="${item.title}" target="_blank" rel="me noopener"><i class="fas fa-link"></i></a></div>
+    <a th:if="${not #strings.isEmpty(follow)}" id="card-info-btn" target="_blank" rel="noopener" th:href="${follow}"><i th:class="${follow matches githubPattern ? 'fab fa-github' : 'fas fa-link'}"></i><span>Follow Me</span></a>
+    <div class="card-info-social-icons" th:unless="${#lists.isEmpty(social)}">
+      <th:block th:each="item : ${social}" th:with="href=${#strings.trim(item.href ?: '')}, mail=${#strings.startsWith(#strings.toLowerCase(href),'mailto:')}">
+        <a class="social-icon" th:if="${not #strings.isEmpty(href) and (reader?.useBlogSocial != true or mail or href matches webPattern)}" th:href="${href}" th:title="${item.title}" th:aria-label="${item.title}" target="_blank" rel="me noopener">
+          <i th:class="${href matches githubPattern ? 'fab fa-github blog-social-github' : (mail ? 'fas fa-envelope blog-social-email' : 'fas fa-link')}"></i></a>
+      </th:block></div>
   </div>
-  <div class="card-widget card-announcement"><div class="item-headline"><i class="fas fa-bullhorn fa-shake"></i><span>公告</span></div><div class="announcement_content" th:text="${theme.config?.collections?.bio ?: '记录所学，也收藏日常里的微光。'}"></div></div>
+  <div class="card-widget card-announcement"><div class="item-headline"><i class="fas fa-bullhorn fa-shake"></i><span>公告</span></div>
+    <div class="announcement_content"><th:block th:text="${reader?.blogAnnouncement ?: (theme.config?.collections?.bio ?: '记录所学，也收藏日常里的微光。')}"></th:block><a th:if="${announcementUrl matches webPattern}" th:href="${announcementUrl}" th:text="${reader?.blogAnnouncementLinkLabel ?: announcementUrl}" target="_blank" rel="noopener"></a></div></div>
   <div class="sticky_layout">
     <div th:if="${post != null}" hidden class="card-widget" id="card-toc">
       <div class="item-headline"><i class="fas fa-stream"></i><span>目录</span><span class="toc-percentage"></span></div>

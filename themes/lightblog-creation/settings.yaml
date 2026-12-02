@@ -458,9 +458,41 @@ spec:
           name: authorName
           label: 博客作者署名
           help: 显示在博客侧栏和页脚。
+        - $formkit: text
+          name: blogAuthorDescription
+          label: 博客作者简介
+          help: 留空时沿用站点副标题。
         - $formkit: url
           name: followUrl
           label: 关注作者链接
+        - $formkit: checkbox
+          name: useBlogSocial
+          label: 使用博客专属社交链接
+          help: 开启后，作者卡使用下方的链接。留空可隐藏社交入口。
+        - $formkit: repeater
+          name: blogSocial
+          label: 博客作者社交链接
+          addLabel: 添加博客社交链接
+          children:
+            - $formkit: text
+              name: title
+              label: 名称
+              validation: required
+            - $formkit: text
+              name: href
+              label: 地址
+              validation: [[required], [url, 'http:', 'https:', 'mailto:']]
+              help: 可用网页地址或 mailto 邮箱地址。
+        - $formkit: textarea
+          name: blogAnnouncement
+          label: 博客公告
+          help: 留空时沿用个人简介。
+        - $formkit: url
+          name: blogAnnouncementUrl
+          label: 博客公告链接
+        - $formkit: text
+          name: blogAnnouncementLinkLabel
+          label: 博客公告链接文字
         - $formkit: date
           name: blogStartDate
           label: 博客开站日期

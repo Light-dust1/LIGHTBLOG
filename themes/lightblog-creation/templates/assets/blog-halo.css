@@ -10,6 +10,8 @@ html[data-theme="dark"]:has(.butterfly) { color-scheme: dark; }
 .butterfly.read-mode .blog-header-cover { display: none; }
 .butterfly .shuoshuo-comment-btn { background: none; border: 0; font: inherit; }
 .butterfly .post-copyright-custom { white-space: pre-line; }
+.butterfly .blog-social-github { color: #24292e; }
+.butterfly .blog-social-email { color: #4a7dbe; }
 .butterfly .container figure[data-content-type="image"] { margin: 0; }
 .butterfly .container figure[data-content-type="image"] > figcaption.img-alt { margin-inline: auto; }
 .butterfly .container table[data-table-layout]:not(:has(> thead)) > tbody > tr:first-child:not(:has(> td)) {

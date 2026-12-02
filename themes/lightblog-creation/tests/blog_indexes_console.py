@@ -196,6 +196,18 @@ def verify_blog_indexes(console, visitor, base, publish, category):
     console.locator("input[name=authorName]").fill("博客验收作者")
     console.locator("input[name=blogStartDate]").fill("2024-10-14")
     console.locator("input[name=blogStatsEndpoint]").fill("/qa-blog-stats")
+    console.locator("input[name=blogAuthorDescription]").fill("博客独立简介")
+    console.locator("input[name=followUrl]").fill("https://github.com/example/")
+    console.locator("textarea[name=blogAnnouncement]").fill("访问我的新站点 ")
+    console.locator("input[name=blogAnnouncementUrl]").fill("https://example.org/news")
+    console.locator("input[name=blogAnnouncementLinkLabel]").fill("站点动态")
+    console.locator("input[name=useBlogSocial]").check()
+    add_social = console.get_by_role("button", name="添加博客社交链接", exact=True)
+    social_group = add_social.locator("xpath=ancestor::fieldset[1]")
+    for title, url in (("Github", "https://github.com/example/"), ("Email", "mailto:reader@example.invalid")):
+        add_social.click()
+        social_group.locator('input[name="title"]').last.fill(title)
+        social_group.locator('input[name="href"]').last.fill(url)
     with console.expect_response(lambda res: res.request.method == "PUT" and "/themes/" in res.url) as saved:
         console.get_by_role("button", name="保存", exact=True).click()
     assert saved.value.ok
@@ -204,9 +216,44 @@ def verify_blog_indexes(console, visitor, base, publish, category):
     expect(info.locator("#runtimeshow")).to_have_attribute("data-publishdate", "2024-10-14")
     expect(footer.locator(".copyright")).to_have_text(f"© 2024 - {year} By 博客验收作者")
     expect(visitor.locator(".card-info .author-info-name")).to_have_text("博客验收作者")
+    author = visitor.locator(".card-info")
+    expect(author.locator(".author-info-description")).to_have_text("博客独立简介")
+    follow = author.get_by_role("link", name="Follow Me")
+    expect(follow).to_have_attribute("href", "https://github.com/example/")
+    expect(follow.locator(".fa-github")).to_have_count(1)
+    socials = author.locator(".card-info-social-icons a")
+    expect(socials).to_have_count(2)
+    expect(socials.nth(0)).to_have_attribute("aria-label", "Github")
+    expect(socials.nth(1)).to_have_attribute("href", "mailto:reader@example.invalid")
+    expect(socials.nth(0).locator("i.fa-github")).to_have_css("color", "rgb(36, 41, 46)")
+    expect(socials.nth(1).locator("i.fa-envelope")).to_have_css("color", "rgb(74, 125, 190)")
+    assert follow.locator("i").evaluate("""async icon => {
+        const style = getComputedStyle(icon, '::before');
+        return (await document.fonts.load('400 14px ' + style.fontFamily, '\\uf09b')).length > 0;
+    }""")
+    announcement = visitor.locator(".announcement_content")
+    expect(announcement).to_have_text("访问我的新站点 站点动态")
+    announcement_link = announcement.get_by_role("link", name="站点动态")
+    expect(announcement_link).to_have_attribute("href", "https://example.org/news")
+    expect(announcement_link).to_have_css("color", "rgb(153, 169, 191)")
+    viewport = visitor.viewport_size
+    try:
+        for width, card_width in ((390, 380), (800, 770), (1440, 289)):
+            visitor.set_viewport_size({"width": width, "height": 860})
+            assert visitor.reload(wait_until="domcontentloaded").ok
+            expect(follow).to_be_visible()
+            assert round(author.bounding_box()["width"]) == card_width, width
+            button = follow.bounding_box()
+            assert (round(button["width"]), round(button["height"])) == (card_width - 48, 35), (width, button)
+            expect(follow).to_have_css("background-color", "rgb(73, 177, 245)")
+            assert round(author.locator(".card-info-social-icons").bounding_box()["height"]) == 39, width
+    finally:
+        visitor.set_viewport_size(viewport)
+        assert visitor.reload(wait_until="domcontentloaded").ok
     expect(info.locator("[data-blog-word-count]")).to_have_text("78.9k")
     expect(info.locator("#busuanzi_value_site_uv")).to_have_text("42")
     visitor.unroute("**/qa-blog-stats")
+    print("Blog author card: independent description, GitHub and email icons, and linked announcement verified.", flush=True)
     visitor.locator("#pagination .next").click()
     expect(visitor.locator("#recent-posts")).to_be_visible()
     expect(visitor.locator("#pagination .current")).to_have_text("2")
