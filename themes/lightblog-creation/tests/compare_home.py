@@ -132,6 +132,93 @@ def retry_failed_cover(local):
             browser.close()
 
 
+def verify_responsive_picker(browser, url):
+    page = browser.new_page(viewport={"width": 1440, "height": 860}, has_touch=True)
+    try:
+        assert page.goto(url, wait_until="domcontentloaded").ok
+        opener = page.get_by_role("button", name="切换首页封面")
+        opener.press("Enter")
+        dialog = page.locator("dialog.cover-picker[open]")
+        target = dialog.locator('button[data-cover-index="3"]')
+        alternate = dialog.locator('button[data-cover-index="2"]')
+        expect(target).to_be_enabled(timeout=30000)
+        expect(alternate).to_be_enabled(timeout=30000)
+        target.focus()
+        for width, title in ((767, "选择封面"), (768, "扇面画屏"), (390, "选择封面"), (1440, "扇面画屏")):
+            page.set_viewport_size({"width": width, "height": 860})
+            expect(dialog.get_by_role("heading")).to_have_text(title, use_inner_text=True)
+            expect(target).to_be_focused()
+            expect(dialog.locator(".cover-quadrants")).to_have_attribute("data-highlight-index", "3")
+            assert dialog.evaluate("node => [node.offsetWidth, node.offsetHeight, document.body.style.position]") == [width, 860, "fixed"]
+
+        # Dispatch a competing selection before React can re-render the fan in its busy state.
+        dialog.evaluate("""node => {
+          node.querySelector('button[data-cover-index="3"]').click();
+          node.querySelector('button[data-cover-index="2"]').click();
+        }""")
+        expect(dialog).to_have_attribute("data-phase", "unfolding")
+        page.set_viewport_size({"width": 390, "height": 860})
+        expect(dialog).to_have_count(0)
+        expect(page.locator("[data-home-cover]")).to_have_attribute("data-home-cover", "3")
+        expect(opener).to_be_focused()
+        assert page.evaluate("document.body.style.position") == ""
+        page.mouse.move(195, 450)
+        page.mouse.wheel(0, 420)
+        page.wait_for_function("scrollY > 0")
+    finally:
+        page.close()
+
+
+def verify_initial_cover_recovery(browser, url, default_asset):
+    default_cover = re.compile(rf"/{re.escape(default_asset)}(?:\?.*)?$")
+    alternate = re.compile(r"/hero-4\.webp(?:\?.*)?$")
+    for width in (390, 1440):
+        page = browser.new_page(viewport={"width": width, "height": 860}, reduced_motion="reduce")
+        retry = page.get_by_role("button", name="重新加载封面")
+        cover = page.locator("[data-home-cover]")
+        loading = page.get_by_label("封面加载中")
+        image = page.locator("#bg-image")
+        pending = []
+        fail_alternate = False
+
+        def hold(route):
+            if fail_alternate:
+                route.abort()
+            else:
+                pending.append(route)
+
+        def expect_default_cover():
+            expect(cover).to_have_attribute("data-home-cover", "1")
+            expect(image).to_have_attribute("src", default_cover)
+            page.wait_for_function("document.querySelector('#bg-image')?.naturalWidth > 0")
+            expect(loading).to_have_count(0)
+            expect(retry).to_have_count(0)
+
+        try:
+            page.route(default_cover, lambda route: route.abort())
+            assert page.goto(url, wait_until="domcontentloaded").ok
+            expect(retry).to_be_visible()
+            expect(loading).to_have_count(0)
+            expect(cover).to_have_attribute("data-home-cover", "1")
+            page.unroute(default_cover)
+            retry.click()
+            expect_default_cover()
+
+            page.add_init_script("Math.random = () => 0.85;")
+            page.route(alternate, hold)
+            assert page.reload(wait_until="domcontentloaded").ok
+            expect(cover).to_have_attribute("data-home-cover", "4")
+            expect(loading).to_be_visible()
+            with page.expect_event("requestfailed", predicate=lambda request: alternate.search(request.url)):
+                fail_alternate = True
+                assert pending
+                while pending:
+                    pending.pop().abort()
+            expect_default_cover()
+        finally:
+            page.close()
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("local")
@@ -154,6 +241,12 @@ def main():
         print(json.dumps({"viewport": viewport, "differences": delta}, ensure_ascii=False), flush=True)
     retry_failed_cover(args.local)
     print("Local cover request failure and retry passed.", flush=True)
+    with sync_playwright() as host:
+        browser = host.chromium.launch(channel="msedge")
+        for url, first in ((args.local, "hero-3.webp"), (args.reference, "hero-1.webp")):
+            verify_responsive_picker(browser, url)
+            verify_initial_cover_recovery(browser, url, first)
+            print(f"{url}: responsive picker, competing selections, and initial cover recovery passed.", flush=True)
     return int(any(differences))
 
 

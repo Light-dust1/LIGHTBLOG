@@ -12,7 +12,7 @@ from exhibition_console import verify_exhibition
 from access_console import verify_access
 from owner_console import verify_owner_console
 from audit_public_pages import collect
-from compare_home import verify_home_cover_order
+from compare_home import verify_home_cover_order, verify_initial_cover_recovery, verify_responsive_picker
 from compare_reader import verify_blog_initial_appearance
 from hexo_export_console import verify_hexo_bundle, verify_hexo_export
 from compare_home_history import (
@@ -151,7 +151,9 @@ def verify(port, package, upgrade_from=None, audit_output=None, hexo_export=None
             "inputs => inputs.map(input => input.name)") == ["label3", "label1"]
         verify_blog_initial_appearance(browser, base, local=True)
         verify_home_cover_order(browser, base + "/")
-        print("Home covers: first and third images, names, palettes and editor order verified.", flush=True)
+        verify_responsive_picker(browser, base + "/")
+        verify_initial_cover_recovery(browser, base + "/", "hero-3.webp")
+        print("Home covers: order, palette, responsive picker, competing selections, initial retry and reload fallback verified.", flush=True)
         for width in (390, 1440):
             verify_home_fragment(browser, base + "/", width)
             verify_home_cancels_pending_navigation(browser, base + "/", width)
