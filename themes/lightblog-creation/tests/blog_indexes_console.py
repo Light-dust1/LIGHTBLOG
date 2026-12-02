@@ -1,5 +1,6 @@
 """Verify Halo's published data, archive periods, nested categories and numbered pagination."""
 import os
+import re
 from playwright.sync_api import expect
 from compare_related import compare
 
@@ -107,6 +108,24 @@ def verify_blog_indexes(console, visitor, base, publish, category):
     expect(first_card.locator(".post_cover")).to_have_count(0)
     expect(first_card.locator(".article-meta__categories")).to_have_text("索引子分类")
     expect(first_card.locator(".article-meta__tags")).to_have_count(2)
+    assert titles[1] not in visitor.locator(".card-recent-post .title").all_text_contents()
+    info = visitor.locator(".card-webinfo")
+    expect(info.locator("#runtimeshow")).to_have_text(re.compile(r"^\d+ 天$"))
+    expect(info.locator("#last-push-date")).to_have_text(re.compile(r"^(刚刚|\d+ 分钟前)$"))
+    expect(info.locator("#busuanzi_value_site_pv")).to_have_text(re.compile(r"^\d+$"))
+    expect(info.locator("[data-blog-word-count]")).to_have_text("—")
+    console.goto(base + "/console/theme/settings/reader?theme=theme-lightblog-creation")
+    console.locator("input[name=blogStartDate]").fill("2024-10-14")
+    console.locator("input[name=blogStatsEndpoint]").fill("/qa-blog-stats")
+    with console.expect_response(lambda res: res.request.method == "PUT" and "/themes/" in res.url) as saved:
+        console.get_by_role("button", name="保存", exact=True).click()
+    assert saved.value.ok
+    visitor.route("**/qa-blog-stats", lambda route: route.fulfill(json={"wordCount": 78912, "uniqueVisitors": 42}))
+    visitor.reload()
+    expect(info.locator("#runtimeshow")).to_have_attribute("data-publishdate", "2024-10-14")
+    expect(info.locator("[data-blog-word-count]")).to_have_text("78.9k")
+    expect(info.locator("#busuanzi_value_site_uv")).to_have_text("42")
+    visitor.unroute("**/qa-blog-stats")
     visitor.locator("#pagination .next").click()
     expect(visitor.locator("#recent-posts")).to_be_visible()
     expect(visitor.locator("#pagination .current")).to_have_text("2")
@@ -115,4 +134,4 @@ def verify_blog_indexes(console, visitor, base, publish, category):
         visitor.goto(base + detail)
         expect(visitor.locator(".article-sort-item-title")).to_have_text(titles[-2:][::-1])
     assert api.put(settings, data=original).ok
-    print("Blog indexes: published posts, filtered totals, monthly links, nested categories, tag weights and paginated navigation passed.", flush=True)
+    print("Blog indexes: archive, categories, tags, publication order, site information and pagination passed.", flush=True)

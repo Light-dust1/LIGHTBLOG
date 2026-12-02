@@ -80,6 +80,8 @@
     highlight: { plugin: "highlight.js", highlightCopy: true, highlightLang: true },
     copy: { success: "复制成功", error: "复制错误", noSupport: "浏览器不支持" },
     relativeDate: { homepage: false, post: false },
+    runtime: "天",
+    dateSuffix: { just: "刚刚", min: "分钟前", hour: "小时前", day: "天前", month: "个月前" },
     lightbox: "medium_zoom",
     percent: { toc: true, rightside: true },
     infinitegrid: { js: new URL("infinitegrid/dist/infinitegrid.min.js", document.currentScript.src).href, buttonText: "加载更多" },

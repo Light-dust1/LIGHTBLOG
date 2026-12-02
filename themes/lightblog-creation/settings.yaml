@@ -395,6 +395,14 @@ spec:
         - $formkit: url
           name: followUrl
           label: 关注作者链接
+        - $formkit: date
+          name: blogStartDate
+          label: 博客开站日期
+          help: 用于网站信息中的运行时间，留空时以最早公开文章的发布日期为准。
+        - $formkit: text
+          name: blogStatsEndpoint
+          label: 博客附加统计接口
+          help: 可填同站公开 JSON 地址，为侧栏提供本站总字数和独立访客数。未提供的统计显示占位。
         - $formkit: text
           name: licenseName
           label: 文章许可协议名称

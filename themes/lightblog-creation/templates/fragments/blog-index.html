@@ -1,5 +1,22 @@
 <!doctype html>
 <html xmlns:th="http://www.thymeleaf.org"><body>
+<div th:fragment="siteInformation" class="card-widget card-webinfo"
+     th:with="reader=${theme.config?.reader}, stats=${siteStatsFinder.getStats()},
+              first=${#strings.isEmpty(reader?.blogStartDate) ? postFinder.list({'page':1,'size':1,'sort':{'spec.publishTime,asc'}}).items : {}},
+              launch=${reader?.blogStartDate ?: (#lists.isEmpty(first) ? null : first[0].spec.publishTime)},
+              changed=${postFinder.list({'page':1,'size':1,'sort':{'status.lastModifyTime,desc'}})},
+              last=${#lists.isEmpty(changed.items) ? null : changed.items[0].status.lastModifyTime}"
+     th:data-stats-endpoint="${reader?.blogStatsEndpoint}">
+  <div class="item-headline"><i class="fas fa-chart-line"></i><span>网站信息</span></div>
+  <div class="webinfo">
+    <div class="webinfo-item"><div class="item-name">文章数目 :</div><div class="item-count" th:text="${changed.total}">0</div></div>
+    <div class="webinfo-item"><div class="item-name">运行时间 :</div><div class="item-count" id="runtimeshow" th:data-publishdate="${launch}">—</div></div>
+    <div class="webinfo-item"><div class="item-name">本站总字数 :</div><div class="item-count" data-blog-word-count>—</div></div>
+    <div class="webinfo-item"><div class="item-name">本站访客数 :</div><div class="item-count" id="busuanzi_value_site_uv">—</div></div>
+    <div class="webinfo-item"><div class="item-name">本站总浏览量 :</div><div class="item-count" id="busuanzi_value_site_pv" th:text="${stats.visit}">0</div></div>
+    <div class="webinfo-item"><div class="item-name">最后更新时间 :</div><div class="item-count" id="last-push-date" th:data-lastpushdate="${last}">—</div></div>
+  </div>
+</div>
 <th:block th:fragment="categoryNodes(nodes, aside)">
   <li th:class="${aside ? 'card-category-list-item' : 'category-list-item'}" th:each="node : ${nodes}" th:data-count="${node.postCount}">
     <a th:class="${aside ? 'card-category-list-link' : 'category-list-link'}" th:href="@{${node.status.permalink}}">

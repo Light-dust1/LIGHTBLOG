@@ -784,8 +784,11 @@ document.addEventListener('DOMContentLoaded', () => {
   const addRuntime = () => {
     const $runtimeCount = document.getElementById('runtimeshow')
     if ($runtimeCount) {
-      const publishDate = $runtimeCount.getAttribute('data-publishDate')
-      $runtimeCount.textContent = `${btf.diffDate(publishDate)} ${GLOBAL_CONFIG.runtime}`
+      const value = $runtimeCount.dataset.publishdate
+      const date = /^\d{4}-\d{2}-\d{2}$/.test(value) ? value + 'T00:00:00+08:00' : value
+      if (date && Number.isFinite(Date.parse(date))) {
+        $runtimeCount.textContent = `${Math.max(0, btf.diffDate(date))} ${GLOBAL_CONFIG.runtime}`
+      }
     }
   }
 
@@ -795,8 +798,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const addLastPushDate = () => {
     const $lastPushDateItem = document.getElementById('last-push-date')
     if ($lastPushDateItem) {
-      const lastPushDate = $lastPushDateItem.getAttribute('data-lastPushDate')
-      $lastPushDateItem.textContent = btf.diffDate(lastPushDate, true)
+      const date = $lastPushDateItem.dataset.lastpushdate
+      if (date && Number.isFinite(Date.parse(date))) $lastPushDateItem.textContent = btf.diffDate(date, true)
     }
   }
 

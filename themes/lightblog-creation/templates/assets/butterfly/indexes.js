@@ -1,3 +1,15 @@
+import {readAdditionalStats} from "./site-stats.js";
+
+const info = document.querySelector(".card-webinfo[data-stats-endpoint]");
+if (info?.dataset.statsEndpoint) {
+  readAdditionalStats(info.dataset.statsEndpoint, {signal: AbortSignal.timeout(8000)})
+    .then(({words, visitors}) => {
+      info.querySelector("[data-blog-word-count]").textContent = words;
+      info.querySelector("#busuanzi_value_site_uv").textContent = visitors;
+    })
+    .catch(() => {}); // Keep unavailable counts as dashes.
+}
+
 // Hexo chooses the cloud order and colours once, when it builds the site.
 // A stable key gives Halo the same persistence across request-time renders.
 function randomFor(key) {

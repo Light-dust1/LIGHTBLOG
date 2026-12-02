@@ -88,7 +88,7 @@
       <div class="item-headline"><i class="fas fa-stream"></i><span>目录</span><span class="toc-percentage"></span></div>
       <div class="toc-content"><ol class="toc"></ol></div>
     </div><div class="card-widget card-recent-post"><div class="item-headline"><i class="fas fa-history"></i><span>最新文章</span></div>
-    <div class="aside-list"><div class="aside-list-item" th:each="item : ${postFinder.list(1,5).items}" th:classappend="${#strings.isEmpty(item.spec.cover) ? 'no-cover' : ''}">
+    <div class="aside-list"><div class="aside-list-item" th:each="item : ${postFinder.list({'page':1,'size':5,'sort':{'spec.publishTime,desc','metadata.name,desc'}}).items}" th:classappend="${#strings.isEmpty(item.spec.cover) ? 'no-cover' : ''}">
       <a class="thumbnail" th:if="${not #strings.isEmpty(item.spec.cover)}" th:href="@{${item.status.permalink}}" th:title="${item.spec.title}"><img loading="lazy" th:src="${item.spec.cover}" th:alt="${item.spec.title}"></a><div class="content"><a class="title" th:href="@{${item.status.permalink}}" th:text="${item.spec.title}"></a><time th:if="${item.spec.publishTime != null}" th:text="${#temporals.format(item.spec.publishTime,'yyyy-MM-dd')}"></time></div></div></div></div>
     <th:block th:if="${post == null}">
       <th:block th:with="terms=${categoryFinder.listAsTree()}">
@@ -105,6 +105,7 @@
         <div class="item-headline"><i class="fas fa-archive"></i><span>归档</span><a class="card-more-btn" th:href="@{${site.routes.archivesUri}}" title="查看更多"><i class="fas fa-angle-right"></i></a></div>
         <ul class="card-archive-list"><th:block th:replace="~{fragments/blog-index :: archiveMonths(1, 8)}"></th:block></ul>
       </div>
+      <div th:replace="~{fragments/blog-index :: siteInformation}"></div>
     </th:block>
   </div>
 </aside>
