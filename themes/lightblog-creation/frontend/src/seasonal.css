@@ -1788,10 +1788,10 @@ html:has(.personal-page) {scrollbar-gutter:auto;color-scheme:light}
   }
 }
 
-.bili-hub-page :where(h2,h3,p) {margin:0}
-.bili-hub-page :where(a) {text-decoration:inherit;color:inherit}
-.bili-hub-page :where(img,svg) {display:block;max-width:100%}
-.bili-hub-page :where(*,::before,::after) {border-width:0;border-style:solid}
+:where(.bili-hub-page) :where(h2,h3,p) {margin:0}
+:where(.bili-hub-page) :where(a) {text-decoration:inherit;color:inherit}
+:where(.bili-hub-page) :where(img,svg) {display:block;max-width:100%}
+:where(.bili-hub-page) :where(*,::before,::after) {border-width:0;border-style:solid}
 
 @media (max-width:760px) { .autumn-recipes-shell {border-radius:16px} }
 [data-guestbook] :where(h1,p) {margin:0}

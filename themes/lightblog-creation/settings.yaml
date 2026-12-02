@@ -290,6 +290,10 @@ spec:
         - $formkit: url
           name: biliOwnerUrl
           label: B 站个人空间地址
+        - $formkit: text
+          name: biliFeedEndpoint
+          label: B 站投稿同步接口
+          help: 填写本站部署的 JSON 接口路径，例如 /api/v1/bili/videos。未填写或接口不可用时展示下方收录的投稿。
         - $formkit: repeater
           name: biliUploads
           label: B 站投稿

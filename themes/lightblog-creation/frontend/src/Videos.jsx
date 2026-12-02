@@ -18,6 +18,7 @@ import {
   getVideoGridVariant,
 } from "./biliVideoModel.js";
 import { createRoot } from "react-dom/client";
+import { biliSyncNotice, loadBiliOwnerFeed } from "./biliOwnerFeed.js";
 
 function BiliVideoPlayer({ video, onClose }) {
   const dialogRef = useRef(null);
@@ -153,12 +154,38 @@ function VideoCard({ video, onPlay }) {
   );
 }
 
-function MyBiliVideos({ videos, ownerName, ownerUrl }) {
+function MyBiliVideos({ videos, ownerName, ownerUrl, feedUrl }) {
   const [playingVideo, setPlayingVideo] = useState(null);
   const [visibleCount, setVisibleCount] = useState(6);
+  const [feed, setFeed] = useState(null);
+  const [syncNotice, setSyncNotice] = useState("");
   const gridRef = useRef(null);
-  const sourceVideos = videos;
-  const publicVideos = videos.filter(video => getBiliVideoHref(video.bvid));
+  const sourceVideos = feed?.items ?? videos;
+  const profileUrl = feed?.ownerUrl ?? ownerUrl;
+  const profileName = feed?.ownerName || ownerName;
+  const publicVideos = sourceVideos.filter(video => getBiliVideoHref(video.bvid));
+
+  useEffect(() => {
+    if (!feedUrl) return;
+    const controller = new AbortController();
+    let active = true;
+    const timeout = setTimeout(() => controller.abort(), 8000);
+    loadBiliOwnerFeed(feedUrl, ownerUrl, {signal: controller.signal})
+      .then((result) => {
+        if (!active) return;
+        if (result.ready) setFeed(result);
+        setSyncNotice(biliSyncNotice(result));
+      })
+      .catch(() => {
+        if (active) setSyncNotice("暂用已收录视频");
+      })
+      .finally(() => clearTimeout(timeout));
+    return () => {
+      active = false;
+      clearTimeout(timeout);
+      controller.abort();
+    };
+  }, [feedUrl, ownerUrl]);
   useEffect(() => {
     setVisibleCount(6);
   }, [sourceVideos]);
@@ -191,10 +218,11 @@ function MyBiliVideos({ videos, ownerName, ownerUrl }) {
             我的视频 <span>{publicVideos.length} 条投稿</span>
           </h2>
         </div>
-        {ownerUrl && <a className="owner-videos__profile" href={ownerUrl} target="_blank" rel="noopener noreferrer">
-          {ownerName}<LuArrowUpRight aria-hidden="true" />
+        {profileUrl && <a className="owner-videos__profile" href={profileUrl} target="_blank" rel="noopener noreferrer">
+          {profileName}<LuArrowUpRight aria-hidden="true" />
         </a>}
       </header>
+      {syncNotice && <p className="owner-videos__sync-status" role="status">{syncNotice}</p>}
       <div
         ref={gridRef}
         className="owner-videos__grid"
@@ -228,7 +256,8 @@ function MyBiliVideos({ videos, ownerName, ownerUrl }) {
 const mount = document.querySelector("[data-bili-stage]");
 if (mount) {
   const videos = Array.from(mount.querySelectorAll("[data-bvid]"), node => ({ ...node.dataset }));
-  createRoot(mount).render(<MyBiliVideos videos={videos} ownerName={mount.dataset.ownerName} ownerUrl={mount.dataset.ownerUrl} />);
+  createRoot(mount).render(<MyBiliVideos videos={videos} ownerName={mount.dataset.ownerName}
+    ownerUrl={mount.dataset.ownerUrl} feedUrl={mount.dataset.feedUrl} />);
 }
 const watchlist = document.querySelector("[data-watchlist]");
 if (watchlist) {

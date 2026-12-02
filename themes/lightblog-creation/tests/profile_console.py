@@ -40,6 +40,7 @@ def verify_profile(console, visitor, base):
     motto.fill("个人栏目保存验收")
     console.locator("[name=bio]").fill("第一行简介\n第二行简介")
     console.locator("input[name=serverInfoEndpoint]").fill("/qa-profile-status")
+    console.locator("input[name=biliFeedEndpoint]").fill("/qa-owner-videos")
     project_field = console.locator(".formkit-outer").filter(has=console.get_by_text("项目分类", exact=True))
     project_field.locator("input").fill("作品验收")
     console.locator(".post-category-dropdown:visible").get_by_text("作品验收", exact=True).click()
@@ -103,12 +104,27 @@ def verify_profile(console, visitor, base):
     assert visitor.goto(base + "/?channel=videos").ok
     expect(visitor.get_by_text("验收投稿", exact=True).first).to_be_visible()
     expect(visitor.get_by_text("验收番剧", exact=True).first).to_be_visible()
+    expect(visitor.get_by_role("status").filter(has_text="暂用已收录视频")).to_be_visible()
+    assert console.locator("input[name=biliFeedEndpoint]").input_value() == "/qa-owner-videos"
+    with visitor.expect_request("**/qa-owner-videos"):
+        visitor.route("**/qa-owner-videos", lambda route: route.fulfill(json={
+            "ready": True, "syncedAt": "2026-11-01T08:40:00Z",
+            "owner": {"uid": "42", "name": "同步空间"},
+            "items": [{"bvid": "BV1abcdefgh0", "title": "同步投稿", "publishedAt": "2026-11-01T08:30:00Z"}],
+            "sync": {"state": "error", "reason": "upstream_rejected", "attemptedAt": "2026-11-02T08:40:00Z"}
+        }))
+        visitor.reload()
+    expect(visitor.get_by_role("status").filter(has_text="B站投稿接口暂不可用，暂用上次同步视频")).to_be_visible()
+    expect(visitor.get_by_role("link", name="同步空间")).to_have_attribute("href", "https://space.bilibili.com/42")
+    expect(visitor.get_by_text("同步投稿", exact=True).first).to_be_visible()
+    expect(visitor.get_by_text("验收投稿", exact=True)).to_have_count(0)
+    visitor.unroute("**/qa-owner-videos")
     assert visitor.goto(base + "/?channel=friends").ok
     expect(visitor.get_by_role("link", name="验收友站", exact=False)).to_have_attribute("href", "https://example.org/")
     assert visitor.goto(base + "/?channel=glimmer").ok
     visitor.locator(".glimmer-polaroid").first.click()
     expect(visitor.locator("main[data-album-view]")).to_be_visible()
-    print("Profile settings, published and withdrawn works, standalone page, uploads, watchlist, friends and gallery passed.", flush=True)
+    print("Profile, video feed settings and cache fallback, watchlist, friends and gallery passed.", flush=True)
     verify_glimmer(console, visitor, base, publish, category)
     verify_friends(console, visitor, base, publish)
     verify_blog_indexes(console, visitor, base, publish, category)
