@@ -68,6 +68,18 @@ Compress-Archive -Path theme.yaml, settings.yaml, templates, ui-plugin -Destinat
 
 服务器状态面板可以接入本站公开的 JSON 接口，每 10 秒刷新一次。接口可提供 `status`、`cpuPercent`、`cpuCores`、`memory.usedMB`、`memory.totalMB`、`memory.usedRatio`（0 到 1）、`uptime`、`uptimeSecs`、`os`、`arch`，以及 Java 的 `runtime` 和 `threads` 或 Go 的 `goVersion` 和 `goroutines`。管理员可以将服务部署在同域路径下，并在「关于我 · 公开服务器状态接口」中填写该路径。留空时面板显示配置提示。
 
+### 在部署主机上采集 Halo 指标
+
+安装包之外的辅助工具 `tools/ServerStatusSnapshot.java` 可用 Java 21 运行。给它传入 **Halo JVM 的 PID** 和一个已存在的输出目录中的 JSON 文件路径。使用启动 Halo 的同一套 Java，在能看到该进程的主机或容器环境中执行。
+
+```sh
+java themes/lightblog-creation/tools/ServerStatusSnapshot.java "$HALO_PID" "$STATUS_DIR/server-status.json" --watch
+```
+
+工具每五秒写出一份快照，并用同目录原子替换，避免并行读取到半份 JSON。Halo 进程退出后，写出 `offline` 并退出。省略 `--watch` 时只采一次。CPU 和内存反映采集进程所在的运行环境，运行时长来自指定的 Halo 进程，Linux 可补充该进程的线程数。输出只包含前台所用的指标。
+
+将该文件通过现有反向代理以同站静态 JSON 提供，例如 `/server-status.json`。只映射输出文件，并为响应设置 `Cache-Control: no-store`。再在「创世内容 → 个人栏目设置 → 关于我 · 公开服务器状态接口」中填写该地址。部署流程重启 Halo 时应使用新的 PID 启动采集器。
+
 ## 测试
 
 ```powershell

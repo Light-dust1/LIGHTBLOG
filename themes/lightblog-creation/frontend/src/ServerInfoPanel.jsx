@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-
+import { validateServerInfo } from "./serverInfo.js";
 
 // ───────────────── 数字缓动 ─────────────────
 function useCountUp(target, duration = 900) {
@@ -218,15 +218,14 @@ const ServerInfoPanel = ({ endpoint }) => {
         const url = new URL(endpoint, document.baseURI);
         if (url.origin !== location.origin) throw new Error("服务器状态接口需要使用本站地址");
         const response = await fetch(url, {
-          credentials: "omit", cache: "no-store", headers: { Accept: "application/json" },
+          credentials: "omit", redirect: "error", cache: "no-store", headers: { Accept: "application/json" },
           signal: request.signal,
         });
         if (!response.ok) throw new Error("加载服务器信息失败");
-        const data = await response.json();
-        const labels = ["status", "os", "arch", "uptime", "vendor", "region", "runtime", "goVersion", "serverTime"];
-        if (typeof data?.status !== "string" || labels.some(key => data[key] != null && typeof data[key] !== "string")) {
-          throw new Error("服务器状态数据格式无效");
-        }
+        const data = validateServerInfo(await response.json().catch(error => {
+          if (error.name === "AbortError") throw error;
+          return null;
+        }));
         if (!cancelled) {
           setInfo(data);
           setError("");
@@ -248,10 +247,16 @@ const ServerInfoPanel = ({ endpoint }) => {
     };
   }, [endpoint]);
 
-  const cpuPercent = info?.cpuPercent ?? 0;
-  const memPercent = info?.memory ? Math.round(info.memory.usedRatio * 100) : 0;
-  const memText = info?.memory ? formatMB(info.memory.usedMB) : "—";
-  const memTotalText = info?.memory ? `/ ${formatMB(info.memory.totalMB)}` : "";
+  const cpuPercent = info?.cpuPercent;
+  const memPercent = Math.round((info?.memory?.usedRatio ?? 0) * 100);
+  const memText = formatMB(info?.memory?.usedMB);
+  const memTotalText = info?.memory?.totalMB != null ? `/ ${formatMB(info.memory.totalMB)}` : "";
+  const workerCount = info?.threads != null ? `${info.threads} 线程` :
+    info?.goroutines != null ? `${info.goroutines} 协程` : "";
+  const cpuDetail = [
+    info?.cpuCores != null ? `${info.cpuCores} 核` : "",
+    workerCount,
+  ].filter(Boolean).join(" · ");
 
   const uptimeForRing = (() => {
     if (!info?.uptimeSecs) return 0;
@@ -326,8 +331,8 @@ const ServerInfoPanel = ({ endpoint }) => {
           <CircleHUD
             label="CPU"
             percent={cpuPercent}
-            centerPrimary={`${Number(cpuPercent).toFixed(1)}%`}
-            centerSecondary={`${info.cpuCores ?? "?"} 核 · ${info.threads != null ? info.threads + " 线程" : (info.goroutines ?? "?") + " 协程"}`}
+            centerPrimary={cpuPercent != null ? `${cpuPercent.toFixed(1)}%` : "—"}
+            centerSecondary={cpuDetail}
             hint="processor"
             accent="#74C0FC"
             glow="#A5D8FF"
