@@ -1,5 +1,6 @@
 """Install the ZIP and verify saved settings on a fresh, disposable loopback Halo instance."""
 import argparse
+import json
 import secrets
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -38,10 +39,26 @@ def verify(port, package, upgrade_from=None, audit_output=None):
 
         api = base + "/apis/api.console.halo.run/v1alpha1/themes"
         def upload(endpoint, source):
-            file = {"name": source.name, "mimeType": "application/zip", "buffer": source.read_bytes()}
-            response = context.request.post(endpoint, multipart={"file": file})
-            assert response.ok, response.text()
-            return response.json()
+            console.evaluate("""() => {
+                const input = document.createElement('input');
+                input.type = 'file';
+                input.id = 'release-archive';
+                input.hidden = true;
+                document.body.append(input);
+            }""")
+            archive = console.locator("#release-archive")
+            try:
+                archive.set_input_files(source.resolve())
+                response = archive.evaluate("""async (input, url) => {
+                    const data = new FormData();
+                    data.append('file', input.files[0]);
+                    const result = await fetch(url, {method: 'POST', body: data});
+                    return {status: result.status, ok: result.ok, body: await result.text()};
+                }""", endpoint)
+            finally:
+                archive.evaluate("input => input.remove()")
+            assert response["ok"], (response["status"], response["body"])
+            return json.loads(response["body"])
 
         installed = upload(api + "/install", upgrade_from or package)
         assert context.request.put(f"{api}/{name}/activation").ok
@@ -123,7 +140,7 @@ def verify(port, package, upgrade_from=None, audit_output=None):
     if audit_output:
         audit_output.mkdir(parents=True, exist_ok=True)
         with ThreadPoolExecutor(max_workers=2) as pool:
-            audits = [pool.submit(collect, base, "local", width, audit_output) for width in (390, 1440)]
+            audits = [pool.submit(collect, base, "local", width, audit_output, require_healthy=True) for width in (390, 1440)]
             for audit in audits:
                 audit.result()
 

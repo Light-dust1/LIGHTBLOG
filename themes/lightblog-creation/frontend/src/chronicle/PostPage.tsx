@@ -26,7 +26,12 @@ function usePost(name: string | null | undefined, retry: number) {
     const request = new AbortController();
     async function load() {
       try {
-        const response = await fetch(endpoint, {signal: request.signal, credentials: "omit", headers: {Accept: "application/json"}});
+        const response = await fetch(endpoint, {
+          signal: request.signal,
+          credentials: "omit",
+          cache: "no-store",
+          headers: {Accept: "application/json"},
+        });
         if ([401, 403, 404].includes(response.status)) {
           if (!request.signal.aborted) setResult({endpoint});
           return;

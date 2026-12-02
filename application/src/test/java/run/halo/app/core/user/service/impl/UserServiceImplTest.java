@@ -43,6 +43,7 @@ import org.springframework.web.server.ServerWebInputException;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
+import reactor.test.publisher.TestPublisher;
 import run.halo.app.core.extension.Role;
 import run.halo.app.core.extension.RoleBinding;
 import run.halo.app.core.extension.RoleBinding.Subject;
@@ -331,6 +332,29 @@ class UserServiceImplTest {
             StepVerifier.create(grantRolesMono).expectNextCount(1).verifyComplete();
 
             verify(client).create(isA(RoleBinding.class));
+        }
+
+        @Test
+        void shouldWaitForEachRoleBindingWriteBeforeStartingTheNext() {
+            var user = createUser("fake-password");
+            var firstWrite = TestPublisher.<RoleBinding>create();
+            when(client.get(User.class, "fake-user")).thenReturn(Mono.just(user));
+            when(roleService.listRoleBindings(any(Subject.class))).thenReturn(Flux.empty());
+            when(client.create(isA(RoleBinding.class)))
+                    .thenReturn(firstWrite.mono())
+                    .thenAnswer(invocation -> Mono.just(invocation.getArgument(0)));
+            when(client.update(user)).thenReturn(Mono.just(user));
+            when(sessionRegistry.getAllSessions("fake-user")).thenReturn(Flux.empty());
+
+            StepVerifier.create(userService.grantRoles("fake-user", Set.of("first-role", "second-role")))
+                    .then(() -> {
+                        verify(client).create(isA(RoleBinding.class));
+                        firstWrite.emit(mock(RoleBinding.class));
+                    })
+                    .expectNext(user)
+                    .verifyComplete();
+
+            verify(client, times(2)).create(isA(RoleBinding.class));
         }
 
         @Test

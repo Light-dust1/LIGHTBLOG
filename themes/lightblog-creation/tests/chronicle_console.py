@@ -1,4 +1,6 @@
 """Exercise the chronicle with articles authored in an isolated Halo instance."""
+from time import monotonic, sleep
+
 from playwright.sync_api import expect
 
 
@@ -25,10 +27,20 @@ def verify_chronicle(console, visitor, base, publish, category):
     console.wait_for_function("""async path=>(await (await fetch(path)).json()).metadata.annotations?.['lightblog.run/chronicle-translation']==='chronicle-english'""",
                               arg=route + "posts/" + slug)
     def media_annotations(article, fields):
-        annotations = api.get(route + "posts/" + article).json()["metadata"].get("annotations") or {}
-        annotations.update({"lightblog.run/chronicle-" + k: v for k, v in fields.items()})
-        assert api.patch(route + "posts/" + article, headers=json_patch,
-                         data=[{"op": "add", "path": "/metadata/annotations", "value": annotations}]).ok
+        url = route + "posts/" + article
+        deadline = monotonic() + 8
+        while True:
+            post = api.get(url)
+            assert post.ok, (post.status, post.text())
+            annotations = post.json()["metadata"].get("annotations") or {}
+            annotations.update({"lightblog.run/chronicle-" + k: v for k, v in fields.items()})
+            patched = api.patch(url, headers=json_patch,
+                                data=[{"op": "add", "path": "/metadata/annotations", "value": annotations}])
+            if patched.status != 409 or monotonic() >= deadline:
+                assert patched.ok, (patched.status, patched.text())
+                return
+            # Re-read the annotations when the publication controller has written a newer revision.
+            sleep(0.15)
 
     media_annotations(slug, {"kind": "design", "layout": "portrait", "alt": "移动端旧版",
                              "snapshot": "/themes/theme-lightblog-creation/assets/immersive/hero-1.webp",
@@ -102,12 +114,20 @@ def verify_chronicle(console, visitor, base, publish, category):
     public_url = base + "/apis/api.content.halo.run/v1alpha1/posts/"
 
     def withdraw(name):
-        assert api.put(publish_url + name + "/unpublish").ok
-        visitor.wait_for_function("async url => (await fetch(url, {cache: 'no-store'})).status === 404",
-                                  arg=public_url + name, polling=200)
+        unpublished = api.put(publish_url + name + "/unpublish")
+        assert unpublished.ok, (unpublished.status, unpublished.text())
+        deadline = monotonic() + 10
+        while True:
+            response = visitor.context.request.get(public_url + name, headers={"Accept": "application/json"})
+            if response.status == 404:
+                return
+            assert response.ok and monotonic() < deadline, (name, response.status, response.text())
+            sleep(0.2)
 
     withdraw(translation)
-    visitor.get_by_role("button", name="Switch to English").click()
+    with visitor.expect_response(lambda res: res.url == public_url + translation) as translation_lookup:
+        visitor.get_by_role("button", name="Switch to English").click()
+    assert translation_lookup.value.status == 404, translation_lookup.value.status
     expect(visitor.locator(".post-title")).to_have_text("这一天的记录")
     expect(visitor.locator(".prose p")).to_contain_text("当天的简报")
     withdraw(slug)

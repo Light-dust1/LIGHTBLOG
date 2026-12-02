@@ -115,7 +115,10 @@ def verify_blog_comments(console, visitor, base, publish):
             entry.locator(".wl-approved").first.click()
         assert approved.value.ok, approved.value.status
         visitor.wait_for_function("async url => (await (await fetch(url, {cache: 'no-store'})).json()).total === 1", arg=public + query)
-        visitor.reload()
+        reloaded = visitor.reload()
+        status = reloaded.status if reloaded else None
+        assert reloaded and reloaded.ok and visitor.url == article, (status, visitor.url, visitor.title())
+        expect(wrap).to_be_attached()
         wrap.scroll_into_view_if_needed()
         card = wrap.locator(".wl-card-item").filter(has_text="博客访客")
         expect(card.locator("strong")).to_have_text("重点")
@@ -276,9 +279,12 @@ def verify_blog_comment_counts(console, visitor, base, publish):
     # The oldest root starts off-screen. Wait for Halo's observed counters before checking its contribution.
     visitor.goto(article)
     visitor.wait_for_function("""async url => {
-        const root = await (await fetch(url, {cache: 'no-store'})).json();
-        return root.status?.visibleReplyCount === 2;
-    }""", arg=public + "/count-root-00")
+        const response = await fetch(url, {cache: 'no-store'});
+        if (!response.ok) return false;
+        const {items} = await response.json();
+        const root = items.find(item => item.metadata.name === 'count-root-00');
+        return root?.status?.visibleReplyCount === 2;
+    }""", arg=public + f"?group=content.halo.run&version=v1alpha1&kind=Post&name={COUNT_SUBJECT}&size=50")
     visitor.reload()
     wrap = visitor.locator("[data-blog-comment]")
     wrap.scroll_into_view_if_needed()

@@ -102,11 +102,17 @@ def verify_profile(console, visitor, base):
     expect(visitor.get_by_text("独立关于页的正文", exact=True)).to_be_visible()
     r = api.put(content + "posts/profile-qa-work/unpublish")
     assert r.ok, r.text()
-    visitor.wait_for_function("""async () => {
-        const response = await fetch('/?channel=profile', {cache: 'no-cache'});
-        return response.ok && !(await response.text()).includes('验收作品');
-    }""", polling=250)
-    assert visitor.goto(profile).ok
+    visitor.wait_for_function("""async ([post, profile]) => {
+        const publicPost = await fetch(post, {cache: 'no-store', credentials: 'omit'});
+        if (publicPost.status !== 404) return false;
+        const response = await fetch(profile, {cache: 'no-store', headers: {Accept: 'text/html'}});
+        if (!response.ok) return false;
+        const html = new DOMParser().parseFromString(await response.text(), 'text/html');
+        const projects = html.querySelector('.about-route-shadow template')?.content;
+        return projects?.querySelector('.p-coming') && !projects.querySelector('a.project:not(.p-opencheck)');
+    }""", arg=[base + "/apis/api.content.halo.run/v1alpha1/posts/profile-qa-work", profile], polling=250)
+    loaded = visitor.goto(profile)
+    assert loaded and loaded.ok, (loaded.status if loaded else None, visitor.url)
     expect(visitor.locator(".project-code")).to_have_text(["01", "02", "03", "04"])
     expect(visitor.locator("a.project")).to_have_count(1)
     assert visitor.goto(base + "/?channel=videos").ok

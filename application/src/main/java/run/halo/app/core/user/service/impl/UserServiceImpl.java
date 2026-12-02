@@ -198,18 +198,20 @@ public class UserServiceImpl implements UserService {
                             Updating roles for user {}: existingRoles={}, roles={}, \
                             bindingsToUpdate={}, bindingsToDelete={}""", username, existingRoles, roles, bindingsToUpdate, bindingsToDelete);
                     }
+                    // R2DBC binds these writes to the same connection for the transaction.
                     var updateBindings = Flux.fromIterable(bindingsToUpdate)
-                            .flatMap(client::update)
+                            .concatMap(client::update)
                             .then();
                     var deleteBindings = Flux.fromIterable(bindingsToDelete)
-                            .flatMap(client::delete)
+                            .concatMap(client::delete)
                             .then();
                     var createBindings = Flux.fromIterable(roles)
                             .filter(role -> !existingRoles.contains(role))
                             .filter(StringUtils::hasText)
                             .map(role -> RoleBinding.create(username, role))
-                            .flatMap(client::create);
-                    return Mono.when(updateBindings, deleteBindings, createBindings);
+                            .concatMap(client::create)
+                            .then();
+                    return updateBindings.then(deleteBindings).then(createBindings);
                 }))
                 .as(tx::transactional)
                 .then(Mono.defer(() -> {
