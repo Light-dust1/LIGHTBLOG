@@ -78,3 +78,11 @@ const albumCSS = await build({
   minify: true, write: false
 });
 await writeFile(output + "album.css", albumCSS.outputFiles[0].contents);
+
+await build({
+  entryPoints: ["console/creation-desk.js"],
+  outfile: "../ui-plugin/dist/main.js",
+  bundle: true,
+  format: "iife",
+  target: "es2020",
+});
