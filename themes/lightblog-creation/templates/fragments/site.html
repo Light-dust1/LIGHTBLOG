@@ -4,6 +4,15 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title th:text="${pageTitle}">LIGHTBLOG</title>
+  <th:block th:if="${blogCanonical != null}" th:with="customMeta=${post.spec.htmlMetas ?: {}}">
+    <link rel="canonical" th:href="${blogCanonical}">
+    <meta th:if="${#lists.isEmpty(customMeta.?[#this['property'] == 'og:type'])}" property="og:type" content="article">
+    <meta th:if="${#lists.isEmpty(customMeta.?[#this['property'] == 'og:title'])}" property="og:title" th:content="${post.spec.title}">
+    <meta th:if="${#lists.isEmpty(customMeta.?[#this['property'] == 'og:url'])}" property="og:url" th:content="${blogCanonical}">
+    <meta th:if="${#lists.isEmpty(customMeta.?[#this['property'] == 'og:site_name'])}" property="og:site_name" th:content="${site.title}">
+    <meta th:if="${#lists.isEmpty(customMeta.?[#this['property'] == 'og:description']) and not #strings.isEmpty(blogShareDescription)}" property="og:description" th:content="${blogShareDescription}">
+    <meta th:if="${#lists.isEmpty(customMeta.?[#this['property'] == 'og:image'])}" property="og:image" th:content="${blogShareImage}">
+  </th:block>
   <link rel="stylesheet" th:href="${#theme.assets('/creation.css') + '?v=' + (theme?.spec?.version ?: 'preview')}">
   <link rel="stylesheet" th:href="${#theme.assets('/journal.css') + '?v=' + (theme?.spec?.version ?: 'preview')}">
   <link th:if="${motionLanding == true}" rel="stylesheet" th:href="${#theme.assets('/home-motion.css') + '?v=' + (theme?.spec?.version ?: 'preview')}">

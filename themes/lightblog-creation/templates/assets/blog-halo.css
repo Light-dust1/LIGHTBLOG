@@ -8,6 +8,7 @@ html[data-theme="dark"]:has(.butterfly) { color-scheme: dark; }
 .butterfly #page-header.post-bg { isolation: isolate; }
 
 .butterfly.read-mode .blog-header-cover { display: none; }
+.butterfly .post-copyright-custom { white-space: pre-line; }
 
 .card-archives:not(:has([data-more="true"])) .card-more-btn { display: none; }
 

@@ -476,6 +476,37 @@ spec:
 apiVersion: v1alpha1
 kind: AnnotationSetting
 metadata:
+  name: theme-lightblog-creation-blog-copyright
+spec:
+  targetRef:
+    group: content.halo.run
+    kind: Post
+  formSchema:
+    - $formkit: select
+      name: lightblog.run/blog-copyright
+      label: 博客 · 版权区块
+      options:
+        - {label: 显示, value: show}
+        - {label: 隐藏, value: hide}
+    - $formkit: text
+      name: lightblog.run/blog-copyright-author
+      label: 博客 · 版权署名
+      help: 留空时使用文章作者。
+    - $formkit: url
+      name: lightblog.run/blog-copyright-author-url
+      label: 博客 · 版权作者链接
+    - $formkit: url
+      name: lightblog.run/blog-copyright-source-url
+      label: 博客 · 版权来源链接
+      help: 用于版权区块中的文章链接，分享仍使用当前文章的公开地址。
+    - $formkit: textarea
+      name: lightblog.run/blog-copyright-notice
+      label: 博客 · 本文版权声明
+      help: 填写自定义文字可覆盖主题中的通用许可声明。
+---
+apiVersion: v1alpha1
+kind: AnnotationSetting
+metadata:
   name: theme-lightblog-creation-project
 spec:
   targetRef:

@@ -1,20 +1,33 @@
 <!doctype html>
 <html th:lang="${#locale.toLanguageTag()}" lang="zh-CN" xmlns:th="http://www.thymeleaf.org"
-      th:replace="${not #strings.isEmpty(theme.config?.collections?.albums) and not #lists.isEmpty(post.spec.categories) and #lists.contains(post.spec.categories,theme.config.collections.albums)} ? ~{post_album :: albumPage} : _">
+      th:replace="${not #strings.isEmpty(theme.config?.collections?.albums) and not #lists.isEmpty(post.spec.categories) and #lists.contains(post.spec.categories,theme.config.collections.albums)} ? ~{post_album :: albumPage} : _"
+      th:with="siteOrigin=${#strings.toString(site.url).replaceFirst('^(https?://[^/]+).*$', '$1')},
+               permalink=${post.status.permalink},
+               blogCanonical=${#strings.startsWith(permalink,'/') ? siteOrigin + permalink : permalink},
+               cover=${post.spec.cover ?: (site.logo ?: #theme.assets('/covers/tide-avatar.webp'))},
+               blogShareImage=${#strings.startsWith(cover,'//') ? #strings.substringBefore(siteOrigin,':') + ':' + cover : (#strings.startsWith(cover,'/') ? siteOrigin + cover : cover)},
+               blogShareDescription=${post.status.excerpt ?: site.seo.description}">
 <head th:replace="~{fragments/site :: head(${post.spec.title + ' | ' + site.title})}"></head>
 <body class="butterfly">
   <th:block th:replace="~{fragments/butterfly :: start}"></th:block>
   <main id="content-inner" class="layout"><div id="post" th:with="settings=${theme.config?.reader}">
     <th:block th:if="${#strings.isEmpty(post.spec.cover)}"><div th:replace="~{fragments/butterfly :: postInfo}"></div></th:block>
     <article class="container post-content" id="article-container" th:utext="${post.content.content}"></article>
-    <div class="post-copyright">
-      <div class="post-copyright__author"><span class="post-copyright-meta"><i class="fas fa-circle-user fa-fw"></i>文章作者: </span><span class="post-copyright-info"><a th:href="${post.owner?.permalink ?: '/'}" th:text="${post.owner?.displayName ?: site.title}"></a></span></div>
-      <div class="post-copyright__type"><span class="post-copyright-meta"><i class="fas fa-square-arrow-up-right fa-fw"></i>文章链接: </span><span class="post-copyright-info"><a id="post-permalink" th:href="${post.status.permalink}" th:data-base="${site.url}" th:text="${post.status.permalink}"></a></span></div>
-      <div th:if="${not #strings.isEmpty(settings?.licenseName)}" class="post-copyright__notice"><span class="post-copyright-meta"><i class="fas fa-circle-exclamation fa-fw"></i>版权声明: </span>
-        <span class="post-copyright-info">本博客所有文章除特别声明外，均采用 <a th:if="${settings.licenseUrl}" th:href="${settings.licenseUrl}" th:text="${settings.licenseName}" target="_blank" rel="noopener"></a><span th:unless="${settings.licenseUrl}" th:text="${settings.licenseName}"></span> 许可协议。转载请注明来源 <a th:href="@{/}" th:text="${site.title}"></a>！</span></div>
+    <div class="post-copyright"
+         th:if="${post.metadata.annotations == null or post.metadata.annotations['lightblog.run/blog-copyright'] != 'hide'}"
+         th:with="annotations=${post.metadata.annotations ?: {:}},
+                  authorUrl=${annotations['lightblog.run/blog-copyright-author-url']},
+                  sourceUrl=${annotations['lightblog.run/blog-copyright-source-url']},
+                  notice=${annotations['lightblog.run/blog-copyright-notice']},
+                  attributionUrl=${sourceUrl != null and sourceUrl matches '(?i)https?://\S+' ? sourceUrl : blogCanonical}">
+      <div class="post-copyright__author"><span class="post-copyright-meta"><i class="fas fa-circle-user fa-fw"></i>文章作者: </span><span class="post-copyright-info"><a th:href="${authorUrl != null and authorUrl matches '(?i)https?://\S+' ? authorUrl : (post.owner?.permalink ?: '/')}" th:text="${annotations['lightblog.run/blog-copyright-author'] ?: (post.owner?.displayName ?: site.title)}"></a></span></div>
+      <div class="post-copyright__type"><span class="post-copyright-meta"><i class="fas fa-square-arrow-up-right fa-fw"></i>文章链接: </span><span class="post-copyright-info"><a id="post-permalink" th:href="${attributionUrl}" th:text="${attributionUrl}"></a></span></div>
+      <div th:if="${not #strings.isEmpty(notice) or not #strings.isEmpty(settings?.licenseName)}" class="post-copyright__notice"><span class="post-copyright-meta"><i class="fas fa-circle-exclamation fa-fw"></i>版权声明: </span>
+        <span th:if="${not #strings.isEmpty(notice)}" class="post-copyright-info post-copyright-custom" th:text="${notice}"></span>
+        <span th:unless="${not #strings.isEmpty(notice)}" class="post-copyright-info">本博客所有文章除特别声明外，均采用 <a th:if="${settings.licenseUrl}" th:href="${settings.licenseUrl}" th:text="${settings.licenseName}" target="_blank" rel="noopener"></a><span th:unless="${settings.licenseUrl}" th:text="${settings.licenseName}"></span> 许可协议。转载请注明来源 <a th:href="@{/}" th:text="${site.title}" target="_blank" rel="noopener"></a>！</span></div>
     </div>
     <div class="tag_share"><div class="post-meta__tag-list"><a class="post-meta__tags" th:each="tag : ${post.tags}" th:href="@{${tag.status.permalink}}" th:text="${tag.spec.displayName}"></a></div>
-      <div class="post-share"><div class="social-share" th:data-title="${post.spec.title}" th:data-image="${post.spec.cover ?: (site.logo ?: #theme.assets('/covers/tide-avatar.webp'))}" data-sites="facebook,twitter,wechat,weibo,qq"></div></div>
+      <div class="post-share"><div class="social-share" th:data-url="${blogCanonical}" th:data-image="${blogShareImage}" data-sites="facebook,twitter,wechat,weibo,qq"></div></div>
       <link rel="stylesheet" th:href="${#theme.assets('/butterfly/sharejs/dist/css/share.min.css')}">
       <script defer th:src="${#theme.assets('/butterfly/sharejs/dist/js/social-share.min.js')}"></script>
     </div>

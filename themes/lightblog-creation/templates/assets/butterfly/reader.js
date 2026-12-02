@@ -1,13 +1,7 @@
 /* Adapt Halo editor markup to the input expected by the Butterfly article runtime. */
 (() => {
   const article = document.getElementById("article-container");
-  const link = document.getElementById("post-permalink");
-  if (link) {
-    const canonical = new URL(link.getAttribute("href"), link.dataset.base).href;
-    link.href = canonical;
-    link.textContent = canonical;
-    document.querySelector(".social-share").dataset.url = canonical;
-  }
+  const isPost = Boolean(document.getElementById("post"));
   const linkAvatar = article?.querySelector("[data-blog-link-avatar]");
   if (linkAvatar) linkAvatar.textContent = new URL(linkAvatar.textContent, linkAvatar.dataset.blogLinkAvatar || document.baseURI).href;
   const card = document.getElementById("card-toc");
@@ -88,7 +82,7 @@
     title: document.title,
     isHighlightShrink: false,
     isToc: Boolean(card && headings.length),
-    pageType: link ? "post" : document.querySelector("[data-blog-notes]") ? "shuoshuo" :
+    pageType: isPost ? "post" : document.querySelector("[data-blog-notes]") ? "shuoshuo" :
       document.getElementById("recent-posts") ? "home" : "page"
   };
   if (!document.documentElement.hasAttribute("data-theme")) document.documentElement.dataset.theme = "light";
