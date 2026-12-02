@@ -184,7 +184,15 @@ def verify_blog_indexes(console, visitor, base, publish, category):
     expect(first_card.locator(".article-meta__tags")).to_have_count(2)
     expect(first_card.locator(".content")).to_have_text(descriptions[1])
     expect(visitor.locator(".recent-post-item").nth(1).locator(".content")).to_have_count(0)
-    assert titles[1] not in visitor.locator(".card-recent-post .title").all_text_contents()
+    recent = visitor.locator(".card-recent-post .aside-list-item")
+    expect(recent).to_have_count(5)
+    assert titles[1] not in recent.locator(".title").all_text_contents()
+    for row in recent.all():
+        title = row.locator(".title")
+        expect(title).to_have_attribute("title", title.text_content())
+        if row.locator(".thumbnail").count():
+            expect(row.locator(".thumbnail")).to_have_attribute("href", title.get_attribute("href"))
+            expect(row.locator(".thumbnail img")).to_have_js_property("loading", "auto")
     info = visitor.locator(".card-webinfo")
     expect(info.locator("#runtimeshow")).to_have_text(re.compile(r"^\d+ 天$"))
     expect(info.locator("#last-push-date")).to_have_text(re.compile(r"^(刚刚|\d+ 分钟前)$"))

@@ -69,7 +69,7 @@ def local_fixture(route):
     sections += '<h2>第二章</h2>' + part * 6 + '<h2>第二章</h2>' + part * 8
     sections += '<pre><code class="language-js">const example = 1;</code></pre>'
     shell = response.text()
-    assets = re.search(r'href="([^"]*/assets/)butterfly.css"', shell)[1]
+    assets = re.search(r'href="([^"]*/assets/)butterfly\.css(?:\?[^" ]*)?"', shell)[1]
     sections += f'<img src="{assets}immersive/hero-1.webp" alt="测试图片">'
     body, substitutions = re.subn(r'(<article[^>]* id="article-container"[^>]*>)[\s\S]*?</article>',
                                   lambda match: match[1] + sections + '</article>', shell, count=1)
