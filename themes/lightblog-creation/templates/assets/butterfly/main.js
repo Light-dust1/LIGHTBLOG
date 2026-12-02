@@ -518,22 +518,30 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (!($article && (isToc || isAnchor))) return
 
-    let $tocLink, $cardToc, autoScrollToc, $tocPercentage, isExpand
+    let $cardToc, autoScrollToc, $tocPercentage, isExpand
+    let tocLinks = []
 
     if (isToc) {
       const $cardTocLayout = document.getElementById('card-toc')
       $cardToc = $cardTocLayout.querySelector('.toc-content')
-      $tocLink = $cardToc.querySelectorAll('.toc-link')
+      tocLinks = Array.from($cardToc.querySelectorAll('.toc-link'))
       $tocPercentage = $cardTocLayout.querySelector('.toc-percentage')
       isExpand = $cardToc.classList.contains('is-expand')
 
       // toc元素點擊
       const tocItemClickFn = e => {
         const target = e.target.closest('.toc-link')
-        if (!target) return
+        if (!target?.hash) return
 
+        const heading = document.getElementById(decodeURIComponent(target.hash.slice(1)))
+        if (!heading) return
         e.preventDefault()
-        btf.scrollToDest(btf.getEleTop(document.getElementById(decodeURI(target.getAttribute('href')).replace('#', ''))), 300)
+        let disclosure = heading.closest('details.toggle:not([open])')
+        while (disclosure) {
+          disclosure.open = true
+          disclosure = disclosure.parentElement.closest('details.toggle:not([open])')
+        }
+        btf.scrollToDest(btf.getEleTop(heading), 300)
         if (window.innerWidth < 900) {
           $cardTocLayout.classList.remove('open')
         }
@@ -559,49 +567,33 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // find head position & add active class
-    const $articleList = $article.querySelectorAll('h1,h2,h3,h4,h5,h6')
-    let detectItem = ''
-
-    // Optimization: Cache header positions
-    let headerList = []
-    const updateHeaderPositions = () => {
-      headerList = Array.from($articleList).map(ele => ({
-        ele,
-        top: btf.getEleTop(ele),
-        id: ele.id
-      }))
-    }
-
-    updateHeaderPositions()
-    btf.addEventListenerPjax(window, 'resize', btf.throttle(updateHeaderPositions, 200))
+    const headings = $article.querySelectorAll('h1,h2,h3,h4,h5,h6')
+    let detectItem = -1
 
     const findHeadPosition = top => {
       if (top === 0) return false
 
-      let currentId = ''
-      let currentIndex = ''
-
-      for (let i = 0; i < headerList.length; i++) {
-        const item = headerList[i]
-        if (top > item.top - 80) {
-          currentId = item.id ? '#' + encodeURI(item.id) : ''
-          currentIndex = i
-        } else {
-          break
-        }
+      let currentIndex = -1
+      for (let i = 0; i < headings.length; i++) {
+        const heading = headings[i]
+        if (!heading.getClientRects().length ||
+          heading.matches('details:not([open]) > :not(summary), details:not([open]) > :not(summary) *')) continue
+        if (heading.getBoundingClientRect().top >= 80) break
+        currentIndex = i
       }
 
       if (detectItem === currentIndex) return
 
-      if (isAnchor) btf.updateAnchor(currentId)
+      const currentActive = tocLinks[currentIndex]
+      const currentHeading = headings[currentIndex]
+      if (isAnchor) btf.updateAnchor(currentHeading?.id ? '#' + encodeURIComponent(currentHeading.id) : '')
 
       detectItem = currentIndex
 
       if (isToc) {
         $cardToc.querySelectorAll('.active').forEach(i => i.classList.remove('active'))
 
-        if (currentId) {
-          const currentActive = $tocLink[currentIndex]
+        if (currentActive?.hash) {
           currentActive.classList.add('active')
 
           setTimeout(() => autoScrollToc(currentActive), 0)

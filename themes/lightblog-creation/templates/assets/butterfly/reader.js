@@ -18,17 +18,38 @@
   const card = document.getElementById("card-toc");
   const headings = article?.querySelectorAll("h1,h2,h3,h4,h5,h6") || [];
   if (headings.length && card) {
-    const root = { level: 0, list: card.querySelector("ol.toc"), prefix: "", count: 0 };
-    const stack = [root];
+    const stack = [{ level: 0, list: card.querySelector("ol.toc") }];
+    const firstLevel = Number(headings[0].tagName.slice(1));
+    const numbers = Array(6).fill(0);
+    const oldIds = new Set([...document.querySelectorAll("[id]")].map(element => element.id));
+    const olderAnchors = new Map();
+    let emptySlugUsed = false;
     for (const heading of headings) {
-      const text = heading.textContent.trim();
+      const text = [...heading.childNodes].map(child => child.nodeName === "A" &&
+        /^\s*[^a-zA-Z0-9]\s*$/.test(child.textContent) ? "" : child.textContent).join("") || heading.textContent;
       const level = Number(heading.tagName.slice(1));
-      if (!heading.id || document.getElementById(heading.id) !== heading) {
-        const base = text.replace(/\s+/g, "-") || "section";
+      if (!heading.hasAttribute("id") || (heading.id && document.getElementById(heading.id) !== heading)) {
+        const oldBase = heading.textContent.trim().replace(/\s+/g, "-") || "section";
+        let oldId = oldBase;
+        let oldSuffix = 1;
+        while (oldIds.has(oldId)) oldId = oldBase + "-" + oldSuffix++;
+        oldIds.add(oldId);
+        olderAnchors.set(oldId, heading);
+
+        const base = butterflyHeadingSlug(heading.textContent.trim());
         let id = base;
         let suffix = 1;
-        while (document.getElementById(id)) id = base + "-" + suffix++;
+        while (id ? document.getElementById(id) : emptySlugUsed) id = base + "-" + suffix++;
+        if (!id) emptySlugUsed = true;
         heading.id = id;
+      }
+      const href = "#" + encodeURIComponent(heading.id);
+      if (!heading.querySelector(":scope > a.headerlink")) {
+        const permalink = document.createElement("a");
+        permalink.className = "headerlink";
+        permalink.href = href;
+        permalink.title = text;
+        heading.prepend(permalink);
       }
       while (stack.at(-1).level >= level) stack.pop();
       const parent = stack.at(-1);
@@ -37,25 +58,42 @@
         parent.list.className = "toc-child";
         parent.item.append(parent.list);
       }
-      const number = parent.prefix + (++parent.count) + ".";
       const item = document.createElement("li");
       item.className = "toc-item toc-level-" + level;
       const link = document.createElement("a");
       link.className = "toc-link";
-      link.href = "#" + encodeURI(heading.id);
-      const numberSpan = document.createElement("span");
-      numberSpan.className = "toc-number";
-      numberSpan.textContent = number + " ";
+      if (heading.id) link.href = href;
+      numbers.fill(0, level);
+      if (heading.dataset.tocUnnumbered !== "true") {
+        numbers[level - 1]++;
+        const number = document.createElement("span");
+        number.className = "toc-number";
+        number.textContent = numbers.slice(firstLevel - 1, level).map(value => value + ".").join("");
+        link.append(number, " ");
+      }
       const label = document.createElement("span");
       label.className = "toc-text";
       label.textContent = text;
-      link.append(numberSpan, label);
+      link.append(label);
       item.append(link);
       parent.list.append(item);
-      stack.push({ level, item, prefix: number, count: 0 });
+      stack.push({ level, item });
     }
     card.hidden = false;
     document.getElementById("mobile-toc-button").hidden = false;
+    if (olderAnchors.size) {
+      const followOlderAnchor = () => {
+        let id;
+        try {
+          id = decodeURIComponent(location.hash.slice(1));
+        } catch {
+          return;
+        }
+        if (!document.getElementById(id)) olderAnchors.get(id)?.scrollIntoView();
+      };
+      window.addEventListener("load", followOlderAnchor, { once: true });
+      window.addEventListener("hashchange", followOlderAnchor);
+    }
   }
 
   const codeBlocks = [...(article?.querySelectorAll("pre > code:only-child") || [])]
