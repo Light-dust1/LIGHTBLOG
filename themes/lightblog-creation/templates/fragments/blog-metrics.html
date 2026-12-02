@@ -1,0 +1,14 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org"><body>
+<!-- Apply the Hexo counting rules before the browser decodes entities. The token replacement keeps each word as a separate run. -->
+<span th:fragment="wordCount(html)" class="post-meta-wordcount"
+      th:with="text=${html.replaceAll('(?s)&lt;!--.*?--&gt;|&lt;/?[A-Za-z][A-Za-z0-9:_-]*(?:&quot;[^&quot;]*&quot;|''[^'']*''|[^''&quot;&lt;&gt;]++)*+&gt;', '')},
+               chinese=${text.replaceAll('[^\u4e00-\u9fa5]', '').length()},
+               runs=${text.replaceAll('[\u4e00-\u9fa5]', '').replaceAll('([A-Za-z0-9_\u0392-\u03c9\u0400-\u04ff]+|[\u4e00-\u9fff\u3400-\u4dbf\uf900-\ufaff\u3040-\u309f\uac00-\ud7af\u0400-\u04ff]+|[äÄåÅöÖ]+|\w+)|(?s:.)', '$1 ').trim()},
+               other=${#strings.isEmpty(runs) ? 0 : runs.split(' +').length},
+               total=${chinese + other}, tenths=${(total + 50) / 100}, minutes=${(chinese / 350.0 + other / 160.0).intValue()}"><i
+  class="far fa-file-word fa-fw post-meta-icon"></i><span class="post-meta-label">总字数:</span><span class="word-count"
+  th:text="${total &lt; 1000 ? total : (tenths / 10) + (tenths % 10 == 0 ? '' : '.' + tenths % 10) + 'k'}"></span><span
+  class="post-meta-separator">|</span><i class="far fa-clock fa-fw post-meta-icon"></i><span class="post-meta-label">阅读时长:</span><span
+  class="reading-time" th:text="|${minutes &lt; 1 ? 1 : minutes}分钟|"></span></span>
+</body></html>

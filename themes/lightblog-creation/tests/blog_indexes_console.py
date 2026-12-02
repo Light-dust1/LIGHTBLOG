@@ -1,8 +1,31 @@
 """Verify Halo's published data, archive periods, nested categories and numbered pagination."""
 import os
 import re
+from urllib.parse import urljoin
+from urllib.request import urlopen
+
 from playwright.sync_api import expect
 from compare_related import compare
+
+
+def compare_reference_counts(request, base, reference, publish):
+    with urlopen(reference, timeout=15) as response:
+        blog = response.read().decode("utf-8")
+    links = re.findall(r'<a class="article-title" href="(/20[^"]+)"', blog)[:10]
+    assert len(links) == 10, reference
+    for index, link in enumerate(links):
+        with urlopen(urljoin(reference, link), timeout=15) as response:
+            html = response.read().decode("utf-8")
+        article = re.search(r'<article[^>]+id="article-container"[^>]*>(.*?)</article>', html, re.S)
+        metrics = re.search(r'class="word-count">([^<]+)</span>.*?阅读时长:</span><span>([^<]+)</span>', html, re.S)
+        assert article and metrics, link
+        name = f"index-meta-reference-{index}"
+        publish("post", "Post", "posts", name, name, body=article[1], allowComment=False)
+        local = request.get(base + "/archives/" + name)
+        assert local.ok, (link, local.status)
+        actual = re.search(r'class="word-count">([^<]+)</span>.*?class="reading-time">([^<]+)</span>', local.text(), re.S)
+        assert actual and actual.groups() == metrics.groups(), (link, actual.groups() if actual else None, metrics.groups())
+    print(f"Blog post metadata: rendered counts and reading times matched {len(links)} live articles.", flush=True)
 
 
 def verify_blog_indexes(console, visitor, base, publish, category):
@@ -135,3 +158,20 @@ def verify_blog_indexes(console, visitor, base, publish, category):
         expect(visitor.locator(".article-sort-item-title")).to_have_text(titles[-2:][::-1])
     assert api.put(settings, data=original).ok
     print("Blog indexes: archive, categories, tags, publication order, site information and pagination passed.", flush=True)
+
+    body = '<p title="ignore > extra words">甲&amp; beta</p><!-- ignore this too --><p>東京테스트</p>'
+    publish("post", "Post", "posts", "index-meta-count", "文章信息验收", body=body,
+            categories=["index-parent", "index-child"], publishTime="2022-10-12T08:09:10Z")
+    assert visitor.goto(base + "/archives/index-meta-count").ok
+    meta = visitor.locator("#post-meta")
+    expect(meta.locator(".word-count")).to_have_text("6")
+    expect(meta.locator(".reading-time")).to_have_text("1分钟")
+    date = meta.locator(".post-meta-date-created")
+    expect(date).to_have_attribute("datetime", "2022-10-12T08:09:10Z")
+    expect(date).to_have_attribute("title", re.compile(r"发表于 2022-10-12 \d{2}:09:10"))
+    group = meta.locator("span.post-meta-categories")
+    expect(group.locator("a")).to_have_text(["索引父分类", "索引子分类"])
+    expect(group.locator(".fa-angle-right")).to_have_count(1)
+    print("Blog post metadata: HTML entities, mixed scripts, date titles and category separators verified.", flush=True)
+    if reference := os.getenv("LIGHTBLOG_COMPARE_BLOG_METADATA"):
+        compare_reference_counts(visitor.request, base, reference, publish)

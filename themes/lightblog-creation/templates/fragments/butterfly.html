@@ -58,20 +58,27 @@
   <div class="menus_item"><a class="site-page" th:href="@{/(channel='videos')}"><i class="fa-fw fas fa-play-circle"></i><span> 追番</span></a></div>
   <div class="menus_item"><a class="site-page" th:href="@{/(channel='glimmer')} + '#glimmer-albums'"><i class="fa-fw fas fa-images"></i><span> 相册</span></a></div>
 </div>
-<div th:fragment="postInfo" id="post-info"><h1 class="post-title" th:text="${post.spec.title}"></h1>
-  <div id="post-meta"><div class="meta-firstline"><span class="post-meta-date">
-    <th:block th:if="${post.spec.publishTime != null}"><i class="far fa-calendar-alt fa-fw post-meta-icon"></i><span class="post-meta-label">发表于</span>
-    <time class="post-meta-date-created" th:datetime="${post.spec.publishTime}" th:text="${#temporals.format(post.spec.publishTime,'yyyy-MM-dd')}"></time></th:block>
-    <th:block th:if="${post.status.lastModifyTime != null}"><span class="post-meta-separator">|</span><i class="fas fa-history fa-fw post-meta-icon"></i><span class="post-meta-label">更新于</span>
-    <time class="post-meta-date-updated" th:datetime="${post.status.lastModifyTime}" th:text="${#temporals.format(post.status.lastModifyTime,'yyyy-MM-dd')}"></time></th:block></span>
-    <span class="post-meta-categories" th:each="term : ${post.categories}"><span class="post-meta-separator">|</span><i class="fas fa-inbox fa-fw post-meta-icon"></i>
-    <a class="post-meta-categories" th:href="@{${term.status.permalink}}" th:text="${term.spec.displayName}"></a></span></div>
-    <div class="meta-secondline"><span class="post-meta-separator">|</span><span class="post-meta-wordcount">
-      <i class="far fa-file-word fa-fw post-meta-icon"></i><span class="post-meta-label">总字数:</span> <span class="word-count"></span>
-      <span class="post-meta-separator">|</span><i class="far fa-clock fa-fw post-meta-icon"></i><span class="post-meta-label">阅读时长:</span> <span class="reading-time"></span></span>
-      <span class="post-meta-separator">|</span><span class="post-meta-pv-cv"><i class="far fa-eye fa-fw post-meta-icon"></i><span class="post-meta-label">浏览量:</span> <span th:text="${post.stats?.visit ?: 0}"></span></span>
-    </div>
-  </div></div>
+<div th:fragment="postInfo" id="post-info"
+     th:with="published=${post.spec.publishTime}, modified=${post.status.lastModifyTime}, hasDate=${published != null or modified != null}">
+  <h1 class="post-title" th:text="${post.spec.title}"></h1>
+  <div id="post-meta">
+    <div class="meta-firstline"><span class="post-meta-date" th:if="${hasDate}"><th:block th:if="${published != null}"><i
+      class="far fa-calendar-alt fa-fw post-meta-icon"></i><span class="post-meta-label">发表于</span><time
+      class="post-meta-date-created" th:datetime="${published}" th:title="|发表于 ${#temporals.format(published,'yyyy-MM-dd HH:mm:ss')}|"
+      th:text="${#temporals.format(published,'yyyy-MM-dd')}"></time></th:block><th:block th:if="${modified != null}"><span
+      class="post-meta-separator" th:if="${published != null}">|</span><i class="fas fa-history fa-fw post-meta-icon"></i><span
+      class="post-meta-label">更新于</span><time class="post-meta-date-updated" th:datetime="${modified}"
+      th:title="|更新于 ${#temporals.format(modified,'yyyy-MM-dd HH:mm:ss')}|" th:text="${#temporals.format(modified,'yyyy-MM-dd')}"></time></th:block></span><span
+      class="post-meta-categories" th:unless="${#lists.isEmpty(post.categories)}"><span class="post-meta-separator" th:if="${hasDate}">|</span><th:block
+      th:each="term, position : ${post.categories}"><i class="fas fa-inbox fa-fw post-meta-icon"></i><a class="post-meta-categories"
+      th:href="@{${term.status.permalink}}" th:text="${term.spec.displayName}"></a><i class="fas fa-angle-right post-meta-separator"
+      th:unless="${position.last}"></i></th:block></span></div>
+    <div class="meta-secondline"><span class="post-meta-separator">|</span><span
+      th:replace="~{fragments/blog-metrics :: wordCount(${post.content?.content ?: ''})}"></span><span
+      class="post-meta-separator">|</span><span class="post-meta-pv-cv"><i class="far fa-eye fa-fw post-meta-icon"></i><span
+      class="post-meta-label">浏览量:</span><span th:text="${post.stats?.visit ?: 0}"></span></span></div>
+  </div>
+</div>
 <div th:fragment="siteData(center)" class="site-data" th:classappend="${center ? 'text-center' : ''}"><a th:href="@{${site.routes.archivesUri}}"><div class="headline">文章</div><div class="length-num" th:text="${postFinder.list(1,1).total}"></div></a>
       <a th:href="@{${site.routes.tagsUri}}"><div class="headline">标签</div><div class="length-num" th:text="${#lists.size(tagFinder.listAll())}"></div></a>
       <a th:href="@{${site.routes.categoriesUri}}"><div class="headline">分类</div><div class="length-num" th:text="${#lists.size(categoryFinder.listAll())}"></div></a></div>

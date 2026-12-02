@@ -2,15 +2,6 @@
 (() => {
   const article = document.getElementById("article-container");
   if (article) {
-    const text = article.textContent;
-    const chinese = /[\u4e00-\u9fa5]/g;
-    const words = /[a-zA-Z0-9_\u0392-\u03c9\u0400-\u04ff]+|[\u4e00-\u9fff\u3400-\u4dbf\uf900-\ufaff\u3040-\u309f\uac00-\ud7af\u0400-\u04ff]+|[äÄåÅöÖ]+|\w+/g;
-    const chars = (text.match(chinese) || []).length;
-    const tokens = (text.replace(chinese, "").match(words) || []).length;
-    const count = chars + tokens;
-    document.querySelector("#post-meta .word-count").textContent = count < 1000 ? count : Math.round(count / 100) / 10 + "k";
-    document.querySelector("#post-meta .reading-time").textContent = Math.max(1, Math.floor(chars / 350 + tokens / 160)) + "分钟";
-
     const link = document.getElementById("post-permalink");
     const canonical = new URL(link.getAttribute("href"), link.dataset.base).href;
     link.href = canonical;
