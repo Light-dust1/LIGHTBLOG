@@ -8,6 +8,7 @@
       <div class="comment-wrap"><div><div id="waline-wrap" data-blog-comment
         th:data-comment-kind="${kind}" th:data-comment-name="${target.metadata.name}" th:data-account-only="${site.comment.systemUserOnly}"
         th:data-user-endpoint="@{/apis/api.console.halo.run/v1alpha1/users/-}" th:data-comments="@{/apis/api.halo.run/v1alpha1/comments}"
+        th:data-moderation="@{/apis/api.console.halo.run/v1alpha1}"
         th:data-comment-resources="@{/apis/content.halo.run/v1alpha1}"
         th:data-attachment-console="@{/apis/console.api.storage.halo.run/v1alpha1/attachments/-/upload}"
         th:data-attachment-uc="@{/apis/uc.api.storage.halo.run/v1alpha1/attachments/-/upload}"

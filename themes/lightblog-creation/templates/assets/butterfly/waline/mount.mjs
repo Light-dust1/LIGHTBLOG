@@ -6,7 +6,7 @@ const root = document.querySelector('#post-comment #waline-wrap[data-blog-commen
 async function load() {
   const {init, haloUser, renderMarkdown} = await import('./waline-halo.mjs');
   const {commentKind, commentName, comments, userEndpoint, login, logout, profile, trackers, avatar,
-    commentResources, attachmentConsole, attachmentUc} = root.dataset;
+    commentResources, moderation, attachmentConsole, attachmentUc} = root.dataset;
   const data = await fetch(userEndpoint, {headers: {Accept: 'application/json'}})
     .then(response => response.ok ? response.json() : null).catch(() => null);
   const account = data?.user;
@@ -25,7 +25,7 @@ async function load() {
       type: canManage ? 'administrator' : undefined};
   }
   const path = '/' + commentKind + '/' + commentName;
-  configure({path, comments, login, logout, profile, trackers, avatar, user, canManage, commentResources,
+  configure({path, comments, login, logout, profile, trackers, avatar, user, canManage, commentResources, moderation,
     subject: {group: 'content.halo.run', version: 'v1alpha1', kind: commentKind, name: commentName},
     markdown: raw => renderMarkdown(raw, {emojiMap: {}, highlighter: null, texRenderer: null}),
   });

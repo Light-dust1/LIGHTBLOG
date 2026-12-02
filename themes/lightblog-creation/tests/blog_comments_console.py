@@ -1,8 +1,6 @@
 """Verify Waline's blog controls use the genuine Halo theme comment endpoints."""
 from base64 import b64decode
 import re
-from time import monotonic, sleep
-
 from playwright.sync_api import expect
 
 
@@ -43,6 +41,13 @@ def verify_blog_comments(console, visitor, base, publish):
         wrap.locator(".wl-nick").fill("博客访客")
         wrap.locator(".wl-mail").fill("blog-comment@example.invalid")
         wrap.locator(".wl-link").fill("https://example.org/")
+        wrap.locator(".wl-editor").fill("**重点** 和 $x^2$\n\n<form><input name=\"preview-fixture\"></form>")
+        wrap.get_by_title("预览").click()
+        preview = wrap.locator(".wl-preview")
+        expect(preview.locator("strong")).to_have_text("重点")
+        expect(preview.locator("math")).to_be_attached()
+        expect(preview.locator("form, input")).to_have_count(0)
+        wrap.get_by_title("预览").click()
         wrap.locator(".wl-editor").fill("论证 **重点**")
         with visitor.expect_response(lambda r: r.url == public and r.request.method == "POST") as posted:
             wrap.get_by_role("button", name="提交", exact=True).click()
@@ -57,17 +62,15 @@ def verify_blog_comments(console, visitor, base, publish):
         listed = visitor.request.get(public + query)
         assert not listed.json()["items"]
 
-        def approve(path):
-            patch = [{"op": "add", "path": "/spec/approved", "value": True}]
-            deadline = monotonic() + 5
-            while True:
-                response = admin.patch(path, data=patch, headers={"Content-Type":"application/json-patch+json"})
-                if response.status != 409 or monotonic() >= deadline:
-                    assert response.ok, response.text()
-                    return
-                sleep(0.1)
-
-        approve(base + "/apis/content.halo.run/v1alpha1/comments/" + root_id)
+        resource = base + "/apis/content.halo.run/v1alpha1/comments/" + root_id
+        assert console.goto(article + "#post-comment").ok
+        editor = console.locator("[data-blog-comment]")
+        entry = editor.locator(".wl-card-item").filter(has_text="博客访客").first
+        expect(entry.locator(".wl-waiting").first).to_be_disabled()
+        expect(editor.locator(".wl-card-item").filter(has_text="测试友邻")).to_have_count(0)
+        with console.expect_response(lambda r: r.url == resource and r.request.method == "PATCH") as approved:
+            entry.locator(".wl-approved").first.click()
+        assert approved.value.ok, approved.value.status
         visitor.wait_for_function("async url => (await (await fetch(url, {cache: 'no-store'})).json()).total === 1", arg=public + query)
         visitor.reload()
         wrap.scroll_into_view_if_needed()
@@ -88,17 +91,20 @@ def verify_blog_comments(console, visitor, base, publish):
         with visitor.expect_response(lambda r: r.url == public + "/" + root_id + "/reply" and r.request.method == "POST") as responded:
             wrap.get_by_role("button", name="提交", exact=True).click()
         assert responded.value.ok, responded.value.text()
+        assert responded.value.json()["spec"]["approved"] is False
+        assert not visitor.request.get(public + "/" + root_id + "/reply").json()["items"]
         expect(card.locator(".wl-quote")).to_contain_text("这里是楼中楼")
         wrap.get_by_role("button", name="按正序").click()
         expect(wrap.locator(".wl-sort .active")).to_have_text("按正序")
         expect(wrap.locator(".wl-edit")).to_have_count(0)
 
-        assert console.goto(article + "#post-comment").ok
-        editor = console.locator("[data-blog-comment]")
-        entry = editor.locator(".wl-card-item").filter(has_text="博客访客").first
-        entry.get_by_role("button", name="Edit comment").click()
+        assert console.reload().ok
+        pending_reply = entry.locator(".wl-quote .wl-card-item").filter(has_text="这里是楼中楼")
+        expect(pending_reply.locator(".wl-waiting")).to_be_disabled()
+        entry.get_by_role("button", name="Edit comment").first.click()
         draft = editor.locator(".wl-editor")
         expect(draft).to_have_value("论证 **重点**")
+        expect(editor.get_by_title("预览")).to_have_count(0)
         draft.fill("管理员已修改\n\n")
         draft.press("End")
         with console.expect_response("**/console.api.storage.halo.run/v1alpha1/attachments/-/upload") as attached:
@@ -107,7 +113,6 @@ def verify_blog_comments(console, visitor, base, publish):
         image_path = attached.value.json()["status"]["permalink"]
         assert image_path
         expect(draft).to_have_value(re.compile(re.escape(image_path)))
-        resource = base + "/apis/content.halo.run/v1alpha1/comments/" + root_id
         with console.expect_response(lambda r: r.url == resource and r.request.method == "PATCH") as edited:
             editor.get_by_role("button", name="提交", exact=True).click()
         assert edited.value.ok, edited.value.text()
@@ -116,14 +121,45 @@ def verify_blog_comments(console, visitor, base, publish):
         expect(picture).to_be_visible()
         assert picture.evaluate("image => image.decode().then(() => image.naturalWidth === 1)")
 
+        newer = visitor.request.post(public, data={
+            "subjectRef": created["spec"]["subjectRef"],
+            "raw": "较新的评论",
+            "content": "<p>较新的评论</p>",
+            "allowNotification": True,
+            "owner": {"displayName": "另一位访客", "email": "another-comment@example.invalid"},
+        })
+        assert newer.ok, newer.text()
+        console.reload()
+        other = editor.locator(".wl-card-item").filter(has_text="另一位访客").first
+        other_resource = base + "/apis/content.halo.run/v1alpha1/comments/" + newer.json()["metadata"]["name"]
+        with console.expect_response(lambda r: r.url == other_resource and r.request.method == "PATCH") as approved:
+            other.locator(".wl-approved").first.click()
+        assert approved.value.ok, approved.value.status
+        visitor.reload()
+        wrap.scroll_into_view_if_needed()
+        expect(wrap.locator(".wl-card-item").first).to_contain_text("另一位访客")
+
         with console.expect_response(lambda r: r.url == resource and r.request.method == "PATCH") as pinned:
             entry.locator(".wl-sticky").first.click()
         assert pinned.value.ok, pinned.value.status
         assert admin.get(resource).json()["spec"]["top"] is True
+        visitor.reload()
+        wrap.scroll_into_view_if_needed()
+        expect(wrap.locator(".wl-card-item").first).to_contain_text("博客访客")
+        wrap.get_by_role("button", name="按热度").click()
+        expect(wrap.locator(".wl-sort .active")).to_have_text("按热度")
+        expect(wrap.locator(".wl-card-item").first).to_contain_text("博客访客")
         with console.expect_response(lambda r: r.url == resource and r.request.method == "PATCH") as hidden:
             entry.locator(".wl-spam").first.click()
         assert hidden.value.ok, hidden.value.status
         assert admin.get(resource).json()["spec"]["hidden"] is True
+        visitor.reload()
+        wrap.scroll_into_view_if_needed()
+        expect(wrap.locator(".wl-card-item").first).to_contain_text("另一位访客")
+        expect(wrap.locator(".wl-card-item").filter(has_text="博客访客")).to_have_count(0)
+        console.reload()
+        expect(entry.locator(".wl-spam").first).to_be_disabled()
+        expect(pending_reply.locator(".wl-waiting")).to_be_disabled()
         with console.expect_response(lambda r: r.url == resource and r.request.method == "PATCH") as restored:
             entry.locator(".wl-approved").first.click()
         assert restored.value.ok, restored.value.status
@@ -134,7 +170,10 @@ def verify_blog_comments(console, visitor, base, publish):
         with console.expect_response(lambda r: r.url == resource and r.request.method == "DELETE") as deleted:
             entry.get_by_role("button", name="Delete comment").first.click()
         assert deleted.value.ok, deleted.value.text()
-        visitor.wait_for_function("async url => (await (await fetch(url, {cache: 'no-store'})).json()).total === 0", arg=public + query)
-        print("Blog comments: guest moderation, Markdown, reply, vote, order, authorized upload, edit, pin, hide, restore and delete verified.", flush=True)
+        visitor.wait_for_function("""async ({url, root}) => {
+            const response = await (await fetch(url, {cache: 'no-store'})).json();
+            return response.total === 1 && response.items.every(item => item.metadata.name !== root);
+        }""", arg={"url": public + query, "root": root_id})
+        print("Blog comments: pending roots and replies, preview markup filtering, upload, edit, pin, hidden reload, restore and delete verified.", flush=True)
     finally:
         assert admin.put(preferences, data=before, timeout=10000).ok

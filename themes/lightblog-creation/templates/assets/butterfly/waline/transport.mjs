@@ -30,9 +30,12 @@ function safeURL(value, {website = false} = {}) {
 }
 
 const allowed = new Set('P BR STRONG EM B I S DEL CODE PRE BLOCKQUOTE UL OL LI HR A IMG H1 H2 H3 H4 H5 H6 TABLE THEAD TBODY TR TH TD'.split(' '));
-const drop = new Set(['SCRIPT', 'STYLE', 'IFRAME', 'OBJECT', 'SVG', 'MATH', 'TEMPLATE']);
+const drop = new Set(['SCRIPT', 'STYLE', 'IFRAME', 'OBJECT', 'SVG', 'TEMPLATE', 'FORM']);
+const mathNamespace = 'http://www.w3.org/1998/Math/MathML';
+const mathTags = new Set('math semantics mrow mi mn mo ms mtext mfrac msqrt mroot mstyle mspace mpadded mphantom mfenced menclose mtable mtr mtd msub msup msubsup munder mover munderover mmultiscripts mprescripts none'.split(' '));
+const mathAttributes = new Set('display displaystyle scriptlevel mathvariant mathsize mathcolor mathbackground stretchy fence separator form lspace rspace width height depth accent accentunder linethickness rowspan columnspan rowalign columnalign rowspacing columnspacing notation movablelimits'.split(' '));
 
-function safeHTML(html, display = false) {
+function safeHTML(html, display = false, preview = false) {
   const source = document.createElement('template');
   source.innerHTML = html;
   const result = document.createElement('div');
@@ -40,6 +43,17 @@ function safeHTML(html, display = false) {
     for (const node of nodes) {
       if (node.nodeType === Node.TEXT_NODE) { destination.append(node.textContent); continue; }
       if (node.nodeType !== Node.ELEMENT_NODE || drop.has(node.tagName)) continue;
+      if (node.namespaceURI === mathNamespace) {
+        if (!preview || !mathTags.has(node.localName)) continue;
+        const math = document.createElementNS(mathNamespace, node.localName);
+        for (const {name, value} of node.attributes) {
+          if (mathAttributes.has(name)) math.setAttribute(name, value);
+        }
+        copy(node.childNodes, math);
+        destination.append(math);
+        continue;
+      }
+      if (node.namespaceURI !== 'http://www.w3.org/1999/xhtml') continue;
       if (!allowed.has(node.tagName)) { copy(node.childNodes, destination); continue; }
       const element = document.createElement(node.tagName === 'DEL' ? 's' : node.localName);
       if (node.tagName === 'A') {
@@ -63,9 +77,13 @@ function safeHTML(html, display = false) {
   return result.innerHTML;
 }
 
-async function read(path, params, signal) {
+export function sanitizeCommentPreview(html) {
+  return safeHTML(html, true, true);
+}
+
+async function read(path, params, signal, credentials = 'omit') {
   const query = new URLSearchParams(params);
-  const response = await browserFetch(path + '?' + query, {credentials: 'omit', headers: {Accept: 'application/json'}, signal});
+  const response = await browserFetch(path + '?' + query, {credentials, cache: 'no-store', headers: {Accept: 'application/json'}, signal});
   if (!response.ok) throw new Error('读取评论失败');
   return response.json();
 }
@@ -92,12 +110,46 @@ function display(record, root, previous) {
   return entry;
 }
 
+function consoleRecords(result, kind, matchesSubject) {
+  const items = result.items.flatMap(({[kind]: record, owner, stats}) => {
+    if (!record || record.metadata.deletionTimestamp || !matchesSubject(record.spec)) return [];
+    const siteOwner = record.spec.owner?.kind === 'User' &&
+      record.spec.owner.annotations?.['content.halo.run/site-owner'] === 'true';
+    return [{metadata: record.metadata, spec: record.spec, owner, stats, siteOwner}];
+  });
+  return {...result, items};
+}
+
+async function rootPage(query, signal) {
+  if (!settings.canManage) {
+    const params = new URLSearchParams({...query, sort: 'spec.top,desc'});
+    params.append('sort', query.sort);
+    return read(settings.comments, params, signal);
+  }
+  const {group, kind, name, page, size, sort} = query;
+  const params = new URLSearchParams({page, size, fieldSelector: `spec.subjectRef=${group}/${kind}/${name}`});
+  params.append('sort', 'spec.top,desc');
+  params.append('sort', sort);
+  const result = await read(settings.moderation + '/comments', params, signal, 'same-origin');
+  return consoleRecords(result, 'comment', ({subjectRef}) =>
+    Object.entries(settings.subject).every(([field, value]) => subjectRef?.[field] === value));
+}
+
+async function replyPage(commentName, page, signal) {
+  const size = 50;
+  if (!settings.canManage) {
+    return read(`${settings.comments}/${encodeURIComponent(commentName)}/reply`, {page, size}, signal);
+  }
+  const result = await read(settings.moderation + '/replies', {commentName, page, size}, signal, 'same-origin');
+  return consoleRecords(result, 'reply', spec => spec.commentName === commentName);
+}
+
 async function thread(record, signal) {
   const result = display(record);
-  let replies = record.replies;
-  const items = [...(replies?.items || [])];
-  while (replies?.hasNext) {
-    replies = await read(`${settings.comments}/${encodeURIComponent(result.objectId)}/reply`, {page: replies.page + 1, size: 50}, signal);
+  let replies = record.replies || await replyPage(result.objectId, 1, signal);
+  const items = [...replies.items];
+  while (replies.hasNext) {
+    replies = await replyPage(result.objectId, replies.page + 1, signal);
     items.push(...replies.items);
   }
   const previous = new Map(items.map(item => [item.metadata.name, (item.owner || item.spec.owner)?.displayName]));
@@ -116,17 +168,14 @@ async function list(params, signal) {
     const items = [];
     let batch;
     do {
-      batch = await read(settings.comments, {...query, page: (batch?.page || 0) + 1, size: 50, withReplies: false}, signal);
+      batch = await rootPage({...query, page: (batch?.page || 0) + 1, size: 50, withReplies: false}, signal);
       items.push(...batch.items);
     } while (batch.hasNext);
-    items.sort((a, b) => (b.stats?.upvote || 0) - (a.stats?.upvote || 0));
-    const entries = items.slice((page - 1) * size, page * size);
-    const populated = await Promise.all(entries.map(async entry => ({...entry,
-      replies: await read(`${settings.comments}/${encodeURIComponent(entry.metadata.name)}/reply`, {page: 1, size: 50}, signal),
-    })));
-    result = {items: populated, total: items.length};
+    items.sort((a, b) => Number(Boolean(b.spec.top)) - Number(Boolean(a.spec.top)) ||
+      (b.stats?.upvote || 0) - (a.stats?.upvote || 0));
+    result = {items: items.slice((page - 1) * size, page * size), total: items.length};
   } else {
-    result = await read(settings.comments, query, signal);
+    result = await rootPage(query, signal);
   }
   const data = await Promise.all(result.items.map(entry => thread(entry, signal)));
   return {data, count: result.total, totalPages: Math.ceil(result.total / size)};
