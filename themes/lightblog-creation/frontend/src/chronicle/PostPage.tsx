@@ -5,7 +5,8 @@ import "highlight.js/styles/atom-one-dark.css";
 import {ChronicleLayout} from "./Layout";
 import {I18nProvider, useI18n} from "./I18nContext";
 import {pageHref, postEndpoint} from "./routes";
-import {openProseFragment, prepareProse} from "./prose";
+import {openProseFragment, prepareProse, readingMinutes} from "./prose";
+import {chronicleDate} from "./records";
 
 const data = document.querySelector<HTMLTemplateElement>("#chronicle-data")!.dataset;
 const name = new URL(location.href).searchParams.get("entry");
@@ -110,8 +111,8 @@ function PostPage() {
   if (result.failed) return <div className="page-main-inner"><p className="page-lead">{zh ? "文章暂时无法读取。" : "The article could not be loaded."}</p>
     <button type="button" onClick={() => setRetry(n => n + 1)}>{zh ? "重试" : "Retry"}</button> {back}</div>;
   if (!original || !source) return <div className="page-main-inner"><p className="page-lead">{zh ? "未找到文章。" : "Post not found."}</p>{back}</div>;
-  const date = (original.spec.publishTime || original.metadata.creationTimestamp).slice(0, 10);
-  const modified = original.status.lastModifyTime?.slice(0, 10);
+  const date = chronicleDate(original.spec.publishTime || original.metadata.creationTimestamp);
+  const modified = chronicleDate(original.status.lastModifyTime);
   return <article className="page-main-inner post-page">
     {back}
     <header className="post-header">
@@ -119,7 +120,7 @@ function PostPage() {
       <div className="post-meta article-meta">
         <span>{modified && modified > date ? date + " / 修改于 " + modified : date}</span>
         <span>{source.words} {t("metaWords")}</span><span>{original.stats?.visit ?? 0} {t("metaReads")}</span>
-        <span>{t("metaMinutes")} {Math.max(1, Math.ceil(source.words / 300))} {t("metaMinSuffix")}</span>
+        <span>{t("metaMinutes")} {readingMinutes(source.words)} {t("metaMinSuffix")}</span>
       </div>
     </header>
     {english.failed && <p role="status">The translation could not be loaded. <button type="button" onClick={() => setRetry(n => n + 1)}>Retry</button></p>}

@@ -21,6 +21,8 @@ export function countWords(text) {
   return (separated.match(/[\p{L}\p{M}\p{N}]+/gu) || []).length;
 }
 
+export const readingMinutes = words => Math.max(1, Math.ceil(words / 300));
+
 export function prepareProse(html, base) {
   const template = document.createElement("template");
   template.innerHTML = html;

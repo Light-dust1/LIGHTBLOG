@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {localizedRecord, numberRecords} from "../frontend/src/chronicle/records.js";
+import {chronicleDate, localizedRecord, numberRecords} from "../frontend/src/chronicle/records.js";
+import {readingMinutes} from "../frontend/src/chronicle/prose.js";
+
+test("directory and reader metrics follow the Shanghai calendar and one reading rate", () => {
+  assert.equal(chronicleDate("2025-12-31T15:59:59Z"), "2025-12-31");
+  assert.equal(chronicleDate("2025-12-31T16:00:00Z"), "2026-01-01");
+  assert.equal(chronicleDate(null), "");
+  assert.deepEqual([0, 300, 301, 600, 601].map(readingMinutes), [1, 1, 2, 2, 3]);
+});
 
 test("record numbers follow publication dates and editorial slugs regardless of Halo list order", () => {
   const records = [

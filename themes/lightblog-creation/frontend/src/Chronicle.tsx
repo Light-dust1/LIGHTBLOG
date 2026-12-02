@@ -200,7 +200,7 @@ function ChroniclePages() {
   const entries = useMemo(() => originals.map(entry =>
     localizedRecord(entry, translations.get(entry.translation), lang)), [lang, translations]);
   return view === "archives" ? <ArchiveTimeline entries={entries} /> :
-    view === "articles" ? <ArticleDirectory entries={entries} /> : <HomePage entries={entries} />;
+    view === "articles" ? <ArticleDirectory entries={entries} posts={data.dataset.posts} /> : <HomePage entries={entries} />;
 }
 createRoot(document.querySelector("#chronicle-root")).render(
   <I18nProvider><ChronicleLayout view={view} site={data.dataset.site} home={data.dataset.home}>

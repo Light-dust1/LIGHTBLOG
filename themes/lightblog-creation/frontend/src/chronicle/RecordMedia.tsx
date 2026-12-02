@@ -1,6 +1,6 @@
 import {useEffect, useRef, useState} from "react";
 import {ArchiveImage} from "./ArchiveImage";
-import {prepareProse} from "./prose";
+import {prepareProse, readingMinutes} from "./prose";
 import {postEndpoint} from "./routes";
 
 export function RecordSnapshot({entry}) {
@@ -14,31 +14,35 @@ export function RecordSnapshot({entry}) {
   </div>;
 }
 
-const minutesByEndpoint = new Map<string, number>();
+const wordsByEndpoint = new Map<string, number>();
 
-export function ReadingTime({name, base, zh}) {
-  const marker = useRef<HTMLElement>(null);
+export function useReadingWords<Element extends HTMLElement>(base: string, name: string) {
+  const marker = useRef<Element>(null);
   const endpoint = postEndpoint(base, name);
-  const [minutes, setMinutes] = useState(() => minutesByEndpoint.get(endpoint));
+  const [result, setResult] = useState<{endpoint: string; words: number}>();
   useEffect(() => {
-    if (!endpoint || minutesByEndpoint.has(endpoint)) return;
+    if (!endpoint || wordsByEndpoint.has(endpoint)) return;
     const request = new AbortController();
     const observer = new IntersectionObserver(async entries => {
       if (!entries.some(entry => entry.isIntersecting)) return;
       observer.disconnect();
       try {
-        const response = await fetch(endpoint, {credentials: "omit", signal: request.signal});
+        const response = await fetch(endpoint, {credentials: "omit", cache: "no-store", signal: request.signal});
         if (!response.ok) return;
         const post = await response.json();
         if (!post.content || request.signal.aborted) return;
         const {words} = prepareProse(post.content.content, location.href);
-        const count = Math.max(1, Math.ceil(words / 300));
-        minutesByEndpoint.set(endpoint, count);
-        setMinutes(count);
-      } catch { /* The timeline remains readable if the full article is unavailable. */ }
+        wordsByEndpoint.set(endpoint, words);
+        setResult({endpoint, words});
+      } catch { /* Keep the list readable if the full article is unavailable. */ }
     }, {rootMargin: "600px"});
     observer.observe(marker.current!);
     return () => { observer.disconnect(); request.abort(); };
   }, [endpoint]);
-  return <><i ref={marker} />{minutes ?? "—"} {zh ? "分钟阅读" : "min read"}</>;
+  return {marker, words: result?.endpoint === endpoint ? result.words : (endpoint ? wordsByEndpoint.get(endpoint) : undefined)};
+}
+
+export function ReadingTime({name, base, zh}) {
+  const {marker, words} = useReadingWords<HTMLElement>(base, name);
+  return <><i ref={marker} />{words == null ? "—" : readingMinutes(words)} {zh ? "分钟阅读" : "min read"}</>;
 }

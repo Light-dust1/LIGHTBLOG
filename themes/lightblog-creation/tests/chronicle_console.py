@@ -1,4 +1,5 @@
 """Exercise the chronicle with articles authored in an isolated Halo instance."""
+import re
 from time import monotonic, sleep
 
 from playwright.sync_api import expect
@@ -14,7 +15,8 @@ def verify_chronicle(console, visitor, base, publish, category):
     json_patch = {"Content-Type": "application/json-patch+json"}
     body = ('<h2>文章章节</h2><p>当天的简报</p><pre><code class="language-javascript">const example = "&lt;Halo&gt;";</code></pre>'
             '<a href="https://example.org/notes" target="_blank">外部记录</a>')
-    publish("post", "Post", "posts", slug, "这一天的记录", body=body, categories=[folder], tags=[])
+    publish("post", "Post", "posts", slug, "这一天的记录", body=body, categories=[folder], tags=[],
+            publishTime="2025-12-31T16:30:00Z")
     publish("post", "Post", "posts", translation, "Chronicle translation", body='<p>The diary in English.</p>', categories=[], tags=[])
     console.goto(base + "/console/posts/editor?name=" + slug)
     console.get_by_role("button", name="设置", exact=True).click()
@@ -82,6 +84,7 @@ def verify_chronicle(console, visitor, base, publish, category):
     expect(visitor.get_by_role("dialog")).to_have_count(0)
     expect(card.locator(".record-image-button")).to_be_focused()
     expect(card.locator(".record-bottom")).to_contain_text("1 分钟阅读")
+    expect(card.locator("time")).to_have_attribute("datetime", "2026-01-01")
     visitor.get_by_role("button", name="Switch to English").click()
     visitor.get_by_role("searchbox").fill("旧版手记")
     expect(card.locator("h2")).to_have_text("Studio memories")
@@ -101,19 +104,35 @@ def verify_chronicle(console, visitor, base, publish, category):
         expect(visitor.locator(".prose p")).to_have_text("The diary in English.")
         visitor.reload()
         expect(visitor.locator(".post-title")).to_have_text("Chronicle translation")
+        meta = visitor.locator(".post-meta span")
+        expect(meta.first).to_contain_text("2026-01-01")
+        visible_words = meta.nth(1).text_content()
+        assert re.fullmatch(r"[1-9]\d* words", visible_words), visible_words
+        expected_time = meta.nth(3).text_content()
         visitor.locator(".post-back").click()
         expect(visitor.locator(".article-card h2")).to_have_text("Chronicle translation")
+        card_meta = visitor.locator(".article-card .article-meta span")
+        expect(card_meta).to_have_count(4)
+        expect(card_meta.first).to_have_text("2026-01-01")
+        expect(card_meta.nth(1)).to_have_text(visible_words)
+        expect(card_meta.nth(2)).to_have_text(re.compile(r"^\d+ reads$"))
+        expect(card_meta.nth(3)).to_have_text(expected_time)
         visitor.locator(".article-card").click()
         visitor.get_by_role("button", name="切换到中文").click()
         expect(visitor.locator(".post-title")).to_have_text("这一天的记录")
     article_url = visitor.url
     visitor.goto(article_url.replace("view=post", "view=archives"))
+    expect(visitor.locator(".timeline-year")).to_have_text("2026")
+    expect(visitor.locator(".timeline-date")).to_have_text("01-01")
     visitor.locator(".timeline-card").click()
     expect(visitor.locator(".post-title")).to_have_text("这一天的记录")
     visitor.goto(article_url.replace("entry=" + slug, "entry=" + translation))
     expect(visitor.locator(".page-lead")).to_have_text("未找到文章。")
     endpoint = "**/api.content.halo.run/v1alpha1/posts/" + slug + "*"
     visitor.route(endpoint, lambda r: r.fulfill(status=503))
+    visitor.goto(article_url.replace("view=post&entry=" + slug, "view=articles"))
+    expect(visitor.locator(".article-card h2")).to_have_text("这一天的记录")
+    expect(visitor.locator(".article-card .article-meta span").nth(1)).to_have_text("— 字")
     visitor.goto(article_url)
     expect(visitor.locator(".page-lead")).to_have_text("文章暂时无法读取。")
     visitor.unroute(endpoint)

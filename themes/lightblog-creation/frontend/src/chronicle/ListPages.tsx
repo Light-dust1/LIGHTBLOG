@@ -1,6 +1,8 @@
 import { Fragment, useMemo } from "react";
 import { useI18n } from "./I18nContext";
 import { useCardRandom } from "./useCardRandom";
+import { useReadingWords } from "./RecordMedia";
+import { readingMinutes } from "./prose";
 
 type Entry = {
   slug: string;
@@ -41,16 +43,24 @@ export function ArchiveTimeline({ entries }: { entries: Entry[] }) {
   </div>;
 }
 
-export function ArticleDirectory({ entries }: { entries: Entry[] }) {
+function ArticleMeta({entry, posts}: {entry: Entry; posts: string}) {
+  const { t } = useI18n();
+  const {marker, words} = useReadingWords<HTMLSpanElement>(posts, entry.slug);
+  return <div className="article-meta">
+    <span>{entry.date}</span><span ref={marker}>{words ?? "—"} {t("metaWords")}</span>
+    <span>{entry.visits} {t("metaReads")}</span>
+    <span>{t("metaMinutes")} {words == null ? "—" : readingMinutes(words)} {t("metaMinSuffix")}</span>
+  </div>;
+}
+
+export function ArticleDirectory({ entries, posts }: { entries: Entry[]; posts: string }) {
   const { t } = useI18n();
   return <div className="page-main-inner">
     <h1 className="page-title">{t("articlesTitle")}</h1>
     <div className="article-list">{entries.map(entry =>
       <a key={entry.slug} href={entry.href} className="article-card">
         <h2>{entry.title}</h2><p className="excerpt">{entry.summary}</p>
-        <div className="article-meta">
-          <span>{entry.date}</span><span>{entry.visits} {t("metaReads")}</span>
-        </div>
+        <ArticleMeta entry={entry} posts={posts} />
       </a>
     )}</div>
   </div>;
