@@ -24,8 +24,8 @@
   <img class="blog-header-cover" th:if="${post != null and not #strings.isEmpty(post.spec.cover)}" th:src="${post.spec.cover}" alt="">
   <nav id="nav"><span id="blog-info"><a class="nav-site-title" th:href="@{/(channel='blog')}"><span class="site-name" th:text="${site.title}"></span></a>
     <a th:if="${post != null}" class="nav-page-title" th:href="@{/(channel='blog')}"><span class="site-name" th:text="${post?.spec?.title ?: site.title}"></span><span class="site-name"><i class="fa-solid fa-circle-arrow-left"></i> 返回首页</span></a></span>
-    <div id="menus"><div id="search-button"><span class="site-page social-icon search" role="button" tabindex="0" aria-label="搜索文章"><i class="fas fa-search fa-fw"></i><span> 搜索</span></span></div>
-      <div th:replace="~{fragments/butterfly :: menus}"></div><div id="toggle-menu"><span class="site-page" role="button" tabindex="0" aria-label="菜单"><i class="fas fa-bars fa-fw"></i></span></div></div>
+    <div id="menus"><div id="search-button"><span class="site-page social-icon search" role="button" tabindex="0" aria-label="搜索文章"><i class="fas fa-search fa-fw"></i><span> 搜索</span></span></div><!--
+      --><div th:replace="~{fragments/butterfly :: menus}"></div><div id="toggle-menu"><span class="site-page" role="button" tabindex="0" aria-label="菜单"><i class="fas fa-bars fa-fw"></i></span></div></div>
   </nav>
   <th:block th:if="${post != null and not #strings.isEmpty(post.spec.cover)}"><div th:replace="~{fragments/butterfly :: postInfo}"></div></th:block>
 </header>
@@ -48,16 +48,16 @@
   <button id="go-up" type="button" title="回到顶部"><span class="scroll-percent"></span><i class="fas fa-arrow-up"></i></button>
 </div></div>
 </th:block>
-<div th:fragment="menus" class="menus_items">
-  <div class="menus_item"><a class="site-page" th:href="@{/(channel='blog')}"><i class="fa-fw fas fa-home"></i><span> Home</span></a></div>
-  <div class="menus_item"><a class="site-page" th:href="@{${site.routes.archivesUri}}"><i class="fa-fw fas fa-archive"></i><span> Archives</span></a></div>
-  <div class="menus_item"><a class="site-page" th:href="@{${site.routes.tagsUri}}"><i class="fa-fw fas fa-tags"></i><span> Tags</span></a></div>
-  <div class="menus_item"><a class="site-page" th:href="@{${site.routes.categoriesUri}}"><i class="fa-fw fas fa-folder-open"></i><span> Categories</span></a></div>
-  <div class="menus_item"><a class="site-page" th:href="@{/(channel='blog',view='links')}"><i class="fa-fw fas fa-link"></i><span> Link</span></a></div>
-  <div class="menus_item"><a class="site-page" th:href="@{/(channel='blog',view='notes')}"><i class="fa-fw fas fa-pen-nib"></i><span> Moments</span></a></div>
-  <div class="menus_item"><a class="site-page" th:href="@{/(channel='blog',view='bangumi')}"><i class="fa-fw fas fa-play-circle"></i><span> 追番</span></a></div>
-  <div class="menus_item"><a class="site-page" th:href="@{/(channel='blog',view='gallery')}"><i class="fa-fw fas fa-images"></i><span> 相册</span></a></div>
-</div>
+<!-- Adjacent inline menu nodes retain Butterfly's navigation widths and baselines. -->
+<div th:fragment="menus" class="menus_items"><div
+  class="menus_item"><a class="site-page" th:href="@{/(channel='blog')}"><i class="fa-fw fas fa-home"></i><span> Home</span></a></div><div
+  class="menus_item"><a class="site-page" th:href="@{${site.routes.archivesUri}}"><i class="fa-fw fas fa-archive"></i><span> Archives</span></a></div><div
+  class="menus_item"><a class="site-page" th:href="@{${site.routes.tagsUri}}"><i class="fa-fw fas fa-tags"></i><span> Tags</span></a></div><div
+  class="menus_item"><a class="site-page" th:href="@{${site.routes.categoriesUri}}"><i class="fa-fw fas fa-folder-open"></i><span> Categories</span></a></div><div
+  class="menus_item"><a class="site-page" th:href="@{/(channel='blog',view='links')}"><i class="fa-fw fas fa-link"></i><span> Link</span></a></div><div
+  class="menus_item"><a class="site-page" th:href="@{/(channel='blog',view='notes')}"><i class="fa-fw fas fa-pen-nib"></i><span> Moments</span></a></div><div
+  class="menus_item"><a class="site-page" th:href="@{/(channel='blog',view='bangumi')}"><i class="fa-fw fas fa-play-circle"></i><span> 追番</span></a></div><div
+  class="menus_item"><a class="site-page" th:href="@{/(channel='blog',view='gallery')}"><i class="fa-fw fas fa-images"></i><span> 相册</span></a></div></div>
 <div th:fragment="postInfo" id="post-info"
      th:with="published=${post.spec.publishTime}, modified=${post.status.lastModifyTime}, hasDate=${published != null or modified != null}">
   <h1 class="post-title" th:text="${post.spec.title}"></h1>
@@ -145,9 +145,12 @@
   </main><footer th:replace="~{fragments/butterfly :: blogFooter}"></footer>
 </th:block>
 <th:block th:fragment="blogFooter">
-<footer id="footer" style="background:transparent">
-  <div class="footer-other"><div class="footer-copyright"><span class="copyright" th:text="|© ${#temporals.year(#temporals.createNow())} By ${theme.config?.reader?.authorName ?: site.title}|"></span>
-    <span class="framework-info"><span>框架 </span><a href="https://www.halo.run/" target="_blank" rel="noopener" th:text="|Halo ${site.version}|"></a><span class="footer-separator">|</span><span>主题 </span><a href="https://github.com/jerryc127/hexo-theme-butterfly" target="_blank" rel="noopener">Butterfly</a></span></div>
+<footer id="footer" style="background:transparent"
+        th:with="currentYear=${#temporals.year(#temporals.createNow())}, launchDate=${theme.config?.reader?.blogStartDate},
+                 launchYear=${not #strings.isEmpty(launchDate) and #strings.length(launchDate) == 10 ? #strings.substring(launchDate,0,4) : null},
+                 since=${launchYear != null and (launchYear matches '[0-9]{4}') and launchYear < #strings.toString(currentYear) ? launchYear + ' - ' : ''}">
+  <div class="footer-other"><div class="footer-copyright"><span class="copyright">©&nbsp;<th:block th:text="|${since}${currentYear} By ${theme.config?.reader?.authorName ?: site.title}|"></th:block></span>
+    <span class="framework-info"><span>框架 </span><a href="https://www.halo.run/" th:text="|Halo ${site.version}|"></a><span class="footer-separator">|</span><span>主题 </span><a href="https://github.com/jerryc127/hexo-theme-butterfly">Butterfly</a></span></div>
     <div class="footer_custom_text" th:text="${theme.config?.exhibition?.footerNote ?: 'Hello,welcome to my blog!'}"></div></div>
   <halo:footer />
 </footer>

@@ -452,14 +452,15 @@ spec:
       formSchema:
         - $formkit: text
           name: authorName
-          label: 博客侧栏署名
+          label: 博客作者署名
+          help: 显示在博客侧栏和页脚。
         - $formkit: url
           name: followUrl
           label: 关注作者链接
         - $formkit: date
           name: blogStartDate
           label: 博客开站日期
-          help: 用于网站信息中的运行时间，留空时以最早公开文章的发布日期为准。
+          help: 用于网站信息中的运行时间和页脚年份范围。留空时运行时间使用最早公开文章的发布日期，页脚使用当前年份。
         - $formkit: text
           name: blogStatsEndpoint
           label: 博客附加统计接口
