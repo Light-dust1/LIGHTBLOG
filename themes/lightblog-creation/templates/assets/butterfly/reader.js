@@ -2,8 +2,15 @@
 (() => {
   const article = document.getElementById("article-container");
   const isPost = Boolean(document.getElementById("post"));
-  const linkAvatar = article?.querySelector("[data-blog-link-avatar]");
-  if (linkAvatar) linkAvatar.textContent = new URL(linkAvatar.textContent, linkAvatar.dataset.blogLinkAvatar || document.baseURI).href;
+  const friendCard = article?.querySelector(".flink-desc [data-blog-friend-card]");
+  if (friendCard) {
+    const reader = new URL(document.currentScript.src);
+    const formatter = new URL("../friend-card.mjs", reader);
+    formatter.search = reader.search;
+    import(formatter.href)
+      .then(({formatFriendCard}) => formatFriendCard(friendCard, document.baseURI))
+      .catch(() => {}); // The published field text remains visible if the formatter cannot load.
+  }
   for (const details of article?.querySelectorAll("details") || []) {
     const content = details.querySelector(':scope > [data-type="detailsContent"]');
     const summary = details.querySelector(":scope > summary");
@@ -110,7 +117,7 @@
   }
 
   const codeBlocks = [...(article?.querySelectorAll("pre > code:only-child") || [])]
-    .filter(code => !code.closest("figure.highlight"))
+    .filter(code => !code.hasAttribute("data-blog-friend-sample") && !code.closest("figure.highlight"))
     .map(code => ({ code, text: code.textContent }));
   if (codeBlocks.length) {
     const formatter = new URL("../blog-code.js", document.currentScript.src);

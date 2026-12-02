@@ -3,6 +3,7 @@ import { FiCopy, FiExternalLink } from "react-icons/fi";
 
 import FriendsApplicationBoard from "./FriendsApplicationBoard";
 import { createRoot } from "react-dom/client";
+import { formatFriendCard } from "../../templates/assets/friend-card.mjs";
 const winterSnowflakes = Array.from({ length: 42 }, (_, index) => {
   const left = (index * 17 + 5) % 100;
   const size = 0.92 + ((index * 7) % 10) / 10;
@@ -212,9 +213,7 @@ export function mountView() {
     desc: link.dataset.description,
     note: link.dataset.note
   }));
-  const copyBlock = shell.querySelector("[data-friend-card]").textContent.replace(
-    /^avatar: (.+)$/m, (_, avatar) => "avatar: " + new URL(avatar, document.baseURI).href
-  );
+  const copyBlock = formatFriendCard(shell.querySelector("[data-friend-card]"), document.baseURI);
   const board = document.querySelector("[data-friends-board]");
   const title = shell.querySelector("h1").textContent;
   const root = createRoot(shell);

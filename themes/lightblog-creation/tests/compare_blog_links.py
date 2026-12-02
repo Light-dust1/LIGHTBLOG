@@ -9,7 +9,9 @@ def measure(browser, url, width):
     try:
         assert page.goto(url, wait_until="load", timeout=35000).ok, url
         expect(page.locator(".flink h2")).to_have_text(["本站信息", "申请方法", "小伙伴们"])
+        page.evaluate("async () => { await window.blogCodeReady; }")
         expect(page.locator(".flink-desc > pre > code.hljs")).to_have_count(2)
+        expect(page.locator(".flink-desc figure.highlight")).to_have_count(0)
         page.evaluate("document.fonts.ready")
         return page.locator("#page").evaluate("""root => {
           const origin = root.getBoundingClientRect();

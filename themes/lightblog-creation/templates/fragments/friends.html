@@ -14,10 +14,10 @@
            th:target="${item.spec.target?.value}" th:text="${item.status.displayName}"></a>
       </div>
     </th:block>
-    <pre data-friend-card th:text="|name: ${site.title}
-desc: ${library?.bio ?: site.subtitle ?: ''}
-url: ${site.url}
-avatar: ${site.logo ?: #theme.assets('/covers/tide-avatar.webp')}|"></pre>
+    <pre data-friend-card>name: <span data-friend-field="name" th:text="${site.title}"></span>
+desc: <span data-friend-field="desc" th:text="${library?.bio ?: site.subtitle ?: ''}"></span>
+url: <span data-friend-field="url" th:text="${site.url}"></span>
+avatar: <span data-friend-field="avatar" th:text="${site.logo ?: #theme.assets('/covers/tide-avatar.webp')}"></span></pre>
   </main>
   <link rel="stylesheet" th:href="${#theme.assets('/friends.css')}">
   <div data-friends-board th:with="target=${singlePage ?: (#strings.isEmpty(library?.friendsCommentsPage) ? null : singlePageFinder.getByName(library.friendsCommentsPage))}"

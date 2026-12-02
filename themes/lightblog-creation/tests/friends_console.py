@@ -1,8 +1,74 @@
 """Exercise the public friend application form against a fresh Halo with real moderation."""
+import json
+import re
 from datetime import datetime, timezone
 from time import monotonic, sleep
 from urllib.parse import parse_qs, urlsplit
 from playwright.sync_api import expect
+
+
+def verify_friend_card_yaml(console, base):
+    url = base + "/?channel=friends"
+    blog_url = base + "/?channel=blog&view=links"
+    settings = base + "/apis/console.api.halo.run/v1alpha1/systemconfigs/basic"
+    original = console.request.get(settings).json()
+    title = "出版室: 日记"
+    bio = '第一行 "欢迎"\navatar: /readme-example.png'
+    avatar = "/themes/theme-lightblog-creation/assets/immersive/hero-1.webp?source=friend"
+    console.goto(base + "/console/creation-content")
+    console.get_by_role("link", name="个人栏目设置").click()
+    intro = console.locator("textarea[name=bio]")
+    original_intro = intro.input_value()
+
+    def save_intro(value):
+        intro.fill(value)
+        with console.expect_response(lambda r: r.request.method == "PUT" and "/themes/" in r.url) as result:
+            console.get_by_role("button", name="保存", exact=True).click()
+        assert result.value.ok
+
+    def wait_for_card(name, description):
+        console.wait_for_function("""async ([url, name, description]) => {
+            const response = await fetch(url, {cache: 'no-store', headers: {Accept: 'text/html'}});
+            const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+            return page.querySelector('[data-friend-field="name"]')?.textContent === name &&
+                page.querySelector('[data-friend-field="desc"]')?.textContent === description;
+        }""", arg=[url, name, description], polling=250, timeout=12000)
+
+    context = console.context.browser.new_context(permissions=["clipboard-read", "clipboard-write"],
+                                                   viewport={"width": 390, "height": 860})
+    try:
+        assert console.request.put(settings, data={**original, "title": title, "subtitle": "", "logo": avatar}).ok
+        save_intro(bio)
+        wait_for_card(title, bio)
+        page = context.new_page()
+        name = json.dumps(title, ensure_ascii=False)
+        description = json.dumps(bio, ensure_ascii=False)
+        expected = f"name: {name}\ndesc: {description}\nurl: {base}\navatar: {base}{avatar}"
+        page.goto(url, wait_until="domcontentloaded")
+        card = page.locator(".friends-winter-link-panel pre")
+        expect(card).to_have_text(expected)
+        copy = page.locator(".friends-winter-copy-button")
+        expect(copy).to_have_text("复制")
+        copy.click()
+        expect(copy).to_have_text("已复制")
+        clipboard = page.evaluate("navigator.clipboard.readText()").replace("\r\n", "\n")
+        assert clipboard == expected, (clipboard, expected)
+        page.set_viewport_size({"width": 1440, "height": 860})
+        with page.expect_response(re.compile(r"/assets/friend-card\.mjs\?v=[^&]+$")) as formatter:
+            assert page.goto(blog_url).ok
+        assert formatter.value.ok
+        page.evaluate("async () => { await window.blogCodeReady; }")
+        samples = page.locator(".flink-desc > pre > code.hljs")
+        expect(samples).to_have_count(2)
+        expect(samples.first).to_have_text(f"- name: {name}\n  url: {base}\n  desc: {description}\n  image: {base}{avatar}")
+        expect(page.locator(".flink-desc figure.highlight")).to_have_count(0)
+    finally:
+        context.close()
+        restored = console.request.put(settings, data=original)
+        save_intro(original_intro)
+        assert restored.ok
+        wait_for_card(original["title"], original_intro or original.get("subtitle") or "")
+    print("Friends YAML: configured punctuation and multiline text copied correctly; blog samples remained preformatted.", flush=True)
 
 
 def verify_guestbook_identity(console, base, publish):
@@ -181,4 +247,5 @@ def verify_friends(console, visitor, base, publish):
     expect(visitor.locator(".friends-comment-card").filter(has_text="账户友链申请")).to_contain_text("站长")
     assert admin.put(settings, data=original).ok
     print("Friends: visitor submission, private email, moderation, anonymous login prompt, signed nested replies and collapse passed.", flush=True)
+    verify_friend_card_yaml(console, base)
     verify_guestbook_identity(console, base, publish)

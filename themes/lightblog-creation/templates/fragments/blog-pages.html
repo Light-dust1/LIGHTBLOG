@@ -30,14 +30,14 @@
 <th:block th:fragment="links">
   <div class="container" id="article-container"><div class="flink">
     <h2 id="本站信息"><a class="headerlink" href="#本站信息" title="本站信息"></a>本站信息</h2>
-    <div class="flink-desc"><pre><code class="lang-yaml hljs language-yaml"><span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string" th:text="${site.title}"></span>
-  <span class="hljs-attr">url:</span> <span class="hljs-string" th:text="${site.url}"></span>
-  <span class="hljs-attr">desc:</span> <span class="hljs-string" th:text="${site.subtitle ?: library?.bio ?: ''}"></span>
-  <span class="hljs-attr">image:</span> <span class="hljs-string" th:data-blog-link-avatar="${site.url}" th:text="${site.logo ?: #theme.assets('/covers/tide-avatar.webp')}"></span>
+    <div class="flink-desc"><pre><code class="lang-yaml hljs language-yaml" data-blog-friend-sample data-blog-friend-card><span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string" data-friend-field="name" th:text="${site.title}"></span>
+  <span class="hljs-attr">url:</span> <span class="hljs-string" data-friend-field="url" th:text="${site.url}"></span>
+  <span class="hljs-attr">desc:</span> <span class="hljs-string" data-friend-field="desc" th:text="${site.subtitle ?: library?.bio ?: ''}"></span>
+  <span class="hljs-attr">image:</span> <span class="hljs-string" data-blog-link-avatar data-friend-field="image" th:text="${site.logo ?: #theme.assets('/covers/tide-avatar.webp')}"></span>
 </code></pre></div>
     <div class="flink-list"></div>
     <h2 id="申请方法"><a class="headerlink" href="#申请方法" title="申请方法"></a>申请方法</h2>
-    <div class="flink-desc"><p>添加本站后，在本页留言，格式如下：</p><pre><code class="lang-yaml hljs language-yaml"><span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-comment">#您的名字</span>
+    <div class="flink-desc"><p>添加本站后，在本页留言，格式如下：</p><pre><code class="lang-yaml hljs language-yaml" data-blog-friend-sample><span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-comment">#您的名字</span>
   <span class="hljs-attr">url:</span> <span class="hljs-comment">#您的网址</span>
   <span class="hljs-attr">desc:</span> <span class="hljs-comment">#简短描述</span>
   <span class="hljs-attr">image:</span> <span class="hljs-comment">#一张图片</span>
