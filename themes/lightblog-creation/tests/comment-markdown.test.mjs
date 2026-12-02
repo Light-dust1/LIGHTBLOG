@@ -337,3 +337,21 @@ test('published quotes resolve tabs before stripping list markers and retain lit
   assert.match(displayMarkdown(mixed), /^<p>普通<\/p>\n<blockquote>[\s\S]*?<code>引用代码\n<\/code>[\s\S]*?<code>&gt; \t真实制表符\n<\/code>/u);
   assert.equal(displayMarkdown('    > \t真实制表符'), '<pre><code>&gt; \t真实制表符\n</code></pre>\n');
 });
+
+test('published code fences recognize only matching closing markers and preserve the exact code', () => {
+  const closed = '~~~\n围栏正文\t \n~~~\t\n\n围栏后续';
+  assert.ok(usesDisplayMarkdown(closed));
+  assert.equal(markdown(closed), '<pre><code>围栏正文\t \n~~~\t\n\n围栏后续\n</code></pre>\n');
+  assert.equal(displayMarkdown(closed), '<pre><code>围栏正文\t \n</code></pre>\n<p>围栏后续</p>\n');
+  assert.equal(displayMarkdown('```\ncode\n```~\ntext\n```'), '<pre><code>code\n```~\ntext\n</code></pre>\n');
+  assert.match(displayMarkdown('- ```\n  one  \n  ```\u00a0\n\noutside'), /<pre><code>one  \n```\u00a0\n\n<\/code><\/pre>/u);
+  assert.match(displayMarkdown('- ```\n  one  '), /<pre><code>one  <\/code><\/pre>/u);
+  assert.match(displayMarkdown('- ```\n   \n   '), /<pre><code> \n<\/code><\/pre>/u);
+});
+
+test('published list text retains a nonbreaking space at the end of the item', () => {
+  const raw = '- 尾部空格\u00a0\n\n空格之后';
+  assert.ok(usesDisplayMarkdown(raw));
+  assert.equal(markdown(raw), '<ul>\n<li>尾部空格</li>\n</ul>\n<p>\u00a0</p>\n<p>空格之后</p>\n');
+  assert.equal(displayMarkdown(raw), '<ul>\n<li>尾部空格\u00a0</li>\n</ul>\n<p>空格之后</p>\n');
+});

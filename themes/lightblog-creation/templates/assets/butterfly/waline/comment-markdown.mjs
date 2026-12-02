@@ -208,27 +208,146 @@ function normalizeQuotedIndentation(raw, parser) {
   }).join('');
 }
 
+function removeCodeIndentation(line, indentation) {
+  let index = 0;
+  let column = 0;
+  while (column < indentation && (line[index] === ' ' || line[index] === '\t')) {
+    column += line[index] === '\t' ? 4 - column % 4 : 1;
+    index++;
+  }
+  return ' '.repeat(Math.max(0, column - indentation)) + line.slice(index);
+}
+
+const publishedFences = {
+  tokenizer: {
+    blockquote(source) {
+      const block = Object.getPrototypeOf(this).blockquote.call(this, source);
+      if (!block || !this.lexer.insideCommentList || !/^ {0,3}>[ \t]*\t/mu.test(block.raw)) return block;
+
+      // The quote tokenizer can expand a tab before the fence sees it. Preserve existing
+      // rendering when the closing boundary agrees and the original indentation is ambiguous.
+      for (const token of block.tokens) {
+        const fence = token.publishedFence;
+        if (fence?.indentation && fence.original !== undefined &&
+            token.text.replace(/\n$/u, '') !== fence.original.replace(/\n$/u, '')) {
+          token.text = fence.original;
+          token.publishedFence = undefined;
+        }
+      }
+      return block;
+    },
+    fences(source) {
+      const opener = /^( {0,3})(`{3,}|~{3,})([^\n]*)(?:\n|$)/u.exec(source);
+      if (!opener) return false;
+      const [opening, margin, marker, info] = opener;
+      if (marker[0] === '`' && info.includes('`')) return false;
+
+      const tail = source.slice(opening.length);
+      const closers = /^ {0,3}(`{3,}|~{3,})[ \t]*$/gmu;
+      let closing;
+      for (const match of tail.matchAll(closers)) {
+        if (!match[1].startsWith(marker)) continue;
+        closing = match;
+        break;
+      }
+      const raw = closing ? source.slice(0, opening.length + closing.index + closing[0].length) : source;
+      const text = closing ? tail.slice(0, closing.index) : tail;
+      const indentation = margin.length;
+      const content = indentation ? text.split('\n').map(line => removeCodeIndentation(line, indentation)).join('\n') : text;
+      const builtin = indentation ? Object.getPrototypeOf(this).fences.call(this, source) : undefined;
+      const original = builtin?.raw.trimEnd() === raw.trimEnd() && !closing?.[0].includes('\t') ? builtin.text : undefined;
+      const lang = info.trim().replace(this.rules.inline.anyPunctuation, '$1');
+      return {type: 'code', raw, text: content, lang, publishedFence: {closing: closing?.[0], indentation, hasBody: tail.length > 0, original}};
+    },
+  },
+  renderer: {
+    code(token) {
+      if (!token.publishedFence) return false;
+      const language = token.lang.match(/\S+/u)?.[0];
+      const escapedLanguage = language?.replace(/[<>"]|&(?!(?:#\d{1,7}|#[xX][a-f\d]{1,6}|\w+);)/giu, char => htmlEntities[char]);
+      const attribute = language ? ` class="language-${escapedLanguage}"` : '';
+      const text = token.text.replace(/[&<>"]/gu, char => htmlEntities[char]);
+      return `<pre><code${attribute}>${text}</code></pre>\n`;
+    },
+  },
+};
+
+function listItemIndentation(raw) {
+  const marker = /^( {0,3}(?:[-+*]|\d{1,9}[.)]))([ \t]*)/u.exec(raw);
+  if (!marker) return 0;
+  const [, bullet, padding] = marker;
+  let column = bullet.length;
+  for (const char of padding) column += char === '\t' ? 4 - column % 4 : 1;
+  const width = column - bullet.length;
+  return bullet.length + (width >= 1 && width <= 4 ? width : 1);
+}
+
+function restoreListFence(token, trailing, breaks, listIndentation, quoteDepth, markerOnly) {
+  const {closing, indentation, hasBody} = token.publishedFence;
+  if (closing) {
+    // A non-ASCII space makes a possible closing fence part of the code instead.
+    if (!/[^ \t]/u.test(trailing)) return false;
+    token.text += removeCodeIndentation(closing, indentation) + trailing;
+    token.publishedFence.closing = undefined;
+  } else if (hasBody && !markerOnly) {
+    token.text += trailing;
+  }
+  const lines = breaks.match(/^[ \t]*\n/gmu) ?? [];
+  // When the list ends at the opening marker, the first newline ends that marker.
+  if (!hasBody && !closing) lines.shift();
+  for (const line of quoteDepth ? lines.slice(0, 1) : lines) {
+    token.text += removeCodeIndentation(line, listIndentation + indentation);
+  }
+  return hasBody || Boolean(closing);
+}
+
 const publishedListContinuation = {
   tokenizer: {
     list(source) {
-      const list = literalLists.tokenizer.list.call(this, source);
+      const insideCommentList = this.lexer.insideCommentList;
+      let list;
+      this.lexer.insideCommentList = true;
+      try {
+        list = literalLists.tokenizer.list.call(this, source);
+      } finally {
+        this.lexer.insideCommentList = insideCommentList;
+      }
       if (!list) return;
-      const trailing = /^[^\S\n]+(?=\n|$)/u.exec(source.slice(list.raw.length))?.[0];
-      if (!trailing) return list;
+      const tail = source.slice(list.raw.length);
+      const trailing = /^[^\S\n]*(?=\n|$)/u.exec(tail)?.[0];
+      if (trailing === undefined || !tail) return list;
 
-      // Marked trims the last item before parsing it. Restore spaces that belong to a code line.
+      // Marked trims the final item before parsing it. Recover text that belongs inside the list.
       let last = list;
       let quoteDepth = 0;
+      let listIndentation = 0;
       while (last?.type === 'list' || last?.type === 'blockquote') {
-        if (last.type === 'blockquote') quoteDepth++;
-        const tokens = last.type === 'list' ? last.items.at(-1)?.tokens : last.tokens;
-        last = tokens?.at(-1);
+        if (last.type === 'blockquote') {
+          quoteDepth++;
+          last = last.tokens.at(-1);
+        } else {
+          const item = last.items.at(-1);
+          listIndentation += listItemIndentation(item.raw);
+          last = item.tokens.at(-1);
+        }
       }
-      if (last?.type !== 'code' || last.codeBlockStyle !== 'indented') return list;
       const lastLine = list.raw.slice(list.raw.lastIndexOf('\n') + 1);
-      if (/^[ \t>]*$/u.test(lastLine) && lastLine.replace(/[^>]/gu, '').length <= quoteDepth) return list;
+      const markerOnly = /^[ \t>]*$/u.test(lastLine) && lastLine.replace(/[^>]/gu, '').length <= quoteDepth;
+      if (last?.publishedFence) {
+        const breaks = tail.slice(trailing.length).match(/^(?:\n[ \t]*)+/u)?.[0] ?? '';
+        if (restoreListFence(last, trailing, breaks, listIndentation, quoteDepth, markerOnly)) list.raw += trailing;
+        return list;
+      }
+      if (!trailing || markerOnly) return list;
+      if (last?.type === 'code' && last.codeBlockStyle === 'indented') {
+        last.text = last.text.replace(/\n$/u, '') + trailing;
+      } else if ((last?.type === 'text' || last?.type === 'paragraph') && /[^ \t]/u.test(trailing)) {
+        const pending = this.lexer.inlineQueue.at(-1);
+        if (pending?.tokens !== last.tokens) return list;
+        last.text += trailing;
+        pending.src = last.text;
+      } else return list;
 
-      last.text = last.text.replace(/\n$/u, '') + trailing;
       list.raw += trailing;
       return list;
     },
@@ -318,10 +437,11 @@ export function createCommentMarkdown(MarkdownParser, mathExtensions, renderMath
   const previousNumbered = new MarkdownParser({breaks: true}, publicationScripts, literalLists);
   const stored = new MarkdownParser({breaks: true}, publicationScripts, literalLists, orderedContinuation);
   const displayed = new MarkdownParser({breaks: true}, publicationScripts, publicationPairs, literalLists, orderedContinuation,
-    publishedListContinuation, publishedTables, publishedWebLinks,
+    publishedListContinuation, publishedFences, publishedTables, publishedWebLinks,
     {extensions: mathExtensions(renderMath), walkTokens: applyPublicationTypography});
   return {
-    usesDisplayMarkdown: raw => /(?:^[ \t]|[ \t]$)/mu.test(raw) || quotedIndentationTab.test(raw) || hasIndentedListContinuation(raw) ||
+    usesDisplayMarkdown: raw => /(?:^[ \t]|[^\S\n]$)/mu.test(raw) || quotedIndentationTab.test(raw) || hasIndentedListContinuation(raw) ||
+      /^[ \t>]*(?:(?:[-+*]|\d{1,9}[.)])[ \t>]+)*(?:`{3,}|~{3,})/mu.test(raw) ||
       hasBorderlessTable.test(raw) || listMarkdown.test(raw) || numberedLine.test(raw) ||
       /[$~^'"]|!!|\((?:c|r|tm)\)/iu.test(raw) || rarePunctuation.test(raw) || hasCommentEmoji(raw) || hasPublishedLinkSyntax(raw),
     previousListMarkdown: raw => listMarkdown.test(raw) ? previous.parse(raw) : undefined,
@@ -354,7 +474,7 @@ function applyPublicationTypography(block) {
     }
     const last = block.tokens.at(-1);
     if (last?.type === 'text' && !last.escaped) {
-      const trailing = /[ \t]+$/u.exec(last.raw)?.[0];
+      const trailing = /[ \t\n]+$/u.exec(last.raw)?.[0];
       if (trailing && last.text.endsWith(trailing)) last.text = last.text.slice(0, -trailing.length);
     }
     formatInlineTypography(block.tokens, block.text);

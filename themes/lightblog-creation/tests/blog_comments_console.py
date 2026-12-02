@@ -26,6 +26,8 @@ COMMENT_TABLE = "表格前言\n| 单列表 |\n---\n首行\n| 次行 |"
 COMMENT_INDENTED_LIST = "- 列表正文\n      缩进续行\n  列表尾"
 COMMENT_INDENTED_CODE = "1. 代码条目\n       缩进文字  \n\n       代码甲  \n       代码乙  \n\n续接正文"
 COMMENT_QUOTED_TAB = "> - \t引文代码"
+COMMENT_NBSP_TAIL = "- 尾部空格\u00a0\n\n空格之后"
+COMMENT_FENCE_BOUNDARY = "~~~\n围栏正文\t \n~~~\t\n\n围栏后续"
 COUNT_REPLIES = (
     ("count-direct", 0, "直接回复", None, True, False),
     ("count-nested", 0, "嵌套回复", "count-direct", True, False),
@@ -139,7 +141,8 @@ def verify_blog_comments(console, visitor, base, publish):
                f"{COMMENT_TABLE}\n\n"
                f"{COMMENT_INDENTED_LIST}\n\n{COMMENT_INDENTED_CODE}\n\n{COMMENT_QUOTED_TAB}\n\n"
                f"新网址 <{LINK_PUNCTUATION_URL}> 和 <code>... -- 'box'</code>\n\n"
-               f"{COMMENT_TASK_LIST}\n\n{COMMENT_ORDERED_CONTINUATION}")
+               f"{COMMENT_TASK_LIST}\n\n{COMMENT_ORDERED_CONTINUATION}\n\n"
+               f"{COMMENT_NBSP_TAIL}\n\n{COMMENT_FENCE_BOUNDARY}")
         wrap.locator(".wl-editor").fill(raw)
         with visitor.expect_response(lambda r: r.url == public and r.request.method == "POST") as posted:
             wrap.get_by_role("button", name="提交", exact=True).click()
@@ -212,6 +215,9 @@ def verify_blog_comments(console, visitor, base, publish):
         expect(code_item.locator("p")).to_have_text("代码条目 缩进文字", use_inner_text=True)
         assert code_item.locator("pre code").text_content() == "代码甲  \n代码乙  \n"
         assert comment.locator("blockquote ul pre code").text_content() == "引文代码\n"
+        assert comment.locator("ul li").filter(has_text="尾部空格").text_content() == "尾部空格\u00a0"
+        assert comment.locator("pre code").filter(has_text="围栏正文").text_content() == "围栏正文\t \n"
+        expect(comment.get_by_text("围栏后续", exact=True)).to_have_count(1)
         expect(comment.get_by_role("heading", name="| 单列表 |")).to_have_count(0)
         expect(comment.locator("s")).to_have_text(["划掉", "删除"])
         expect(comment.locator("p").filter(has_text="剧透")).to_contain_text("a~删除~b")
@@ -239,7 +245,7 @@ def verify_blog_comments(console, visitor, base, publish):
         expect(tick_paragraph.locator("a")).to_have_count(1)
         expect(tick_paragraph).to_have_text(f"注释链接 {COMMENT_TICK_LINK}，略过 后续")
         expect(comment.get_by_role("link", name=LINK_PUNCTUATION_LABEL)).to_have_attribute("href", LINK_PUNCTUATION_URL)
-        expect(comment.locator("p").last.locator("code")).to_have_text("… – ‘box’")
+        expect(comment.locator("p").filter(has_text="新网址").locator("code")).to_have_text("… – ‘box’")
         expect(comment.locator("math")).to_have_count(2)
         expect(comment.locator("math msup mi")).to_have_text("x")
         expect(comment.locator('math[display="block"] mfrac mn')).to_have_text(["1", "2"])
