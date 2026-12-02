@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FiCornerUpLeft, FiSend } from "react-icons/fi";
 import { loadFriendsPage, submitFriendsComment, submitFriendsReply } from "./haloFriends.js";
 import EmojiPicker from "./EmojiPicker";
@@ -99,6 +99,15 @@ const CommentAvatar = ({ item, name, compact = false }) => {
 
 const FriendsApplicationBoard = ({ subject, canComment, accountOnly, guestbookUrl, siteTitle }) => {
   const loginUrl = "/login?" + new URLSearchParams({redirect_uri: location.pathname + location.search + "#friends-guestbook"});
+  const boardRef = useRef(null);
+
+  useEffect(() => {
+    // On a full navigation the native fragment lookup can finish before React mounts the board.
+    if (window.location.hash === "#friends-guestbook") {
+      boardRef.current?.scrollIntoView({block: "start", behavior: "instant"});
+    }
+  }, []);
+
   const [user, setUser] = useState(null);
   const [entries, setEntries] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -274,7 +283,7 @@ const FriendsApplicationBoard = ({ subject, canComment, accountOnly, guestbookUr
   const displayName = nameFromUser(user);
 
   return (
-    <section id="friends-guestbook" className="relative mx-auto max-w-5xl">
+    <section id="friends-guestbook" ref={boardRef} className="relative mx-auto max-w-5xl">
       <div className="border-b border-[#E7D8C7]/80 pb-5">
         <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
           <div>

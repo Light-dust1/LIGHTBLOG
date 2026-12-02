@@ -12,7 +12,7 @@ REFERENCE = "https://taozhiyy.top/"
 BLOG = "https://bistutzyy.github.io/"
 # A missing mapping remains visible in the report until its Halo entry point exists.
 PAGES = [
-    ("home", "/", "/", "#explore", ".about-image", ".source-lottery-section"),
+    ("home", "/", "/", "#explore", "#taoyao-screen-reveal", ".source-lottery-section"),
     ("profile", "/about", "/?channel=profile", ".page-header", ".hero-card", ".hero-motto", ".projects"),
     ("showcase-opencheck", "/about/projects/opencheck", "/?channel=profile&project=opencheck", "main", "h1"),
     ("summer-shelf", "/glimmer", "/?channel=glimmer", ".glimmer-page-hero", ".glimmer-albums", ".glimmer-notes"),
@@ -49,6 +49,8 @@ def collect(base, side, width, output):
         result = {}
         for name, remote, local, *selectors in PAGES:
             path = remote if side == "reference" else local
+            if name == "login" and side == "local":
+                selectors = ["#login-form", "#login-form input[name=username]"]
             if path is None:
                 result[name] = {"status": "unmapped"}
                 continue

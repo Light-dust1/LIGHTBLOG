@@ -1,14 +1,17 @@
 """Install the ZIP and verify saved settings on a fresh, disposable loopback Halo instance."""
 import argparse
 import secrets
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
 from profile_console import verify_profile
 from exhibition_console import verify_exhibition
+from access_console import verify_access
+from audit_public_pages import collect
 
 
-def verify(port, package):
+def verify(port, package, upgrade_from=None, audit_output=None):
     base = f"http://127.0.0.1:{port}"
     name = "theme-lightblog-creation"
     with sync_playwright() as playwright:
@@ -33,8 +36,13 @@ def verify(port, package):
         console.wait_for_url("**/console/**")
 
         api = base + "/apis/api.console.halo.run/v1alpha1/themes"
-        file = {"name": package.name, "mimeType": "application/zip", "buffer": package.read_bytes()}
-        assert context.request.post(api + "/install", multipart={"file": file}).ok
+        def upload(endpoint, source):
+            file = {"name": source.name, "mimeType": "application/zip", "buffer": source.read_bytes()}
+            response = context.request.post(endpoint, multipart={"file": file})
+            assert response.ok, response.text()
+            return response.json()
+
+        installed = upload(api + "/install", upgrade_from or package)
         assert context.request.put(f"{api}/{name}/activation").ok
         console.goto(base + "/console/creation-content")
         console.get_by_role("link", name="首页抽取机").click()
@@ -67,14 +75,55 @@ def verify(port, package):
         visitor.route("**/qa-visitor-network?*", lambda r: r.fulfill(json={"regionLabel":"测试地区"}))
         assert visitor.goto(base + "/").ok
         expect(visitor.locator(".visitor-network-chip--address")).to_have_text("测试地区")
+        if upgrade_from:
+            config = f"{api}/{name}/json-config"
+            before = context.request.get(config)
+            assert before.ok
+            pages = base + "/apis/api.console.halo.run/v1alpha1/singlepages"
+            migration_page = {"kind": "SinglePage", "apiVersion": "content.halo.run/v1alpha1",
+                              "metadata": {"name": "upgrade-qa"},
+                              "spec": {"title": "升级前发布的页面", "slug": "upgrade-qa",
+                                       "publish": False, "deleted": False, "visible": "PUBLIC",
+                                       "allowComment": True, "template": "page_profile.html",
+                                       "pinned": False, "priority": 0,
+                                       "excerpt": {"autoGenerate": True, "raw": ""}}}
+            body = "<p>升级前保存的正文</p>"
+            created = context.request.post(pages, data={"page": migration_page, "content": {
+                "raw": body, "content": body, "rawType": "HTML"}})
+            assert created.ok, created.text()
+            assert context.request.put(pages + "/upgrade-qa/publish").ok
+            visitor.goto(base + "/upgrade-qa")
+            expect(visitor.get_by_text("升级前保存的正文", exact=True)).to_be_visible()
+            upgraded = upload(f"{api}/{name}/upgrade", package)
+            assert upgraded["spec"]["version"] != installed["spec"]["version"]
+            console.reload()
+            expect(probe).to_have_value("/qa-visitor-network")
+            after = context.request.get(config)
+            assert after.ok and after.json() == before.json()
+            visitor.goto(base + "/")
+            expect(visitor.locator(".visitor-network-chip--address")).to_have_text("测试地区")
+            visitor.locator(".source-arcade-lever button").click()
+            expect(visitor.locator(".wallpaper-prize-card h3")).to_have_text(custom_title)
+            visitor.goto(base + "/upgrade-qa")
+            expect(visitor.get_by_text("升级前保存的正文", exact=True)).to_be_visible()
+            print("Theme upgrade: saved configuration, active homepage and published page preserved.", flush=True)
         verify_profile(console, visitor, base)
         verify_exhibition(console, visitor, base)
+        verify_access(console, browser, base, f"{api}/{name}", password)
         browser.close()
+    if audit_output:
+        audit_output.mkdir(parents=True, exist_ok=True)
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            audits = [pool.submit(collect, base, "local", width, audit_output) for width in (390, 1440)]
+            for audit in audits:
+                audit.result()
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("port", type=int)
     parser.add_argument("package", type=Path)
+    parser.add_argument("--upgrade-from", type=Path)
+    parser.add_argument("--audit-output", type=Path)
     args = parser.parse_args()
-    verify(args.port, args.package)
+    verify(args.port, args.package, args.upgrade_from, args.audit_output)
