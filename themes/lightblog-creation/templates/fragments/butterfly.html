@@ -45,7 +45,7 @@
 </div><div id="rightside-config-show">
   <button id="rightside-config" type="button" title="设置"><i class="fas fa-cog fa-spin"></i></button>
   <button th:if="${post != null}" hidden id="mobile-toc-button" type="button" class="close" title="目录"><i class="fas fa-list-ul"></i></button>
-  <a th:if="${post != null and site.comment.enable and post.spec.allowComment != false}" id="to_comment" href="#post-comment" title="直达评论"><i class="fas fa-comments"></i></a>
+  <a th:if="${blogPageHasComments == true or (post != null and site.comment.enable and post.spec.allowComment != false)}" id="to_comment" href="#post-comment" title="前往评论"><i class="fas fa-comments"></i></a>
   <button id="go-up" type="button" title="回到顶部"><span class="scroll-percent"></span><i class="fas fa-arrow-up"></i></button>
 </div></div>
 </th:block>

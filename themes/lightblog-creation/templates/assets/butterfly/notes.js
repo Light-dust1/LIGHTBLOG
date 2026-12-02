@@ -4,6 +4,53 @@
   const input = navigation?.querySelector('.shuoshuo-page-input');
   let pending;
   let invalidTimer;
+  let activeComment;
+
+  function closeComment() {
+    if (!activeComment) return;
+    const {button, container, request} = activeComment;
+    activeComment = undefined;
+    request.abort();
+    button.setAttribute('aria-expanded', 'false');
+    container.classList.add('no-comment');
+    container.replaceChildren();
+  }
+
+  async function openComment(button, reveal = false) {
+    const wasOpen = activeComment?.button === button;
+    closeComment();
+    if (wasOpen) return;
+    const template = button.closest('.shuoshuo-item').querySelector('[data-note-comment]');
+    const container = document.getElementById(button.getAttribute('aria-controls'));
+    const request = new AbortController();
+    activeComment = {button, container, request};
+    container.append(template.content.cloneNode(true));
+    container.classList.remove('no-comment');
+    button.setAttribute('aria-expanded', 'true');
+    const root = container.querySelector('[data-blog-comment]');
+    const url = new URL(location.href);
+    url.searchParams.delete('noteStep');
+    url.searchParams.set('notePage', notes.dataset.current);
+    url.searchParams.set('note', button.dataset.noteName);
+    url.hash = 'post-comment';
+    if (reveal) root.closest('#post-comment').scrollIntoView();
+    try {
+      const {mountComment} = await import(notes.dataset.commentLoader);
+      await mountComment(root, {signal: request.signal, returnTo: url.pathname + url.search + url.hash});
+    } catch (error) {
+      if (!request.signal.aborted) root.textContent = '评论组件暂时无法加载，请关闭后重试。';
+    }
+  }
+
+  if (notes.dataset.commentLoader) {
+    notes.addEventListener('click', event => {
+      const button = event.target.closest('.shuoshuo-comment-btn');
+      if (button) void openComment(button);
+    });
+    const name = new URL(location.href).searchParams.get('note');
+    const requested = name && [...notes.querySelectorAll('[data-note-name]')].find(button => button.dataset.noteName === name);
+    if (requested) void openComment(requested, location.hash === '#post-comment');
+  }
 
   const setDates = container => {
     for (const time of container.querySelectorAll('time.shuoshuo-date')) {
@@ -65,6 +112,7 @@
       if (next?.dataset.current !== String(page)) throw new Error('Invalid notes page');
       if (pending !== controller) return;
       const content = next.querySelector('#article-container');
+      closeComment();
       notes.querySelector('#article-container').replaceChildren(...content.children);
       notes.dataset.current = next.dataset.current;
       input.max = next.dataset.total;

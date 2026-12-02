@@ -78,10 +78,19 @@ def verify_blog_article_share(console, visitor, base, publish):
         console.locator(".select-container-dropdown:visible").get_by_text("隐藏", exact=True).click()
         console.get_by_role("dialog").get_by_role("button", name="保存", exact=True).click()
         console.wait_for_function("""async url => {
-            const post = await (await fetch(url)).json();
+            const response = await fetch(url, {cache: 'no-store'});
+            if (!response.ok) return false;
+            const post = await response.json();
             return post.metadata.annotations?.['lightblog.run/blog-copyright'] === 'hide';
         }""", arg=resource)
-        visitor.reload()
+        visitor.wait_for_function("""async url => {
+            const response = await fetch(url, {cache: 'no-store', headers: {Accept: 'text/html'}});
+            if (!response.ok) return false;
+            const html = new DOMParser().parseFromString(await response.text(), 'text/html');
+            return html.querySelector('#article-container') && !html.querySelector('.post-copyright');
+        }""", arg=visitor.url, polling=250, timeout=12000)
+        reload = visitor.reload()
+        assert reload and reload.ok, (reload.status if reload else None, visitor.url)
         expect(visitor.locator(".post-copyright")).to_have_count(0)
         check_share()
         assert visitor.evaluate("window.GLOBAL_CONFIG_SITE.pageType") == "post"

@@ -143,7 +143,7 @@ def verify_profile(console, visitor, base):
     verify_friends(console, visitor, base, publish)
     verify_blog_indexes(console, visitor, base, publish, category)
     verify_blog_search(console, visitor, base, publish)
-    verify_blog_pages(visitor, base, publish)
+    verify_blog_pages(console, visitor, base, publish)
     verify_blog_collections(console, visitor, base, publish)
     verify_blog_comments(console, visitor, base, publish)
     verify_gallery_reader(console, visitor, base, publish, category)

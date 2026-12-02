@@ -1,24 +1,34 @@
 const bridge = new URL('./halo', import.meta.url);
 const browserFetch = globalThis.fetch.bind(globalThis);
-let settings;
-const known = new Map();
-
-export const serverURL = bridge.href;
+const sessions = new Map();
+let serial = 0;
+let active;
 
 export function configure(config) {
-  settings = config;
-  known.clear();
+  const id = String(++serial);
+  const session = {settings: config, known: new Map()};
+  sessions.set(id, session);
+  active = session;
+  return {
+    serverURL: bridge.href + '/' + id,
+    close() {
+      sessions.delete(id);
+      if (active === session) active = undefined;
+    },
+  };
 }
 
 export function haloLogin() {
+  if (!active) return;
+  const {settings} = active;
   const url = new URL(settings.login, location.origin);
-  url.searchParams.set('redirect_uri', location.pathname + location.search + '#post-comment');
+  url.searchParams.set('redirect_uri', settings.returnTo || location.pathname + location.search + '#post-comment');
   location.assign(url);
   return new Promise(() => {});
 }
 
-export function haloLogout() { location.assign(settings.logout); }
-export function haloProfile() { location.assign(settings.profile); }
+export function haloLogout() { if (active) location.assign(active.settings.logout); }
+export function haloProfile() { if (active) location.assign(active.settings.profile); }
 
 function safeURL(value, {website = false} = {}) {
   if (typeof value !== 'string' || !value.trim()) return '';
@@ -127,7 +137,7 @@ async function read(path, params, signal, credentials = 'omit') {
   return response.json();
 }
 
-function display(record, root, previous) {
+function display({settings, known}, record, root, previous) {
   const {metadata, spec} = record;
   const id = metadata.name;
   const owner = record.owner || spec.owner;
@@ -160,7 +170,7 @@ function consoleRecords(result, kind, matchesSubject) {
   return {...result, items};
 }
 
-async function rootPage(query, signal) {
+async function rootPage({settings}, query, signal) {
   if (!settings.canManage) {
     const params = new URLSearchParams({...query, sort: 'spec.top,desc'});
     params.append('sort', query.sort);
@@ -175,7 +185,7 @@ async function rootPage(query, signal) {
     Object.entries(settings.subject).every(([field, value]) => subjectRef?.[field] === value));
 }
 
-async function replyPage(commentName, page, signal, size = 50) {
+async function replyPage({settings}, commentName, page, signal, size = 50) {
   if (!settings.canManage) {
     return read(`${settings.comments}/${encodeURIComponent(commentName)}/reply`, {page, size}, signal);
   }
@@ -183,35 +193,35 @@ async function replyPage(commentName, page, signal, size = 50) {
   return consoleRecords(result, 'reply', spec => spec.commentName === commentName);
 }
 
-async function thread(record, signal) {
-  const result = display(record);
-  let replies = record.replies || await replyPage(result.objectId, 1, signal);
+async function thread(session, record, signal) {
+  const result = display(session, record);
+  let replies = record.replies || await replyPage(session, result.objectId, 1, signal);
   const items = [...replies.items];
   while (replies.hasNext) {
-    replies = await replyPage(result.objectId, replies.page + 1, signal);
+    replies = await replyPage(session, result.objectId, replies.page + 1, signal);
     items.push(...replies.items);
   }
   const previous = new Map([[result.objectId, result.nick], ...items.map(item =>
     [item.metadata.name, (item.owner || item.spec.owner)?.displayName || '匿名'])]);
-  result.children = items.map(item => display(item, result.objectId, previous));
+  result.children = items.map(item => display(session, item, result.objectId, previous));
   return result;
 }
 
-async function allRootRecords(query, signal) {
+async function allRootRecords(session, query, signal) {
   const items = [];
   let batch;
   do {
-    batch = await rootPage({...query, page: (batch?.page || 0) + 1, size: 100, withReplies: false}, signal);
+    batch = await rootPage(session, {...query, page: (batch?.page || 0) + 1, size: 100, withReplies: false}, signal);
     items.push(...batch.items);
   } while (batch.hasNext);
   return items;
 }
 
-async function countComments(roots, data, signal) {
+async function countComments(session, roots, data, signal) {
   const displayed = new Map(data.map(item => [item.objectId, item.children.length]));
   const missing = [];
   let count = roots.length;
-  const statusKey = settings.canManage ? 'replyCount' : 'visibleReplyCount';
+  const statusKey = session.settings.canManage ? 'replyCount' : 'visibleReplyCount';
   for (const {metadata, status} of roots) {
     const id = metadata.name;
     const replies = displayed.get(id) ?? status?.[statusKey];
@@ -221,33 +231,33 @@ async function countComments(roots, data, signal) {
   // Older records can lack reconciled counters. Their first reply page still exposes the total.
   const batchSize = 10;
   for (let offset = 0; offset < missing.length; offset += batchSize) {
-    const pages = await Promise.all(missing.slice(offset, offset + batchSize).map(id => replyPage(id, 1, signal, 1)));
+    const pages = await Promise.all(missing.slice(offset, offset + batchSize).map(id => replyPage(session, id, 1, signal, 1)));
     count += pages.reduce((sum, page) => sum + page.total, 0);
   }
   return count;
 }
 
-async function list(params, signal) {
+async function list(session, params, signal) {
   const page = Math.max(1, Number(params.get('page')) || 1);
   const size = Math.min(100, Math.max(1, Number(params.get('pageSize')) || 10));
   const order = params.get('sortBy');
-  const query = {...settings.subject, size, page, withReplies: true, replySize: 50,
+  const query = {...session.settings.subject, size, page, withReplies: true, replySize: 50,
     sort: `spec.creationTime,${order === 'insertedAt_asc' ? 'asc' : 'desc'}`};
   let result;
   let summary;
   if (order === 'like_desc') {
-    summary = await allRootRecords(query, signal);
+    summary = await allRootRecords(session, query, signal);
     summary.sort((a, b) => Number(Boolean(b.spec.top)) - Number(Boolean(a.spec.top)) ||
       (b.stats?.upvote || 0) - (a.stats?.upvote || 0));
     result = {items: summary.slice((page - 1) * size, page * size), total: summary.length};
   } else {
-    result = await rootPage(query, signal);
+    result = await rootPage(session, query, signal);
   }
   const [data, roots] = await Promise.all([
-    Promise.all(result.items.map(entry => thread(entry, signal))),
-    summary ?? (result.total > result.items.length ? allRootRecords(query, signal) : result.items),
+    Promise.all(result.items.map(entry => thread(session, entry, signal))),
+    summary ?? (result.total > result.items.length ? allRootRecords(session, query, signal) : result.items),
   ]);
-  return {data, count: await countComments(roots, data, signal), totalPages: Math.ceil(roots.length / size)};
+  return {data, count: await countComments(session, roots, data, signal), totalPages: Math.ceil(roots.length / size)};
 }
 
 const reply = (data, errmsg) => Response.json(errmsg ? {errno: 1, errmsg} : {errno: 0, data});
@@ -267,7 +277,7 @@ async function send(path, body, method = 'POST') {
   return response;
 }
 
-async function manage(name, record, method, draft) {
+async function manage({settings, known}, name, record, method, draft) {
   const target = `${settings.commentResources}/${record.plural}/${encodeURIComponent(name)}`;
   if (method === 'DELETE') {
     await send(target, undefined, 'DELETE');
@@ -295,7 +305,8 @@ async function manage(name, record, method, draft) {
   return reply(fields.raw === undefined ? {} : {comment: safeHTML(spec.content || '', true), orig: spec.raw || ''});
 }
 
-async function submit(draft) {
+async function submit(session, draft) {
+  const {settings, known} = session;
   const raw = typeof draft.comment === 'string' ? draft.comment.trim() : '';
   if (!raw || draft.url !== settings.path) return reply(null, '请填写评论内容。');
   const content = safeHTML(settings.markdown(raw));
@@ -310,23 +321,25 @@ async function submit(draft) {
   if (root && known.get(draft.pid)?.root === root) payload.quoteReply = draft.pid;
   if (!root) payload.subjectRef = settings.subject;
   const response = await send(root ? `${settings.comments}/${encodeURIComponent(root)}/reply` : settings.comments, payload);
-  return reply(display(await response.json(), root));
+  return reply(display(session, await response.json(), root));
 }
 
 export async function walineFetch(input, init) {
   const url = new URL(input, location.href);
-  const start = bridge.pathname + '/api/';
-  if (url.origin !== bridge.origin || !url.pathname.startsWith(bridge.pathname + '/')) {
+  const base = bridge.pathname + '/';
+  if (url.origin !== bridge.origin || !url.pathname.startsWith(base)) {
     return browserFetch(input, {...init, credentials: 'omit', referrerPolicy: 'no-referrer'});
   }
-  if (!url.pathname.startsWith(start)) return reply(null, '请使用 Halo 登录。');
-  const resource = url.pathname.slice(start.length);
+  const [, id, resource] = /^(\d+)\/api\/(.+)$/.exec(url.pathname.slice(base.length)) || [];
+  const session = sessions.get(id);
+  if (!session) return reply(null, '评论区已关闭。');
+  const {settings, known} = session;
   const method = init?.method || 'GET';
   try {
     if (resource === 'comment' && method === 'GET' && url.searchParams.get('path') === settings.path) {
-      return reply(await list(url.searchParams, init?.signal));
+      return reply(await list(session, url.searchParams, init?.signal));
     }
-    if (resource === 'comment' && method === 'POST') return await submit(JSON.parse(init.body));
+    if (resource === 'comment' && method === 'POST') return await submit(session, JSON.parse(init.body));
     if (resource.startsWith('comment/') && (method === 'PUT' || method === 'DELETE')) {
       const name = decodeURIComponent(resource.slice('comment/'.length));
       const record = known.get(name);
@@ -336,7 +349,7 @@ export async function walineFetch(input, init) {
           {group: settings.subject.group, plural: record.plural, name});
         return reply({});
       }
-      if (record && settings.canManage) return await manage(name, record, method, draft);
+      if (record && settings.canManage) return await manage(session, name, record, method, draft);
     }
     return reply(null, '此操作请在 Halo 评论管理中处理。');
   } catch (error) {

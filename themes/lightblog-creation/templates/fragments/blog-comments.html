@@ -2,8 +2,14 @@
 <html xmlns:th="http://www.thymeleaf.org"><body>
 <th:block th:fragment="panel(kind, target)">
   <th:block th:if="${site.comment.enable and target != null and target.spec.allowComment != false}">
+    <th:block th:replace="~{fragments/blog-comments :: card(${kind}, ${target}, false)}"></th:block>
+    <link rel="stylesheet" th:href="${#theme.assets('/butterfly/waline/waline.css')}">
+    <script type="module" th:src="${#theme.assets('/butterfly/waline/mount.mjs')}"></script>
+  </th:block>
+</th:block>
+<th:block th:fragment="card(kind, target, inline)">
     <hr class="custom-hr">
-    <div id="post-comment">
+    <div id="post-comment" th:data-comment-manual="${inline ? 'true' : null}">
       <div class="comment-head"><div class="comment-headline"><i class="fas fa-comments fa-fw"></i><span> 评论</span></div></div>
       <div class="comment-wrap"><div><div id="waline-wrap" data-blog-comment
         th:data-comment-kind="${kind}" th:data-comment-name="${target.metadata.name}" th:data-account-only="${site.comment.systemUserOnly}"
@@ -15,8 +21,5 @@
         th:data-trackers="@{/apis/api.halo.run/v1alpha1/trackers}" th:data-login="@{/login}" th:data-logout="@{/logout}" th:data-profile="@{/uc/profile}"
         th:data-avatar="${site.logo ?: #theme.assets('/covers/tide-avatar.webp')}"></div></div></div>
     </div>
-    <link rel="stylesheet" th:href="${#theme.assets('/butterfly/waline/waline.css')}">
-    <script type="module" th:src="${#theme.assets('/butterfly/waline/mount.mjs')}"></script>
-  </th:block>
 </th:block>
 </body></html>

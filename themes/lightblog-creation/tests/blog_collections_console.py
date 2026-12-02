@@ -1,5 +1,6 @@
 """Exercise the shared Halo watchlist and published albums through Butterfly's blog navigation."""
 from playwright.sync_api import expect
+from blog_pages_console import expect_comment_jump
 
 
 def verify_blog_collections(console, visitor, base, publish):
@@ -16,10 +17,15 @@ def verify_blog_collections(console, visitor, base, publish):
     watchlist.extend({"title": f"在看 {i}", "status": "watching", "cover": cover} for i in range(2, 13))
     watchlist.extend([{"title": "期待作品", "status": "wanted"}, {"title": "已完成作品", "status": "watched"}])
     watchlist[0].pop("status", None)
-    assert api.put(config_url, data={**config, "collections": {**collections, "watchlist": watchlist}}).ok
+    comment_pages = {"blogBangumiCommentsPage": "bangumi-discussion", "blogGalleryCommentsPage": "gallery-discussion",
+                     "blogGalleryGroupCommentsPage": "album-list-discussion"}
+    for subject in comment_pages.values():
+        publish("page", "SinglePage", "singlepages", subject, "评论归属 " + subject)
+    assert api.put(config_url, data={**config, "collections": {**collections, **comment_pages, "watchlist": watchlist}}).ok
 
     assert visitor.goto(base + "/?channel=blog").ok
     visitor.locator("#nav").get_by_role("link", name="追番", exact=True).click()
+    expect_comment_jump(visitor, "SinglePage", "bangumi-discussion")
     bangumi = visitor.locator("[data-blog-bangumi]")
     expect(bangumi.get_by_role("tab", name="在看 (12)")).to_have_attribute("aria-selected", "true")
     active = bangumi.locator(".bangumi-show")
@@ -43,14 +49,17 @@ def verify_blog_collections(console, visitor, base, publish):
 
     visitor.evaluate("window.scrollTo({top: 0, behavior: 'instant'})")
     visitor.locator("#nav").get_by_role("link", name="相册", exact=True).click()
+    expect_comment_jump(visitor, "SinglePage", "gallery-discussion")
     group = visitor.locator(".gallery-group")
     expect(group).to_have_count(1)
     expect(group.locator(".gallery-group-name")).to_have_text("相册验收")
     expect(group.locator("img")).to_have_attribute("src", base + cover.replace("01.webp", "02.webp"))
     group.get_by_role("link", name="打开相册验收").click()
+    expect_comment_jump(visitor, "SinglePage", "album-list-discussion")
     book = visitor.get_by_role("link", name="打开四张照片")
     expect(book).to_be_visible()
     book.click()
+    expect_comment_jump(visitor, "Post", "glimmer-qa-album")
     expect(visitor.locator(".page-title")).to_have_text("四张照片")
     photographs = visitor.locator(".gallery-items img")
     expect(photographs).to_have_count(4)
@@ -63,6 +72,7 @@ def verify_blog_collections(console, visitor, base, publish):
     visitor.set_viewport_size({"width": 390, "height": 860})
     assert visitor.goto(base + "/?channel=blog&view=gallery-photo&entry=unpublished").ok
     expect(visitor.get_by_role("link", name="打开四张照片")).to_be_visible()
+    expect(visitor.locator("#to_comment")).to_have_count(0)
 
     for alias, expected in [("bangumis", "bangumi"), ("gallery/anime", "gallery-group"),
                             ("gallery/anime/glimmer-qa-album", "gallery-photo")]:
