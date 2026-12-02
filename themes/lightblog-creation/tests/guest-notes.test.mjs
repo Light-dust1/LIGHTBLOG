@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import test from "node:test";
 import {formatGuestbookTime, loadGuestbookViewer, loadGuestNotes, moderateGuestNote} from "../frontend/src/guestNotes.js";
 import {displayItem} from "../frontend/src/publicComments.js";
@@ -12,7 +13,8 @@ test("guest notes use the reference server's UTC+8 calendar day and year", () =>
 });
 
 test("guestbook flattens quoted children before siblings, including children from another page", async t => {
-  const row = (name, quoteReply) => ({metadata: {name}, spec: {raw: name, quoteReply}});
+  const row = (name, quoteReply) => ({metadata: {name}, spec: {raw: name, quoteReply,
+    ipAddress: "203.0.113.69", userAgent: "Test Agent"}});
   t.mock.method(globalThis, "fetch", async (url, options) => {
     assert.equal(options.credentials, "omit");
     if (url.includes("/root/reply")) return Response.json({items: [row("child", "first")]});
@@ -22,6 +24,7 @@ test("guestbook flattens quoted children before siblings, including children fro
   });
   const result = await loadGuestNotes("book", 1);
   assert.deepEqual(result.items.map(i => i.id), ["root", "first", "child", "sibling"]);
+  assert.ok(result.items.every(item => !("ipMasked" in item) && !("uaPrefix" in item) && !("userAgent" in item)));
   assert.equal(result.hasMore, false);
 });
 
@@ -55,6 +58,7 @@ test("guestbook grants review controls only to Halo comment managers", async t =
 
 test("managed notes limit both roots and paginated replies to the selected guestbook", async t => {
   const subject = {group: "content.halo.run", version: "v1alpha1", kind: "SinglePage", name: "book"};
+  const agent = "Guestbook QA 追番/1.0";
   const row = (id, fields) => ({metadata: {name: id}, spec: {raw: id, approved: true, ...fields}});
   t.mock.method(globalThis, "fetch", async (url, {credentials}) => {
     assert.equal(credentials, "same-origin");
@@ -62,13 +66,13 @@ test("managed notes limit both roots and paginated replies to the selected guest
     if (path.pathname.endsWith("/comments")) {
       assert.equal(path.searchParams.get("fieldSelector"), "spec.subjectRef=content.halo.run/SinglePage/book");
       return Response.json({items: [
-        {comment: row("root", {subjectRef: subject, hidden: true})},
+        {comment: row("root", {subjectRef: subject, hidden: true, ipAddress: "203.0.113.69:47442", userAgent: agent})},
         {comment: row("foreign", {subjectRef: {...subject, name: "other-page"}})},
       ]});
     }
     assert.equal(path.searchParams.get("commentName"), "root");
     if (path.searchParams.get("page") === "1") return Response.json({hasNext: true, items: [
-      {reply: row("first", {commentName: "root", approved: false})},
+      {reply: row("first", {commentName: "root", approved: false, ipAddress: "[2001:db8::1]:443"})},
       {reply: row("foreign-reply", {commentName: "foreign"})},
     ]});
     return Response.json({items: [{reply: row("second", {commentName: "root", quoteReply: "first"})}]});
@@ -77,6 +81,11 @@ test("managed notes limit both roots and paginated replies to the selected guest
   assert.deepEqual(notes.items.map(({id, status, rootId}) => [id, status, rootId]), [
     ["root", "hidden", "root"], ["first", "pending", "root"], ["second", "visible", "root"],
   ]);
+  const expected = createHash("sha256").update(`ua\0${agent}\0`).digest("hex").slice(0, 8);
+  assert.deepEqual(notes.items.map(({ipMasked, uaPrefix}) => [ipMasked, uaPrefix]), [
+    ["203.0.*.*", expected], ["ipv6:*", ""], ["", ""],
+  ]);
+  assert.ok(!JSON.stringify(notes).includes(agent));
 });
 
 test("moderation uses existing scoped comment and reply resources", async t => {

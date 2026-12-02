@@ -172,6 +172,12 @@ function GuestbookPage({ subject }) {
           )}
           {items.map((item) => {
             const tone = cardTone(item);
+            const visible = item.status === "visible";
+            const diagnostics = viewer?.canManage && [
+              !visible && `状态: ${item.status}`,
+              item.ipMasked && `IP ${item.ipMasked}`,
+              item.uaPrefix && `UA ${item.uaPrefix}…`,
+            ].filter(Boolean).join(" · ");
             return (
               <article
                 key={item.id}
@@ -185,7 +191,7 @@ function GuestbookPage({ subject }) {
               >
                 {viewer?.canManage && (
                   <div className="absolute right-3 top-3 flex gap-2">
-                    {item.status === "visible" && (
+                    {visible && (
                       <button type="button" disabled={moderating || pending} onClick={() => moderate(item, "hide")}
                         className="rounded-lg border border-[#F2E6C9] bg-white/90 px-2 py-1 text-[10px] font-semibold text-[#6B7280] hover:text-[#FF8FAB]">隐藏</button>
                     )}
@@ -207,8 +213,9 @@ function GuestbookPage({ subject }) {
                 <p className="mt-4 text-xs text-[#6B7280]">
                   {item.nickname} · {item.ipRegion || "未知地区"} · {item.createdAt}
                 </p>
-                {viewer?.canManage && item.status !== "visible" && (
-                  <p className="mt-2 text-[10px] uppercase tracking-wider text-[#9775FA]">状态: {item.status}</p>
+                {diagnostics && (
+                  <p data-guest-note-diagnostics className={clsx("mt-2 text-[10px]",
+                    visible ? "text-[#ADB5BD]" : "uppercase tracking-wider text-[#9775FA]")}>{diagnostics}</p>
                 )}
               </article>
             );

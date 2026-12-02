@@ -30,6 +30,28 @@ function matchingRecords(result, kind, matches) {
   });
 }
 
+function maskedAddress(value) {
+  const input = typeof value === "string" ? value.trim() : "";
+  if (!input) return "";
+  const socket = /^(?:\[([^\]]+)\]|([^:]+)):[^:]*$/.exec(input);
+  const host = socket ? socket[1] ?? socket[2] : input;
+  if (host.includes(":")) return "ipv6:*";
+  const octets = host.split(".");
+  if (octets.length === 4 && octets.every(octet => /^\d{1,3}$/.test(octet) && Number(octet) <= 255)) {
+    return `${octets[0]}.${octets[1]}.*.*`;
+  }
+  return "*";
+}
+
+async function guestNoteDiagnostics({ipAddress, userAgent}) {
+  const ipMasked = maskedAddress(ipAddress);
+  if (typeof userAgent !== "string" || !userAgent || !globalThis.crypto?.subtle) return {ipMasked, uaPrefix: ""};
+  // Match the reference's SHA-256 input and only retain the eight displayed hex digits.
+  const input = new TextEncoder().encode(`ua\0${userAgent}\0`);
+  const digest = await globalThis.crypto.subtle.digest("SHA-256", input).catch(() => null);
+  return {ipMasked, uaPrefix: digest ? Array.from(new Uint8Array(digest, 0, 4), byte => byte.toString(16).padStart(2, "0")).join("") : ""};
+}
+
 async function managedThreads(name, page, size, signal) {
   const subject = {...singlePage, name};
   const query = new URLSearchParams({page, size, sort: "spec.creationTime,desc",
@@ -37,7 +59,7 @@ async function managedThreads(name, page, size, signal) {
   const result = await readConsole(consoleApi + "/comments?" + query, signal);
   const roots = matchingRecords(result, "comment", spec =>
     Object.entries(subject).every(([key, value]) => spec?.subjectRef?.[key] === value));
-  const items = await Promise.all(roots.map(async root => {
+  const threads = await Promise.all(roots.map(async root => {
     const commentName = root.metadata.name;
     const replies = [];
     const query = new URLSearchParams({commentName, size, sort: "spec.creationTime,asc", page: 1});
@@ -48,9 +70,15 @@ async function managedThreads(name, page, size, signal) {
       hasNext = data.hasNext;
       if (hasNext) query.set("page", Number(query.get("page")) + 1);
     } while (hasNext);
-    return friendsThread(root, replies);
+    const diagnostics = await Promise.all([root, ...replies].map(async record =>
+      [record.metadata.name, await guestNoteDiagnostics(record.spec)]));
+    return {thread: friendsThread(root, replies), diagnostics};
   }));
-  return {items, hasMore: result.hasNext};
+  return {
+    items: threads.map(({thread}) => thread),
+    diagnostics: new Map(threads.flatMap(({diagnostics}) => diagnostics)),
+    hasMore: result.hasNext,
+  };
 }
 
 export async function moderateGuestNote(item, action, signal) {
@@ -85,6 +113,7 @@ export async function loadGuestNotes(name, page, signal, canManage = false) {
   const now = new Date();
   const items = result.items.flatMap(root => flattenGuestbookThreads([root]).map(item => ({
     ...item,
+    ...result.diagnostics?.get(item.id),
     rootId: root.id,
     createdAt: formatGuestbookTime(item.createdAt, now)
   })));
