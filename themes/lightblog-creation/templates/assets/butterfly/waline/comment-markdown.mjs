@@ -181,8 +181,31 @@ const orderedContinuation = {
 };
 
 function hasIndentedListContinuation(raw) {
-  return /^[ \t>]*(?:[-+*]|\d{1,9}[.)])[ \t]+[ \t>]*(?: {4}|\t)\S/mu.test(raw) ||
+  return /^[ \t>]*(?:[-+*]|\d{1,9}[.)])[ \t][ \t>]*(?: {4}|\t)\S/mu.test(raw) ||
     /^[ \t>]*(?:[-+*]|\d{1,9}[.)])[ \t]/mu.test(raw) && /^[ \t>]*(?: {4}|\t)\S/mu.test(raw);
+}
+
+const quotedIndentationTab = /^( {0,3}(?:(?:[-+*]|\d{1,9}[.)]) {1,4})?>(?: {0,4}(?:[-+*]|\d{1,9}[.)]))? {0,4})\t(?=[^\s>])/mu;
+const quotedIndentationTabs = new RegExp(quotedIndentationTab.source, 'gmu');
+const literalBlockSyntax = /[`<]|~{3}/u;
+
+function expandQuotedIndentation(source) {
+  return source.replace(quotedIndentationTabs, (_, beforeTab) => beforeTab + ' '.repeat(4 - beforeTab.length % 4));
+}
+
+function normalizeQuotedIndentation(raw, parser) {
+  if (!quotedIndentationTab.test(raw)) return raw;
+  // Count columns before Marked removes the outer quote or list marker.
+  if (!literalBlockSyntax.test(raw)) return expandQuotedIndentation(raw);
+
+  // Preserve literal tabs in code and HTML, even when other blocks in the comment contain quotes.
+  const source = raw.replace(/\r\n?/gu, '\n');
+  const blocks = parser.lexer(source);
+  if (blocks.map(block => block.raw).join('') !== source) return raw;
+  return blocks.map(({type, raw}) => {
+    if ((type === 'blockquote' || type === 'list') && !literalBlockSyntax.test(raw)) return expandQuotedIndentation(raw);
+    return raw;
+  }).join('');
 }
 
 const publishedListContinuation = {
@@ -233,7 +256,7 @@ const publishedListContinuation = {
       const text = `${previous.text}\n${continued}`;
       tokens.pop();
       inline.src = text;
-      return {type: 'text', raw, text, tokens: previous.tokens, indentedContinuation: true};
+      return {type: 'text', raw, text, tokens: previous.tokens};
     },
   }],
 };
@@ -298,12 +321,13 @@ export function createCommentMarkdown(MarkdownParser, mathExtensions, renderMath
     publishedListContinuation, publishedTables, publishedWebLinks,
     {extensions: mathExtensions(renderMath), walkTokens: applyPublicationTypography});
   return {
-    usesDisplayMarkdown: raw => hasIndentedListContinuation(raw) || hasBorderlessTable.test(raw) || listMarkdown.test(raw) || numberedLine.test(raw) ||
+    usesDisplayMarkdown: raw => /(?:^[ \t]|[ \t]$)/mu.test(raw) || quotedIndentationTab.test(raw) || hasIndentedListContinuation(raw) ||
+      hasBorderlessTable.test(raw) || listMarkdown.test(raw) || numberedLine.test(raw) ||
       /[$~^'"]|!!|\((?:c|r|tm)\)/iu.test(raw) || rarePunctuation.test(raw) || hasCommentEmoji(raw) || hasPublishedLinkSyntax(raw),
     previousListMarkdown: raw => listMarkdown.test(raw) ? previous.parse(raw) : undefined,
     previousNumberedMarkdown: raw => numberedLine.test(raw) ? previousNumbered.parse(raw) : undefined,
     markdown: raw => stored.parse(raw),
-    displayMarkdown: raw => displayed.parse(raw),
+    displayMarkdown: raw => displayed.parse(normalizeQuotedIndentation(raw, displayed)),
   };
 }
 
@@ -323,12 +347,15 @@ function applyPublicationTypography(block) {
   if (block.type === 'table') {
     for (const cell of [...block.header, ...block.rows.flat()]) formatInlineTypography(cell.tokens, cell.text);
   } else if (['paragraph', 'heading', 'text'].includes(block.type) && block.tokens) {
-    if (block.indentedContinuation) {
-      const last = block.tokens.at(-1);
-      if (last?.type === 'text' && !last.escaped) {
-        const trailing = /[ \t]+$/u.exec(last.raw)?.[0];
-        if (trailing && last.text.endsWith(trailing)) last.text = last.text.slice(0, -trailing.length);
-      }
+    const first = block.tokens[0];
+    if (first?.type === 'text' && !first.escaped) {
+      const leading = /^[ \t]+/u.exec(first.raw)?.[0];
+      if (leading && first.text.startsWith(leading)) first.text = first.text.slice(leading.length);
+    }
+    const last = block.tokens.at(-1);
+    if (last?.type === 'text' && !last.escaped) {
+      const trailing = /[ \t]+$/u.exec(last.raw)?.[0];
+      if (trailing && last.text.endsWith(trailing)) last.text = last.text.slice(0, -trailing.length);
     }
     formatInlineTypography(block.tokens, block.text);
   }

@@ -324,3 +324,16 @@ test('published list code preserves trailing spaces after an indented paragraph 
   assert.match(displayMarkdown(sameLine), /<pre><code>a\u00a0\n<\/code><\/pre>/u);
   assert.equal(displayMarkdown('- test\n      \u00a0run\n  afterwards'), '<ul>\n<li>test<br>\u00a0run<br>afterwards</li>\n</ul>\n');
 });
+
+test('published quotes resolve tabs before stripping list markers and retain literal tabs', () => {
+  const raw = '> - \t引用代码\n\n引文之后';
+  assert.ok(usesDisplayMarkdown(raw));
+  assert.equal(markdown(raw), '<blockquote>\n<ul>\n<li>引用代码</li>\n</ul>\n</blockquote>\n<p>引文之后</p>\n');
+  assert.match(displayMarkdown(raw), /<blockquote>\n<ul>\n<li><pre><code>引用代码\n<\/code><\/pre>/u);
+  const paragraph = '1. > - 引文\n   >   \n   >   \t正文';
+  assert.match(displayMarkdown(paragraph), /<p>引文<\/p>\n<p>正文<\/p>/u);
+  assert.doesNotMatch(displayMarkdown(paragraph), /<pre>/u);
+  const mixed = `普通  \r\n\r\n${raw.replaceAll('\n', '\r\n')}\r\n\r\n\`\`\`\r\n> \t真实制表符\r\n\`\`\``;
+  assert.match(displayMarkdown(mixed), /^<p>普通<\/p>\n<blockquote>[\s\S]*?<code>引用代码\n<\/code>[\s\S]*?<code>&gt; \t真实制表符\n<\/code>/u);
+  assert.equal(displayMarkdown('    > \t真实制表符'), '<pre><code>&gt; \t真实制表符\n</code></pre>\n');
+});
