@@ -79,11 +79,15 @@ def verify_blog_comments(console, visitor, base, publish):
           transport.search = new URL(loader).search;
           const {sanitizeCommentPreview} = await import(transport.href);
           return sanitizeCommentPreview(`<span style="color: #23AC69">outside</span><pre><code class="language-js"><span
-          style="color: #23AC69; position: fixed" onmouseover="void 0">bad</span><span style="color: #91C132">good</span></code></pre>`);
+          style="color: #23AC69; position: fixed" onmouseover="void 0">bad</span><span style="color: #91C132">good</span></code></pre>
+          <a href="javascript:void(0)" onclick="void 0" target="_blank">unsafe</a>`);
         }""")
-        assert cleaned == 'outside<pre><code class="language-js">bad<span style="color: #91C132">good</span></code></pre>'
+        assert cleaned == ('outside<pre><code class="language-js">bad<span style="color: #91C132">good</span></code></pre>\n'
+                           '          <a>unsafe</a>')
         wrap.get_by_title("预览").click()
-        raw = "论证 **重点**\n\n```js\nconst answer = 42;\n```"
+        external_url = "https://example.org/qa-comment-link"
+        raw = ('论证 **重点** 和 H<sub>2</sub>O、x<sup>2</sup>\n\n```js\nconst answer = 42;\n```\n\n'
+               f'[站外]({external_url} "引用资料") [站内](/archives) [正文](#article-container)')
         wrap.locator(".wl-editor").fill(raw)
         with visitor.expect_response(lambda r: r.url == public and r.request.method == "POST") as posted:
             wrap.get_by_role("button", name="提交", exact=True).click()
@@ -94,6 +98,8 @@ def verify_blog_comments(console, visitor, base, publish):
         assert not created["spec"]["approved"]
         assert "<strong>重点</strong>" in created["spec"]["content"]
         assert '<code class="language-js">' in created["spec"]["content"]
+        assert '<a href="#article-container">正文</a>' in created["spec"]["content"]
+        assert '<a href="/archives">站内</a>' in created["spec"]["content"]
         expect(wrap.locator(".wl-card-item").filter(has_text="博客访客")).to_contain_text("审核")
         query = f"?group=content.halo.run&version=v1alpha1&kind=Post&name={name}"
         listed = visitor.request.get(public + query)
@@ -115,6 +121,27 @@ def verify_blog_comments(console, visitor, base, publish):
         expect(card.locator("strong")).to_have_text("重点")
         expect(card.locator("pre code.language-js")).to_have_text("const answer = 42;")
         expect(card.locator(".wl-head a.wl-nick")).to_have_attribute("href", "https://example.org/")
+        comment = card.locator(".wl-content").first
+        expect(comment.locator("sub")).to_have_text("2")
+        expect(comment.locator("sup")).to_have_text("2")
+        external = comment.get_by_role("link", name="站外")
+        expect(external).to_have_attribute("title", "引用资料")
+        expect(external).to_have_attribute("target", "_blank")
+        expect(external).to_have_attribute("rel", "ugc nofollow noreferrer noopener")
+        expect(comment.get_by_role("link", name="站内")).to_have_attribute("target", "_blank")
+        visitor.context.route(external_url, lambda route: route.fulfill(
+            content_type="text/html; charset=utf-8", body="<p>评论引用测试</p>"))
+        try:
+            with visitor.expect_popup() as opened:
+                external.click()
+            popup = opened.value
+            expect(popup.locator("p")).to_have_text("评论引用测试")
+            assert popup.evaluate("window.opener === null") and visitor.url == article
+            popup.close()
+        finally:
+            visitor.context.unroute(external_url)
+        comment.get_by_role("link", name="正文").click()
+        visitor.wait_for_url(article + "#article-container")
         assert "blog-comment@example.invalid" not in visitor.request.get(public + query).text()
         with visitor.expect_response("**/trackers/upvote") as liked:
             card.locator(".wl-like").click()
@@ -162,7 +189,7 @@ def verify_blog_comments(console, visitor, base, publish):
         newer = visitor.request.post(public, data={
             "subjectRef": created["spec"]["subjectRef"],
             "raw": "较新的评论",
-            "content": "<p>较新的评论</p>",
+            "content": f'<p>较新的评论 <a href="{article}?preview-theme=old#article-container">历史页内链接</a></p>',
             "allowNotification": True,
             "owner": {"displayName": "另一位访客", "email": "another-comment@example.invalid"},
         })
@@ -176,6 +203,9 @@ def verify_blog_comments(console, visitor, base, publish):
         visitor.reload()
         wrap.scroll_into_view_if_needed()
         expect(wrap.locator(".wl-card-item").first).to_contain_text("另一位访客")
+        legacy_link = wrap.get_by_role("link", name="历史页内链接")
+        expect(legacy_link).to_have_attribute("href", "#article-container")
+        assert legacy_link.get_attribute("target") is None
 
         with console.expect_response(lambda r: r.url == resource and r.request.method == "PATCH") as pinned:
             entry.locator(".wl-sticky").first.click()

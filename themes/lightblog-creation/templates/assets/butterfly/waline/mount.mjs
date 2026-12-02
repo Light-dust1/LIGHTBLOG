@@ -6,8 +6,10 @@ async function load() {
   const [{init, haloUser, renderMarkdown}, {configure, serverURL}, {uploadCommentImage}] = await Promise.all([
     loadAsset('waline-halo.mjs'), loadAsset('transport.mjs'), loadAsset('attachment.mjs'),
   ]);
-  const {commentKind, commentName, comments, userEndpoint, login, logout, profile, trackers, avatar,
-    commentResources, moderation, attachmentConsole, attachmentUc} = root.dataset;
+  const {commentKind, commentName, login, logout, profile, avatar} = root.dataset;
+  // Halo adds the theme preview parameter to generated links. API bases only need their paths.
+  const apiPath = name => new URL(root.dataset[name], location.href).pathname;
+  const userEndpoint = apiPath('userEndpoint');
   const data = await fetch(userEndpoint, {headers: {Accept: 'application/json'}})
     .then(response => response.ok ? response.json() : null).catch(() => null);
   const account = data?.user;
@@ -20,13 +22,16 @@ async function load() {
     const actions = new Set(permissions?.uiPermissions || []);
     const can = name => actions.has('*') || actions.has(name);
     canManage = can('system:comments:manage');
-    uploadEndpoint = can('system:attachments:manage') ? attachmentConsole : can('uc:attachments:manage') ? attachmentUc : undefined;
+    uploadEndpoint = can('system:attachments:manage') ? apiPath('attachmentConsole') :
+      can('uc:attachments:manage') ? apiPath('attachmentUc') : undefined;
     haloUser.value = {token: 'halo-session', display_name: account.spec.displayName || account.metadata.name,
       url: '', email: account.spec.email || '', avatar: account.spec.avatar || avatar,
       type: canManage ? 'administrator' : undefined};
   }
   const path = '/' + commentKind + '/' + commentName;
-  configure({path, comments, login, logout, profile, trackers, avatar, user, canManage, commentResources, moderation,
+  configure({path, login, logout, profile, avatar, user, canManage,
+    comments: apiPath('comments'), trackers: apiPath('trackers'),
+    commentResources: apiPath('commentResources'), moderation: apiPath('moderation'),
     subject: {group: 'content.halo.run', version: 'v1alpha1', kind: commentKind, name: commentName},
     markdown: raw => renderMarkdown(raw, {emojiMap: {}, highlighter: null, texRenderer: null}),
   });

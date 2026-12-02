@@ -29,7 +29,7 @@ function safeURL(value, {website = false} = {}) {
   } catch { return ''; }
 }
 
-const allowed = new Set('P BR STRONG EM B I S DEL CODE PRE BLOCKQUOTE UL OL LI HR A IMG H1 H2 H3 H4 H5 H6 TABLE THEAD TBODY TR TH TD'.split(' '));
+const allowed = new Set('P BR STRONG EM B I S DEL SUB SUP CODE PRE BLOCKQUOTE UL OL LI HR A IMG H1 H2 H3 H4 H5 H6 TABLE THEAD TBODY TR TH TD'.split(' '));
 const drop = new Set(['SCRIPT', 'STYLE', 'IFRAME', 'OBJECT', 'SVG', 'TEMPLATE', 'FORM']);
 const mathNamespace = 'http://www.w3.org/1998/Math/MathML';
 const mathTags = new Set('math semantics mrow mi mn mo ms mtext mfrac msqrt mroot mstyle mspace mpadded mphantom mfenced menclose mtable mtr mtd msub msup msubsup munder mover munderover mmultiscripts mprescripts none'.split(' '));
@@ -37,6 +37,28 @@ const mathAttributes = new Set('display displaystyle scriptlevel mathvariant mat
 // Waline's built-in highlighter emits a single color per token.
 const tokenColor = /^color:\s*(#(?:23AC69|91C132|F19726|E8552D|1AAB8E|E1147F|2980C1|1BA1E6|9FA0A0|E30B20|A3338B)|slategray)\s*;?$/i;
 const codeLanguage = /^language-[a-z0-9_+.#-]+$/i;
+
+function commentLink(element, value, published) {
+  const href = value?.trim();
+  const safe = safeURL(href);
+  if (!safe) return;
+  element.setAttribute('href', href);
+  if (!published || href.startsWith('#')) return;
+
+  // Older versions stored fragments as absolute links, sometimes including the theme preview parameter.
+  const destination = new URL(safe);
+  const page = new URL(location.href);
+  if (destination.hash && destination.origin === page.origin && destination.pathname === page.pathname) {
+    destination.searchParams.delete('preview-theme');
+    page.searchParams.delete('preview-theme');
+    if (destination.search === page.search) {
+      element.setAttribute('href', destination.hash);
+      return;
+    }
+  }
+  element.target = '_blank';
+  element.rel = 'ugc nofollow noreferrer noopener';
+}
 
 function safeHTML(html, display = false, preview = false) {
   const source = document.createElement('template');
@@ -72,8 +94,7 @@ function safeHTML(html, display = false, preview = false) {
       const codeBlock = node.tagName === 'CODE' && destination.tagName === 'PRE';
       if (codeBlock && codeLanguage.test(node.className)) element.className = node.className;
       if (node.tagName === 'A') {
-        const href = safeURL(node.getAttribute('href'));
-        if (href) element.href = href;
+        commentLink(element, node.getAttribute('href'), display && !preview);
       }
       if (node.tagName === 'IMG') {
         const src = safeURL(node.getAttribute('src'));
@@ -83,6 +104,9 @@ function safeHTML(html, display = false, preview = false) {
         if (display && /^https:\/\/(?:cdn\.jsdelivr\.net\/npm|unpkg\.com)\/@waline\/emojis@1\.4\.0\/weibo\//.test(src)) {
           element.className = 'wl-emoji';
         }
+      }
+      if ((node.tagName === 'A' || node.tagName === 'IMG') && node.hasAttribute('title')) {
+        element.title = node.getAttribute('title');
       }
       copy(node.childNodes, element, inCode || codeBlock);
       destination.append(element);

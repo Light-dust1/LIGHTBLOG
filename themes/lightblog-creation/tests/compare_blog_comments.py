@@ -1,5 +1,6 @@
 """Compare the actual Waline composer and interactive preview with Butterfly's live Link page."""
 import argparse
+from contextlib import ExitStack
 from urllib.parse import parse_qs, urlsplit
 
 from playwright.sync_api import expect, sync_playwright
@@ -21,9 +22,22 @@ def measure(browser, url, width, reference):
                 route.fulfill(response=response, body=html)
 
             page.route(url, allow_guest_composer)
-        assert page.goto(url, wait_until="domcontentloaded", timeout=30000).ok
         wrap = page.locator("#waline-wrap")
-        wrap.scroll_into_view_if_needed()
+        preview = not reference and "preview-theme" in parse_qs(urlsplit(url).query)
+        with ExitStack() as waiting:
+            if preview:
+                response = waiting.enter_context(page.expect_response(lambda reply:
+                    urlsplit(reply.url).path.endswith("/apis/api.halo.run/v1alpha1/comments") and
+                    reply.request.method == "GET"))
+            assert page.goto(url, wait_until="domcontentloaded", timeout=30000).ok
+            wrap.scroll_into_view_if_needed()
+        if preview:
+            result = response.value
+            query = parse_qs(urlsplit(result.url).query)
+            assert result.ok and "items" in result.json(), (result.status, result.url)
+            assert query.get("group") == ["content.halo.run"] and "preview-theme" not in query, query
+            assert query.get("kind") == [wrap.get_attribute("data-comment-kind")], query
+            assert query.get("name") == [wrap.get_attribute("data-comment-name")], query
         panel = wrap.locator(".wl-panel").first
         expect(panel).to_be_visible()
         expect(panel.locator(".wl-header label")).to_have_text(["昵称", "邮箱", "网址"])
@@ -40,15 +54,20 @@ def measure(browser, url, width, reference):
                 ...[r.x-origin.x, r.y-origin.y, r.width, r.height].map(Math.round)];
             })];
         }""")
-        draft = "试试 **加粗**\n\n```js\nconst answer = 42;\n// sample\n```"
+        draft = ('试试 **加粗** 和 H<sub>2</sub>O、x<sup>2</sup>\n\n```js\nconst answer = 42;\n// sample\n```\n\n'
+                 '[站外](https://example.org/ "链接说明") [站内](/link/) [章节](#part "页内")')
         editor.fill(draft)
         panel.get_by_title("预览").click()
         expect(panel.locator(".wl-preview strong")).to_have_text("加粗")
+        expect(panel.locator(".wl-preview sub")).to_have_text("2")
+        expect(panel.locator(".wl-preview sup")).to_have_text("2")
         code = panel.locator(".wl-preview pre code")
         expect(code).to_have_class("language-js")
         expect(code.locator("span")).to_have_count(4)
         layout.append(code.evaluate("""code => [code.className, code.textContent,
           ...[...code.querySelectorAll('span')].map(token => [token.textContent, getComputedStyle(token).color])]"""))
+        layout.append(panel.locator(".wl-preview a").evaluate_all("""links => links.map(link =>
+          [link.textContent, link.getAttribute('href'), link.title, link.target, link.rel])"""))
         panel.get_by_title("预览").click()
         expect(editor).to_have_value(draft)
         heading = wrap.locator(".wl-sort")
@@ -134,7 +153,7 @@ if __name__ == "__main__":
             reference = measure(browser, args.reference, width, True)
             local = measure(browser, args.local, width, False)
             assert reference == local, (width, [(a, b) for a, b in zip(reference, local) if a != b])
-            print(width, "Waline composer layout, Markdown and code preview, and sorting matched", flush=True)
+            print(width, "Waline composer layout, Markdown, code and link preview, and sorting matched", flush=True)
             if args.pagination_url:
                 reference = pagination(browser, args.reference, width, True)
                 local = pagination(browser, args.pagination_url, width, False)
