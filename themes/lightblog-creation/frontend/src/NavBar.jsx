@@ -27,6 +27,13 @@ const NavBar = ({ navLinks, logoSrc, loopAudioSrc, content, navigate }) => {
   const closeBtnRef = useRef(null);
   const consoleTriggerRef = useRef(null);
   const audioRequestedRef = useRef(false);
+  const drawerTimerRef = useRef(null);
+  const drawerFrameRef = useRef(null);
+
+  const cancelDrawerTransition = useCallback(() => {
+    window.clearTimeout(drawerTimerRef.current);
+    cancelAnimationFrame(drawerFrameRef.current);
+  }, []);
 
   // Halo renders a new document for each personal column. Carry the current track across that navigation.
   useEffect(() => {
@@ -104,6 +111,7 @@ const NavBar = ({ navLinks, logoSrc, loopAudioSrc, content, navigate }) => {
 
   const openConsole = () => {
     if (!window.matchMedia("(min-width: 768px)").matches) return;
+    cancelDrawerTransition();
     setDrawerVisible(false);
     setMobileOpen(false);
     setDrawerMounted(false);
@@ -122,23 +130,25 @@ const NavBar = ({ navLinks, logoSrc, loopAudioSrc, content, navigate }) => {
   const navTheme = {profile:"about", glimmer:"moments", album:"gallery", videos:"bili", friends:"friends", guestbook:"guestbook"}[content.channel] || "dark";
   const isLightNav = navTheme !== "dark";
   const closeMobile = useCallback(() => {
+    cancelDrawerTransition();
     setDrawerVisible(false);
     menuBtnRef.current?.focus();
-    window.setTimeout(() => {
+    drawerTimerRef.current = window.setTimeout(() => {
       setMobileOpen(false);
       setDrawerMounted(false);
       document.body.style.overflow = "";
     }, DRAWER_MS);
-  }, []);
+  }, [cancelDrawerTransition]);
 
   const openMobile = useCallback(() => {
+    cancelDrawerTransition();
     setMobileOpen(true);
     setDrawerMounted(true);
     document.body.style.overflow = "hidden";
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => setDrawerVisible(true));
+    drawerFrameRef.current = requestAnimationFrame(() => {
+      drawerFrameRef.current = requestAnimationFrame(() => setDrawerVisible(true));
     });
-  }, []);
+  }, [cancelDrawerTransition]);
 
   const toggleAudioIndicator = () => {
     const playing = !isAudioPlaying;
@@ -153,7 +163,8 @@ const NavBar = ({ navLinks, logoSrc, loopAudioSrc, content, navigate }) => {
     setDrawerMounted(false);
     setConsoleOpen(false);
     document.body.style.overflow = "";
-  }, [content.channel]);
+    return cancelDrawerTransition;
+  }, [content.channel, cancelDrawerTransition]);
 
   useEffect(() => {
     const desktop = window.matchMedia("(min-width: 768px)");
@@ -230,11 +241,13 @@ const NavBar = ({ navLinks, logoSrc, loopAudioSrc, content, navigate }) => {
     ? item.channel === content.channel || (item.channel === "glimmer" && content.channel === "album")
     : item.to && new URL(item.to, location.href).href === location.href;
   const handleNavClick = (event, item) => {
-    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || item.target === "_blank") return;
+    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey ||
+      (item.target && item.target !== "_self")) return;
     const destination = new URL(item.to, location.href);
-    if (destination.href === location.href) {
+    if (destination.origin === location.origin && destination.pathname === location.pathname &&
+      destination.search === location.search && !destination.hash) {
       event.preventDefault();
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      navigate(destination);
     }
   };
 

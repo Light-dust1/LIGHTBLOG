@@ -11,6 +11,7 @@ from profile_console import verify_profile
 from exhibition_console import verify_exhibition
 from access_console import verify_access
 from audit_public_pages import collect
+from compare_home_history import verify_home_cancels_pending_navigation, verify_home_fragment
 
 
 def verify(port, package, upgrade_from=None, audit_output=None):
@@ -133,6 +134,12 @@ def verify(port, package, upgrade_from=None, audit_output=None):
             expect(visitor.get_by_text("升级前保存的正文", exact=True)).to_be_visible()
             check_asset_version(["home-motion.css", "personal.js", "seasonal.css"])
             print("Theme upgrade: settings and published content preserved, homepage and personal assets versioned once.", flush=True)
+        for width in (390, 1440):
+            verify_home_fragment(browser, base + "/", width)
+            verify_home_cancels_pending_navigation(browser, base + "/", width)
+        verify_home_cancels_pending_navigation(browser, base + "/", 1440, to_draw=True)
+        print("Immersive navigation: HOME from the draw anchor kept the cover and player, and cancelled a pending page.",
+              flush=True)
         verify_profile(console, visitor, base)
         verify_exhibition(console, visitor, base)
         verify_access(console, browser, base, f"{api}/{name}", password)

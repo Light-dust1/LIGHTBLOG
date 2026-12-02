@@ -1,7 +1,6 @@
 """Exercise immersion navigation and audio on the active Halo theme and reference site."""
 import argparse
-import re
-from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+from urllib.parse import parse_qsl, urlencode, urlsplit
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -15,6 +14,16 @@ def open_profile(page, width):
     expect(page.locator(".about-route-page").first).to_be_visible()
 
 
+def select_home(page, width, *, logo=False):
+    if logo:
+        page.locator('nav .nav-left-tools a[aria-label="Home"]').click()
+    elif width < 768:
+        page.get_by_role("button", name="打开导航菜单").click()
+        page.locator(".nav-mobile-link").filter(has_text="HOME").click()
+    else:
+        page.locator("nav .nav-hover-btn").filter(has_text="HOME").click()
+
+
 def audio_time(page):
     return page.locator("nav audio").evaluate("audio => audio.currentTime")
 
@@ -24,27 +33,9 @@ def wait_for_audio(page, time):
                            "return audio && !audio.paused && audio.currentTime > time; }", arg=time)
 
 
-def mount_preview(page, url, theme):
-    if not theme:
-        return
-    origin = urlsplit(url)._replace(path="", query="", fragment="").geturl()
-
-    def preview(route):
-        if route.request.resource_type != "document":
-            route.continue_()
-            return
-        request = urlsplit(route.request.url)
-        query = dict(parse_qsl(request.query, keep_blank_values=True))
-        query["preview-theme"] = theme
-        route.fulfill(response=route.fetch(url=urlunsplit(request._replace(query=urlencode(query)))))
-
-    page.route(re.compile(r"^" + re.escape(origin) + r"/"), preview)
-
-
-def compare_history(browser, url, width, theme=None):
+def compare_history(browser, url, width):
     page = browser.new_page(viewport={"width": width, "height": 860}, has_touch=width < 768)
     page.add_init_script("Math.random = () => 0.70")
-    mount_preview(page, url, theme)
     track = page.locator("nav button:has(audio)")
     cover = page.locator("[data-home-cover]")
     try:
@@ -81,9 +72,8 @@ def compare_history(browser, url, width, theme=None):
         page.close()
 
 
-def verify_route_scroll(browser, url, width, theme=None):
+def verify_route_scroll(browser, url, width):
     page = browser.new_page(viewport={"width": width, "height": 860}, has_touch=width < 768)
-    mount_preview(page, url, theme)
     try:
         assert page.goto(url, wait_until="domcontentloaded").ok
         expect(page.locator("[data-home-cover]")).to_have_count(1)
@@ -100,9 +90,8 @@ def verify_route_scroll(browser, url, width, theme=None):
         page.close()
 
 
-def verify_autoplay_denial(browser, url, width, theme=None):
+def verify_autoplay_denial(browser, url, width):
     page = browser.new_page(viewport={"width": width, "height": 860}, has_touch=width < 768)
-    mount_preview(page, url, theme)
     # Simulate a failed partial request and exercise the normal document navigation fallback.
     page.route(lambda candidate: urlsplit(candidate).path == urlsplit(url).path,
                lambda route: route.abort() if route.request.resource_type == "fetch" else route.fallback())
@@ -135,20 +124,109 @@ def verify_autoplay_denial(browser, url, width, theme=None):
         page.close()
 
 
+def verify_home_fragment(browser, url, width):
+    page = browser.new_page(viewport={"width": width, "height": 860}, has_touch=width < 768)
+    home = urlsplit(url)._replace(fragment="").geturl()
+    draw = urlsplit(url)._replace(fragment="end").geturl()
+    try:
+        assert page.goto(draw, wait_until="domcontentloaded").ok
+        page.locator("#end").wait_for()
+        page.wait_for_function("scrollY > innerHeight")
+        track = page.locator("nav button:has(audio)")
+        track.wait_for(state="attached")
+        cover = page.locator("[data-home-cover]")
+        expect(cover).to_have_count(1)
+        page.evaluate("window.originalNavigationAudio = document.querySelector('nav audio')")
+        selected = cover.get_attribute("data-home-cover")
+        for logo in (False, True):
+            page.evaluate("window.scrollTo({top:0,behavior:'instant'})")
+            page.wait_for_function("scrollY < 5")
+            if not logo:
+                track.press("Enter")
+                wait_for_audio(page, 0.2)
+            previous = audio_time(page)
+            select_home(page, width, logo=logo)
+            page.wait_for_url(home)
+            assert page.evaluate("window.originalNavigationAudio === document.querySelector('nav audio')"), page.url
+            expect(cover).to_have_attribute("data-home-cover", selected)
+            wait_for_audio(page, previous)
+            if not logo:
+                page.go_back(wait_until="commit")
+                page.wait_for_url(draw)
+                assert page.evaluate("window.originalNavigationAudio === document.querySelector('nav audio')")
+    finally:
+        page.close()
+
+
+def verify_home_cancels_pending_navigation(browser, url, width, *, to_draw=False):
+    page = browser.new_page(viewport={"width": width, "height": 860}, has_touch=width < 768)
+    try:
+        assert page.goto(url, wait_until="domcontentloaded").ok
+        cover = page.locator("[data-home-cover]")
+        expect(cover).to_have_count(1)
+        page.locator("nav button:has(audio)").wait_for(state="attached")
+        page.evaluate("window.originalNavigationAudio = document.querySelector('nav audio')")
+        cdp = page.context.new_cdp_session(page)
+        conditions = {"offline": False, "downloadThroughput": -1, "uploadThroughput": -1}
+        is_profile = lambda request: request.resource_type == "fetch" and "channel=profile" in request.url
+        try:
+            cdp.send("Network.emulateNetworkConditions", {**conditions, "latency": 5000})
+            if width < 768:
+                page.get_by_role("button", name="打开导航菜单").click()
+                profile = page.locator(".nav-mobile-link").filter(has_text="关于我")
+            else:
+                profile = page.locator("nav .nav-hover-btn").filter(has_text="关于我")
+            with page.expect_request(is_profile):
+                profile.click()
+            with page.expect_event("requestfailed", predicate=is_profile) as canceled:
+                if to_draw:
+                    page.locator(".nav-console-trigger").click()
+                    page.get_by_role("link", name="前往现有抽奖机").click()
+                else:
+                    select_home(page, width)
+            assert canceled.value.failure == "net::ERR_ABORTED"
+        finally:
+            cdp.send("Network.emulateNetworkConditions", {**conditions, "latency": 0})
+            cdp.detach()
+        if to_draw:
+            page.wait_for_url(urlsplit(url)._replace(fragment="end").geturl())
+            page.wait_for_function("scrollY > innerHeight")
+        else:
+            page.wait_for_url(url)
+        expect(cover).to_have_count(1)
+        assert page.evaluate("window.originalNavigationAudio === document.querySelector('nav audio')")
+        if not to_draw:
+            open_profile(page, width)
+    finally:
+        page.close()
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("local")
     parser.add_argument("reference")
     parser.add_argument("--preview")
     args = parser.parse_args()
+    local = args.local
+    if args.preview:
+        address = urlsplit(local)
+        query = dict(parse_qsl(address.query, keep_blank_values=True))
+        query["preview-theme"] = args.preview
+        local = address._replace(query=urlencode(query)).geturl()
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(channel="msedge")
         for width in (390, 1440):
             compare_history(browser, args.reference, width)
-            compare_history(browser, args.local, width, args.preview)
-            verify_route_scroll(browser, args.local, width, args.preview)
+            compare_history(browser, local, width)
+            verify_route_scroll(browser, local, width)
             print(f"{width}: one player across history, pause position, and cover reload matched", flush=True)
+            verify_home_fragment(browser, args.reference, width)
+            verify_home_fragment(browser, local, width)
+            verify_home_cancels_pending_navigation(browser, local, width)
+            print(f"{width}: HOME retained playback and cover, restored the hash in history, and cancelled an obsolete request", flush=True)
+        verify_home_cancels_pending_navigation(browser, local, 1440, to_draw=True)
+        print("1440: the visitor console draw link cancelled an obsolete request and reached the draw", flush=True)
         for width in (390, 1440):
-            verify_autoplay_denial(browser, args.local, width, args.preview)
+            verify_autoplay_denial(browser, local, width)
             print(f"{width}: blocked autoplay kept the position and resumed from the play button", flush=True)
         browser.close()

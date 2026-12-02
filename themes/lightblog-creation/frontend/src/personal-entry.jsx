@@ -85,6 +85,11 @@ function startLayout(initialEntry) {
 
   async function navigate(url, traversal = false) {
     pending?.abort();
+    if (!traversal && !url.hash && sameView(displayed, url)) {
+      if (url.href !== location.href) history.pushState({...history.state, [stateKey]:true}, "", url);
+      window.scrollTo({top:0, behavior:"smooth"});
+      return;
+    }
     const request = new AbortController();
     pending = request;
     let sheets;
@@ -139,7 +144,11 @@ function startLayout(initialEntry) {
       const link = event.target.closest?.("a[href]");
       if (!link || (link.target && link.target !== "_self") || link.hasAttribute("download")) return;
       const url = new URL(link.href);
-      if (url.origin !== home.origin || sameView(displayed, url)) return;
+      if (url.origin !== home.origin) return;
+      if (sameView(displayed, url)) {
+        pending?.abort();
+        return;
+      }
       const supported = url.pathname === home.pathname ? channels.has(url.searchParams.get("channel") || "")
         : menuPaths.has(url.pathname) || link.classList.contains("glimmer-polaroid");
       if (!supported) return;
