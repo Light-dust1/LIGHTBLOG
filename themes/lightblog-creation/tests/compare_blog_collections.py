@@ -19,6 +19,7 @@ GEOMETRY = """(root, selectors) => {
   });
 }"""
 ROOT = Path(__file__).resolve().parents[1]
+BATCH_LABELS = [f"相册批次 {number:02}" for number in range(1, 24)]
 
 
 def watch_layout(page, url):
@@ -60,24 +61,115 @@ def gallery_layout(page, url, width):
     return layout
 
 
+def verify_photo_zoom(page, picture):
+    picture.evaluate("""image => image.addEventListener('medium-zoom:opened',
+        () => image.dataset.zoomOpened = 'true', {once: true})""")
+    picture.click()
+    expect(picture).to_have_attribute("data-zoom-opened", "true")
+    expect(page.locator(".medium-zoom-image--opened")).to_be_visible()
+    expect(page.locator(".medium-zoom-overlay")).to_have_css("opacity", "1")
+    page.keyboard.press("Escape")
+    expect(page.locator(".medium-zoom-image--opened")).to_have_count(0)
+
+
+def wait_for_gallery_layout(page):
+    page.evaluate("document.fonts.ready")
+    page.wait_for_function("""!document.getAnimations().some(animation =>
+      animation.effect?.target?.id === 'content-inner' && animation.playState === 'running')""")
+
+
+def verify_gallery_history(page, group_url, photo_count, *, link_name=None):
+    assert page.goto(group_url, wait_until="load").ok
+    wait_for_gallery_layout(page)
+    groups = page.locator(".gallery-group-main")
+    tile = (groups.get_by_role("link", name=link_name, exact=True) if link_name
+            else groups.locator(".gallery-group figcaption a").last)
+    tile.evaluate("""link => window.scrollTo({
+      top: Math.max(50, scrollY + link.getBoundingClientRect().top - 120), behavior: 'instant',
+    })""")
+    page.wait_for_function("scrollY > 0")
+    expect(tile).to_be_in_viewport()
+    tile.evaluate("""link => link.addEventListener('click', () => sessionStorage.setItem('gallery-qa-scroll',
+      JSON.stringify({scroll:scrollY, top:link.getBoundingClientRect().top})), {once:true})""")
+    # A locator click scrolls a clipped link fully into view, changing the position under test.
+    x, y = tile.evaluate("""link => {
+      const r = link.getBoundingClientRect();
+      const x = (Math.max(0, r.left) + Math.min(innerWidth, r.right)) / 2;
+      const y = (Math.max(0, r.top) + Math.min(innerHeight, r.bottom)) / 2;
+      if (!link.contains(document.elementFromPoint(x, y))) throw new Error('Gallery tile is covered');
+      return [x, y];
+    }""")
+    page.mouse.click(x, y)
+    pictures = page.locator(".gallery-items img")
+    expect(pictures).to_have_count(photo_count)
+    detail_url = page.url
+    previous = json.loads(page.evaluate("sessionStorage.getItem('gallery-qa-scroll')"))
+    assert previous["scroll"] > 0
+    verify_photo_zoom(page, pictures.first)
+    assert page.go_back(wait_until="load").ok
+    expect(page).to_have_url(group_url)
+    wait_for_gallery_layout(page)
+    expect(tile).to_be_in_viewport()
+    page.wait_for_function("position => Math.abs(scrollY - position) <= 1", arg=previous["scroll"])
+    actual_top = tile.evaluate("link => link.getBoundingClientRect().top")
+    assert abs(actual_top - previous["top"]) <= 1, (previous, actual_top)
+    assert page.go_forward(wait_until="domcontentloaded").ok
+    expect(page).to_have_url(detail_url)
+    expect(pictures).to_have_count(photo_count)
+    expect(page.locator(".medium-zoom-image--opened")).to_have_count(0)
+    verify_photo_zoom(page, pictures.last)
+
+
+def verify_gallery_position_after_leaving(page, group_url, other_url):
+    assert page.go_back(wait_until="load").ok
+    expect(page).to_have_url(group_url)
+    wait_for_gallery_layout(page)
+    page.evaluate("window.scrollTo({top:300, behavior:'instant'})")
+    page.wait_for_function("scrollY === 300")
+    assert page.goto(other_url, wait_until="load").ok
+    assert page.go_back(wait_until="load").ok
+    expect(page).to_have_url(group_url)
+    wait_for_gallery_layout(page)
+    page.wait_for_function("scrollY === 300")
+
+
+def verify_gallery_batches(page, url, labels):
+    assert page.goto(url, wait_until="domcontentloaded").ok
+    photographs = page.locator(".gallery-items img")
+    expect(photographs.first).to_have_attribute("alt", labels[0])
+    order = {name: index for index, name in enumerate(labels)}
+    for offset in range(0, len(labels), 10):
+        tail = page.get_by_alt_text(labels[min(offset + 9, len(labels) - 1)], exact=True)
+        expect(tail).to_have_count(1)
+        visible = photographs.evaluate_all("images => images.map(img => img.alt)")
+        positions = [order[name] for name in visible]
+        assert positions == sorted(set(positions)), visible
+        assert set(labels[offset:offset + 10]).issubset(visible), visible
+        tail.evaluate("image => image.scrollIntoView({block:'end', behavior:'instant'})")
+    verify_photo_zoom(page, page.get_by_alt_text(labels[-1], exact=True).first)
+
+
+def install_reference_photos(page, url, names, labels):
+    path = urljoin(url, "/__lightblog-fixture/")
+    photos = [{"url": path + name, "alt": alt, "title": ""} for name, alt in zip(names, labels, strict=True)]
+
+    def hydrate(route):
+        response = route.fetch()
+        content, replaced = re.subn(r'(<div class="gallery-items">).*?(</div>)',
+                                    lambda match: match[1] + json.dumps(photos) + match[2],
+                                    response.text(), count=1, flags=re.S)
+        assert replaced == 1
+        route.fulfill(response=response, body=content)
+
+    page.route(url, hydrate)
+    page.route(path + "*", lambda route: route.fulfill(
+        path=ROOT / "templates/assets/covers" / route.request.url.split("/")[-1], content_type="image/webp"))
+
+
 def photo_layout(page, url, reference):
     if reference:
-        path = urljoin(url, "/__lightblog-fixture/")
-        names = ["02.webp", "01.webp", "04.webp", "03.webp"]
-        photos = [{"url": path + name, "alt": alt, "title": ""}
-                  for name, alt in zip(names, ["窗边", "湖面", "星空", "树林"])]
-
-        def hydrate(route):
-            response = route.fetch()
-            content, replaced = re.subn(r'(<div class="gallery-items">).*?(</div>)',
-                                        lambda match: match[1] + json.dumps(photos) + match[2],
-                                        response.text(), count=1, flags=re.S)
-            assert replaced == 1
-            route.fulfill(response=response, body=content)
-
-        page.route(url, hydrate)
-        page.route(path + "*", lambda route: route.fulfill(
-            path=ROOT / "templates/assets/covers" / route.request.url.split("/")[-1], content_type="image/webp"))
+        install_reference_photos(page, url, ["02.webp", "01.webp", "04.webp", "03.webp"],
+                                 ["窗边", "湖面", "星空", "树林"])
 
     with page.expect_response(lambda response: response.url.endswith("/infinitegrid.min.js")) as library:
         assert page.goto(url, wait_until="domcontentloaded", timeout=35000).ok
@@ -94,14 +186,7 @@ def photo_layout(page, url, reference):
         return [img.alt, ...[r.x-origin.x,r.y-origin.y,r.width,r.height].map(Math.round)];
       });
     }""")
-    pictures.first.evaluate("""image => image.addEventListener('medium-zoom:opened',
-        () => image.dataset.zoomOpened = 'true', {once: true})""")
-    pictures.first.click()
-    expect(pictures.first).to_have_attribute("data-zoom-opened", "true")
-    expect(page.locator(".medium-zoom-image--opened")).to_be_visible()
-    expect(page.locator(".medium-zoom-overlay")).to_have_css("opacity", "1")
-    page.keyboard.press("Escape")
-    expect(page.locator(".medium-zoom-image--opened")).to_have_count(0)
+    verify_photo_zoom(page, pictures.first)
     return dimensions
 
 
@@ -123,9 +208,19 @@ if __name__ == "__main__":
                 actual = gallery_layout(local, args.local + "/?channel=blog&view=gallery", width)
                 assert wanted == actual, (width, wanted, actual)
                 print(width, "watchlist card, pagination and gallery tile match", flush=True)
-                wanted = photo_layout(upstream, urljoin(args.reference, "gallery/anime/misaka/"), True)
+                upstream_album = urljoin(args.reference, "gallery/anime/misaka/")
+                wanted = photo_layout(upstream, upstream_album, True)
                 actual = photo_layout(local, args.local + "/?channel=blog&view=gallery-photo&entry=glimmer-qa-album", False)
                 assert wanted == actual, (width, wanted, actual)
                 print(width, "matched justified photo positions and lightbox", flush=True)
+                upstream.unroute(upstream_album)
+                verify_gallery_history(upstream, urljoin(args.reference, "gallery/anime/"), 10)
+                verify_gallery_history(local, args.local + "/?channel=blog&view=gallery-group", 4, link_name="打开四张照片")
+                print(width, "gallery back/forward preserved the group position and kept the lightbox usable", flush=True)
+                install_reference_photos(upstream, upstream_album, ["01.webp"] * len(BATCH_LABELS), BATCH_LABELS)
+                verify_gallery_batches(upstream, upstream_album, BATCH_LABELS)
+                verify_gallery_batches(local, args.local + "/?channel=blog&view=gallery-photo&entry=glimmer-qa-batched-album",
+                                       BATCH_LABELS)
+                print(width, "23 photos remained ordered across three scroll batches on both sites", flush=True)
             finally:
                 context.close()

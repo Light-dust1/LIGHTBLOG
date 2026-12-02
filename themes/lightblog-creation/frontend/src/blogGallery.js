@@ -1,5 +1,32 @@
 import { albumPictures } from "./glimmerContent";
 
+const groups = document.querySelector(".gallery-group-main");
+if (groups) {
+  const historyKey = "lightblogGalleryScroll";
+  window.addEventListener("pagehide", () => {
+    history.replaceState({...history.state, [historyKey]: {x: scrollX, y: scrollY}}, "");
+  });
+
+  window.addEventListener("pageshow", async event => {
+    const traversal = performance.getEntriesByType("navigation")[0]?.type === "back_forward";
+    const saved = history.state?.[historyKey];
+    if ((!event.persisted && !traversal) || !saved || history.scrollRestoration !== "auto") return;
+
+    // Let Butterfly finish its entrance transition before correcting Chromium's restored offset.
+    const interruption = new AbortController();
+    for (const type of ["wheel", "touchmove", "pointerdown", "keydown"]) {
+      window.addEventListener(type, () => interruption.abort(), {once: true, passive: true, signal: interruption.signal});
+    }
+    const entrance = groups.closest("#content-inner")?.getAnimations()
+      .find(animation => animation.animationName === "bottom-top");
+    await Promise.allSettled([document.fonts.ready, entrance?.finished]);
+    requestAnimationFrame(() => {
+      if (!interruption.signal.aborted) window.scrollTo({left: saved.x, top: saved.y, behavior: "instant"});
+      interruption.abort();
+    });
+  });
+}
+
 const source = document.querySelector("[data-blog-album-source]");
 if (source) {
   const url = new URL(source.dataset.permalink, document.baseURI);

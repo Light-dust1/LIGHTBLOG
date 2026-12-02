@@ -1,6 +1,8 @@
 """Exercise the shared Halo watchlist and published albums through Butterfly's blog navigation."""
 from playwright.sync_api import expect
 from blog_pages_console import expect_comment_jump
+from compare_blog_collections import (BATCH_LABELS, verify_gallery_batches, verify_gallery_history,
+                                      verify_gallery_position_after_leaving, verify_photo_zoom)
 
 
 def verify_blog_collections(console, visitor, base, publish):
@@ -68,14 +70,7 @@ def verify_blog_collections(console, visitor, base, publish):
     photographs = visitor.locator(".gallery-items img")
     expect(photographs).to_have_count(4)
     assert photographs.evaluate_all("images => images.map(image => image.alt)") == ["窗边", "湖面", "星空", "树林"]
-    photographs.first.evaluate("""image => image.addEventListener('medium-zoom:opened',
-        () => image.dataset.zoomOpened = 'true', {once: true})""")
-    photographs.first.click()
-    expect(photographs.first).to_have_attribute("data-zoom-opened", "true")
-    expect(visitor.locator(".medium-zoom-image--opened")).to_be_visible()
-    expect(visitor.locator(".medium-zoom-overlay")).to_have_css("opacity", "1")
-    visitor.keyboard.press("Escape")
-    expect(visitor.locator(".medium-zoom-image--opened")).to_have_count(0)
+    verify_photo_zoom(visitor, photographs.first)
     visitor.set_viewport_size({"width": 390, "height": 860})
     assert visitor.goto(base + "/?channel=blog&view=gallery-photo&entry=unpublished").ok
     expect(visitor.get_by_role("link", name="打开四张照片")).to_be_visible()
@@ -93,5 +88,16 @@ def verify_blog_collections(console, visitor, base, publish):
             final += "&entry=glimmer-qa-album"
         visitor.wait_for_url(final)
     expect(photographs).to_have_count(4)
+    body = "".join(f'<figure><img src="{cover}" alt="{label}"></figure>' for label in BATCH_LABELS)
+    batch_name = "glimmer-qa-batched-album"
+    publish("post", "Post", "posts", batch_name, "多批照片", body=body,
+            categories=["glimmer-qa-albums"], tags=[], publishTime="2022-01-01T08:00:00Z", allowComment=False)
+    group_url = base + "/?channel=blog&view=gallery-group"
+    batch_url = base + "/?channel=blog&view=gallery-photo&entry=" + batch_name
+    for width in (390, 1440):
+        visitor.set_viewport_size({"width": width, "height": 860})
+        verify_gallery_history(visitor, group_url, 4, link_name="打开四张照片")
+        verify_gallery_position_after_leaving(visitor, group_url, base + "/?channel=blog")
+        verify_gallery_batches(visitor, batch_url, BATCH_LABELS)
     visitor.set_viewport_size(viewport)
-    print("Blog collections: legacy watchlist defaults, tabs and paging, nested albums, image order and zoom verified.", flush=True)
+    print("Blog collections: watchlist, gallery history, three batches of photos, image order and zoom verified.", flush=True)
