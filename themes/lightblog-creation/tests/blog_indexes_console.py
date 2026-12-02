@@ -231,5 +231,48 @@ def verify_blog_indexes(console, visitor, base, publish, category):
     expect(group.locator("a")).to_have_text(["索引父分类", "索引子分类"])
     expect(group.locator(".fa-angle-right")).to_have_count(1)
     print("Blog post metadata: HTML entities, mixed scripts, date titles and category separators verified.", flush=True)
+
+    def save_priority(index, previous, value, check_validation=False):
+        slug = f"index-test-{index}"
+        assert console.goto(base + f"/console/posts/editor?name={slug}").ok
+        console.get_by_role("button", name="设置", exact=True).click()
+        dialog = console.get_by_role("dialog")
+        priority = dialog.get_by_role("spinbutton", name="排序权重")
+        expect(priority).to_have_value(str(previous))
+        dialog.locator('input[name="pinned"]').check()
+        save = dialog.get_by_role("button", name="保存", exact=True)
+        if check_validation:
+            priority.fill("1.5")
+            save.click()
+            priority_row = priority.locator("xpath=ancestor::*[contains(@class,'formkit-outer')][1]")
+            expect(priority_row.locator(".formkit-message")).to_be_visible()
+        priority.fill(str(value))
+        with console.expect_response(lambda response: response.request.method == "PUT"
+                                     and response.url == content + "posts/" + slug and response.ok) as saved:
+            save.click()
+        spec = saved.value.json()["spec"]
+        assert spec["pinned"] is True and spec["priority"] == value, spec
+
+    def check_order(indexes):
+        assert visitor.goto(base + "/?channel=blog").ok
+        cards = visitor.locator(".recent-post-item")
+        viewport = visitor.viewport_size
+        try:
+            for width in (390, 1440):
+                visitor.set_viewport_size({"width": width, "height": 860})
+                for position, index in enumerate(indexes):
+                    expect(cards.nth(position).locator(".article-title")).to_have_text(titles[index])
+                    expect(cards.nth(position).locator(".sticky")).to_have_count(1)
+                expect(cards.nth(len(indexes)).locator(".sticky")).to_have_count(0)
+        finally:
+            visitor.set_viewport_size(viewport)
+
+    save_priority(1, 0, 666, check_validation=True)
+    save_priority(0, 0, 123456)
+    save_priority(2, 0, 123456)
+    check_order((2, 0, 1))
+    save_priority(0, 123456, 4)
+    check_order((2, 1, 0))
+    print("Blog priority: console validation and persistence, pinned order, and publication-date tie-break verified.", flush=True)
     if reference := os.getenv("LIGHTBLOG_COMPARE_BLOG_METADATA"):
         compare_reference_counts(visitor.request, base, reference, publish)

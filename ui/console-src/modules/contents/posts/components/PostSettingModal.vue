@@ -218,6 +218,7 @@ watch(
   (value) => {
     if (value) {
       formState.value = cloneDeep(value);
+      formState.value.spec.priority ??= 0;
       publishTime.value = utils.date.toDatetimeLocal(
         formState.value.spec.publishTime
       );
@@ -463,6 +464,15 @@ const showCancelPublishButton = computed(() => {
               :label="$t('core.post.settings.fields.pinned.label')"
               name="pinned"
               type="checkbox"
+            ></FormKit>
+            <FormKit
+              v-model="formState.spec.priority"
+              :label="$t('core.post.settings.fields.priority.label')"
+              :help="$t('core.post.settings.fields.priority.help')"
+              name="priority"
+              type="number"
+              number
+              validation="required|matches:/^-?[0-9]+$/|between:-2147483648,2147483647"
             ></FormKit>
             <FormKit
               v-model="formState.spec.visible"
