@@ -71,6 +71,20 @@ function websiteURL(path, current) {
   return url;
 }
 
+export function missingPageTarget(home, current) {
+  try {
+    const currentURL = new URL(current);
+    const prefix = websiteURL(home, currentURL).pathname.replace(/\/?$/, "/");
+    if (!currentURL.pathname.startsWith(prefix)) return null;
+    const segments = currentURL.pathname.slice(prefix.length).split("/").map(decodeURIComponent);
+    if (segments.some(segment => /[/\\]/.test(segment) || segment === "." || segment === "..")) return null;
+    const target = legacyTarget(segments.join("/"));
+    return target?.kind === "management" ? null : target;
+  } catch {
+    return null;
+  }
+}
+
 function legacyHref(path, params, current) {
   const destination = websiteURL(path, current);
   const destinationKeys = new Set(destination.searchParams.keys());

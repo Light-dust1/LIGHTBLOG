@@ -1,5 +1,5 @@
 """Check published nested aliases through Halo's real single-page and public post routes."""
-from urllib.parse import quote
+from urllib.parse import parse_qs, quote, urlsplit
 
 from playwright.sync_api import expect
 
@@ -91,4 +91,43 @@ def verify_legacy_routes(visitor, base, publish):
         visitor.unroute("**/apis/api.content.halo.run/v1alpha1/posts?*")
         visitor.reload()
         expect(visitor.locator(".post-title")).to_have_text("旧纪事链接验收")
-    print("Legacy routes: dated URLs, blog indexes, nested URLs, fragments, preview options and retry passed.", flush=True)
+
+        # These addresses have no SinglePage aliases. The HTML 404 can recover public legacy routes.
+        for path, target, selector in [
+            ("/gallery/unpublished-0887?source=old&channel=unrelated", "/?source=old&channel=glimmer", ".glimmer-albums"),
+            ("/about/projects/retired-0887", "/?channel=profile", ".motto"),
+            ("/blog/archives/2025/08/index.html", "/archives/2025/08", "#archive"),
+        ]:
+            recovered = visitor.goto(base + path, wait_until="commit")
+            assert recovered and recovered.status == 404, (path, recovered.status if recovered else None)
+            visitor.wait_for_url(base + target)
+            expect(visitor.locator(selector).first).to_be_visible()
+        dated = base + "/" + quote(f"2025/08/28/{dated_slug}/index.html") + options + "&source=old#section-1"
+        posts_request = "**/apis/api.content.halo.run/v1alpha1/posts?*"
+        visitor.route(posts_request, lambda route: route.fulfill(status=503))
+        try:
+            response = visitor.goto(dated, wait_until="commit")
+            assert response and response.status == 404
+            expect(visitor.get_by_role("status")).to_contain_text("暂时无法打开旧链接")
+            expect(visitor.get_by_role("link", name="打开所属栏目")).to_have_attribute(
+                "href", base + "/" + options + "&source=old&channel=blog#section-1")
+        finally:
+            visitor.unroute(posts_request)
+        response = visitor.reload(wait_until="commit")
+        assert response and response.status == 404
+        visitor.wait_for_url(base + "/archives/" + quote(dated_slug) + options + "&source=old#section-1")
+        expect(visitor.locator("#section-1")).to_be_in_viewport()
+        for path in ("/archives/unknown-0887", "/app"):
+            response = visitor.goto(base + path, wait_until="load")
+            assert response and response.status == 404
+            assert visitor.url == base + path
+            expect(visitor.get_by_role("heading", name="404")).to_be_visible()
+            expect(visitor.get_by_role("link", name="返回首页")).to_have_attribute("href", "/")
+            expect(visitor.get_by_role("status")).to_be_hidden()
+            script = visitor.locator('script[src*="/legacy-entry.js"]').get_attribute("src")
+            versions = parse_qs(urlsplit(script).query).get("v", [])
+            assert len(versions) == 1 and "?" not in versions[0], script
+        api = visitor.request.get(base + "/apis/api.content.halo.run/v1alpha1/posts/unknown-0887",
+                                  headers={"Accept": "application/problem+json"})
+        assert api.status == 404 and "application/problem+json" in api.headers["content-type"]
+    print("Legacy routes: published aliases, direct 404 recovery, fragments, preview options and retry passed.", flush=True)

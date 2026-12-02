@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>404 · 页面未找到</title>
+  <style>
+    body { margin: 0; padding: min(8vw, 4rem); color: #252427; background: #faf9fc;
+      font: 1rem/1.6 system-ui, sans-serif; }
+    main { max-width: 32rem; margin: 4rem auto; }
+    h1 { margin: 0; font-size: clamp(3rem, 10vw, 5rem); line-height: 1; }
+    a { color: inherit; text-underline-offset: .2em; }
+  </style>
+</head>
+<body>
+  <main th:replace="~{fragments/legacy-route :: entry(${null}, ${true})}"></main>
+</body>
+</html>

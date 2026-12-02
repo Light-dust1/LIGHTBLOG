@@ -1,10 +1,24 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {legacyTarget, resolveLegacyRoute} from "../frontend/src/legacyRoutes.js";
+import {legacyTarget, missingPageTarget, resolveLegacyRoute} from "../frontend/src/legacyRoutes.js";
 
 const website = "https://blog.example.test";
 const data = {home: "/", posts: "/theme/posts", growth: "chronicle", albums: "albums",
   archives: "/timeline", tags: "/topics", categories: "/sections"};
+
+test("missing pages recover public old links relative to the deployed site", () => {
+  const home = website + "/site/";
+  for (const [path, slug] of [
+    ["gallery/retired/", "gallery/retired"],
+    ["about/projects/opencheck", "about/projects/opencheck"],
+    ["2025/01/02/" + encodeURIComponent("中文旧文章") + "/index.html", "2025/01/02/中文旧文章/index.html"],
+    ["blog/tags/example", "blog/tags/example"],
+  ]) assert.deepEqual(missingPageTarget(home, home + path + "?view=other#section"), legacyTarget(slug));
+  for (const path of ["app", "archives/unknown", "gallery/part%2Fother", "gallery/part%5Cother",
+    "gallery/%E4", "gallery/%252F", "gallery//retired"]) assert.equal(missingPageTarget(home, home + path), null);
+  assert.equal(missingPageTarget(home, website + "/gallery/retired"), null);
+  assert.equal(missingPageTarget(home, "https://outside.example/site/gallery/retired"), null);
+});
 
 test("old listing paths keep preview and fragment while replacing stale page selectors", async () => {
   const current = website + "/build/articles/?preview-theme=creation&album=other&view=post&tag=a&tag=b#first";

@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org"><body>
+<main th:fragment="entry(slug, missing)"
+      th:data-legacy-route="${slug}" th:data-legacy-missing="${missing ? 'true' : null}" th:data-home="@{/}"
+      th:data-management="@{/console/creation-content}"
+      th:data-owner-app-host="${slug == 'app' ? theme.config?.ownerApp?.hostname : null}"
+      th:data-posts="@{/apis/api.content.halo.run/v1alpha1/posts}"
+      th:data-archives="@{${site.routes.archivesUri}}" th:data-tags="@{${site.routes.tagsUri}}"
+      th:data-categories="@{${site.routes.categoriesUri}}"
+      th:data-growth="${theme.config?.exhibition?.growth}" th:data-albums="${theme.config?.collections?.albums}"
+      th:data-projects="${theme.config?.collections?.projects}">
+  <h1 th:if="${missing}">404</h1>
+  <p th:if="${missing}">页面未找到。</p>
+  <h1 th:if="${slug == 'app'}" hidden>站长工作台</h1>
+  <p role="status" th:hidden="${missing}">正在打开旧链接对应的页面。</p>
+  <a th:if="${slug == 'app'}" th:href="@{/console/creation-content}">打开创世内容管理台</a>
+  <a th:unless="${slug == 'app'}" th:href="@{/}" th:text="${missing ? '返回首页' : '打开所属栏目'}">返回首页</a>
+  <script type="module" th:src="${#theme.assets('/legacy-entry.js')}"></script>
+</main>
+</body></html>
