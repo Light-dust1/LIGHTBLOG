@@ -73,5 +73,6 @@
     <th:block th:replace="~{fragments/blog-comments :: panel('Post', ${post})}"></th:block>
   </div><aside th:replace="~{fragments/butterfly :: blogSidebar}"></aside></main>
   <footer th:replace="~{fragments/butterfly :: blogFooter}"></footer>
+  <script type="module" th:src="${#theme.assets('/butterfly/scroll-history.mjs')}"></script>
 </body>
 </html>

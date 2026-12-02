@@ -6,6 +6,7 @@
     <figure th:replace="~{fragments/blog-gallery :: tile(${albumCategory.spec.displayName}, ${albumCategory.spec.description}, ${cover}, @{/(channel='blog',view='gallery-group')}, ${first})}"></figure>
   </div></div>
   <script type="module" th:src="${#theme.assets('/blog-gallery.js')}"></script>
+  <script type="module" th:src="${#theme.assets('/butterfly/scroll-history.mjs')}"></script>
 </th:block>
 
 <th:block th:fragment="albums">
@@ -14,6 +15,7 @@
       th:replace="~{fragments/blog-gallery :: tile(${entry.spec.title}, ${entry.status.excerpt}, ${entry.spec.cover}, @{/(channel='blog',view='gallery-photo',entry=${entry.metadata.name})}, ${entry})}"></figure></th:block>
   </div></div>
   <script type="module" th:src="${#theme.assets('/blog-gallery.js')}"></script>
+  <script type="module" th:src="${#theme.assets('/butterfly/scroll-history.mjs')}"></script>
 </th:block>
 
 <figure th:fragment="tile(name, description, cover, href, postPreview)" class="gallery-group"

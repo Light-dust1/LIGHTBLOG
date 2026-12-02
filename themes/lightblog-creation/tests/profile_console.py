@@ -5,6 +5,7 @@ from friends_console import verify_friends
 from blog_indexes_console import verify_blog_indexes
 from blog_word_counts_console import verify_blog_word_counts
 from blog_images_console import verify_blog_images
+from blog_history_console import verify_blog_history
 from blog_collections_console import verify_blog_collections
 from blog_comments_console import verify_blog_comments
 from blog_article_share_console import verify_blog_article_share
@@ -258,4 +259,5 @@ def verify_profile(console, visitor, base):
     verify_blog_code(console, visitor, base, publish)
     verify_blog_widgets(console, visitor, base, publish)
     verify_blog_toc(visitor, base, publish)
+    verify_blog_history(visitor.context.browser, base)
     verify_blog_images(visitor, base, publish)
