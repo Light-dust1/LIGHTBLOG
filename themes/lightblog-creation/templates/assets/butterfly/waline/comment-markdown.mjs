@@ -180,6 +180,33 @@ const orderedContinuation = {
   },
 };
 
+function hasIndentedListContinuation(raw) {
+  return /^[ \t>]*(?:[-+*]|\d{1,9}[.)])[ \t]/mu.test(raw) && /^[ \t>]*(?: {4}|\t)\S/mu.test(raw);
+}
+
+const publishedListContinuation = {
+  extensions: [{
+    name: 'indentedListContinuation',
+    level: 'block',
+    tokenizer(source, tokens) {
+      const previous = tokens.at(-1);
+      if (this.lexer.state.top || previous?.type !== 'text' || !previous.raw.endsWith('\n') || previous.raw.endsWith('\n\n')) return;
+      if (!/^(?: {4}| {0,3}\t)/u.test(source)) return;
+      const code = this.lexer.tokenizer.code(source);
+      if (!code || /\n[ \t]*\n/u.test(code.raw) || /^[ \t]*\n/u.test(source.slice(code.raw.length))) return;
+
+      // Reuse the pending inline parse so emphasis can span the original and continued lines.
+      const inline = this.lexer.inlineQueue.at(-1);
+      if (!inline || inline.tokens !== previous.tokens) return;
+      const continued = code.raw.replace(/\n$/u, '').split('\n').map(line => line.trimStart()).join('\n');
+      const text = `${previous.text}\n${continued}`;
+      tokens.pop();
+      inline.src = text;
+      return {type: 'text', raw: code.raw, text, tokens: previous.tokens};
+    },
+  }],
+};
+
 const borderlessTable = /^( {0,3}(?![ \t])[^\n]*\|[^\n]*\n)( {0,3}:?-+:?[ \t]*)(?=\n|$)/u;
 const borderlessTableLines = new RegExp(borderlessTable.source, 'gmu');
 const hasBorderlessTable = /\|[^\n]*\r?\n[ >\t]*:?-+:?[ \t]*(?=\r?\n|$)/u;
@@ -236,10 +263,11 @@ export function createCommentMarkdown(MarkdownParser, mathExtensions, renderMath
   const previous = new MarkdownParser({breaks: true}, publicationScripts);
   const previousNumbered = new MarkdownParser({breaks: true}, publicationScripts, literalLists);
   const stored = new MarkdownParser({breaks: true}, publicationScripts, literalLists, orderedContinuation);
-  const displayed = new MarkdownParser({breaks: true}, publicationScripts, publicationPairs, literalLists, orderedContinuation, publishedTables, publishedWebLinks,
+  const displayed = new MarkdownParser({breaks: true}, publicationScripts, publicationPairs, literalLists, orderedContinuation,
+    publishedListContinuation, publishedTables, publishedWebLinks,
     {extensions: mathExtensions(renderMath), walkTokens: applyPublicationTypography});
   return {
-    usesDisplayMarkdown: raw => hasBorderlessTable.test(raw) || listMarkdown.test(raw) || numberedLine.test(raw) ||
+    usesDisplayMarkdown: raw => hasIndentedListContinuation(raw) || hasBorderlessTable.test(raw) || listMarkdown.test(raw) || numberedLine.test(raw) ||
       /[$~^'"]|!!|\((?:c|r|tm)\)/iu.test(raw) || rarePunctuation.test(raw) || hasCommentEmoji(raw) || hasPublishedLinkSyntax(raw),
     previousListMarkdown: raw => listMarkdown.test(raw) ? previous.parse(raw) : undefined,
     previousNumberedMarkdown: raw => numberedLine.test(raw) ? previousNumbered.parse(raw) : undefined,

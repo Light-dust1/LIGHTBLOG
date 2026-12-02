@@ -302,3 +302,13 @@ test('published single-column tables can interrupt the preceding paragraph', () 
   assert.equal(displayMarkdown('引言\n| A | B |\n---'), '<h2>引言<br>| A | B |</h2>\n');
   assert.equal(displayMarkdown('第一行\n第二行\n---'), '<h2>第一行<br>第二行</h2>\n');
 });
+
+test('published indented list text stays in its paragraph and real code stays separate', () => {
+  const raw = '- 列表正文\n      缩进续行\n  列表尾';
+  assert.ok(usesDisplayMarkdown(raw));
+  assert.equal(markdown(raw), '<ul>\n<li>列表正文<br>缩进续行<br><br>列表尾</li>\n</ul>\n');
+  assert.equal(displayMarkdown(raw), '<ul>\n<li>列表正文<br>缩进续行<br>列表尾</li>\n</ul>\n');
+  assert.equal(displayMarkdown('- **加粗\n      续行**\n  列表尾'), '<ul>\n<li><strong>加粗<br>续行</strong><br>列表尾</li>\n</ul>\n');
+  assert.match(displayMarkdown('- 列表正文\n\n      独立代码\n  列表尾'), /<pre><code>独立代码\n<\/code><\/pre>/u);
+  assert.match(displayMarkdown('- 列表正文\n      缩进续行\n\n  第二段'), /<p>列表正文<br>缩进续行<\/p>\n<p>第二段<\/p>/u);
+});

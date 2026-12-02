@@ -7,7 +7,7 @@ from urllib.parse import parse_qs, urlsplit
 from playwright.sync_api import expect, sync_playwright
 from blog_comments_console import (
     COMMENT_BARE_HISTORICAL, COMMENT_BARE_HISTORICAL_LABEL, COMMENT_EMOJI, COMMENT_EMOJI_PUBLISHED,
-    COMMENT_SUB_URL, COMMENT_SUP_URL, COMMENT_TABLE, COMMENT_TASK_LIST, COUNT_REPLIES,
+    COMMENT_INDENTED_LIST, COMMENT_SUB_URL, COMMENT_SUP_URL, COMMENT_TABLE, COMMENT_TASK_LIST, COUNT_REPLIES,
     LINK_PUNCTUATION_LABEL, LINK_PUNCTUATION_URL, comment_image,
 )
 
@@ -248,7 +248,7 @@ def pagination(browser, url, width, reference):
 def published_formatting(browser, url, width, reference):
     page = browser.new_page(viewport={"width": width, "height": 860}, locale="zh-CN")
     try:
-        raw = f"网址上下标 H~({COMMENT_SUB_URL})~O，X^<{COMMENT_SUP_URL}>^\n\n{COMMENT_TABLE}"
+        raw = f"网址上下标 H~({COMMENT_SUB_URL})~O，X^<{COMMENT_SUP_URL}>^\n\n{COMMENT_TABLE}\n\n{COMMENT_INDENTED_LIST}"
         sub_url, sup_url = map(escape, (COMMENT_SUB_URL, COMMENT_SUP_URL))
         avatar = "https://example.org/qa-comment-avatar.png"
         page.route(avatar, lambda route: route.fulfill(content_type="image/png", body=comment_image()["buffer"]))
@@ -259,7 +259,8 @@ def published_formatting(browser, url, width, reference):
             item = {"objectId": "script-link-qa", "nick": "上下标样本", "time": "2026-01-01T00:00:00Z", "avatar": avatar,
                     "comment": (f"<p>网址上下标 H<sub>({sub})</sub>O，X<sup>&lt;{sup}&gt;</sup></p>"
                                 "<p>表格前言</p><table><thead><tr><th>单列表</th></tr></thead>"
-                                "<tbody><tr><td>首行</td></tr><tr><td>次行</td></tr></tbody></table>"),
+                                "<tbody><tr><td>首行</td></tr><tr><td>次行</td></tr></tbody></table>"
+                                "<ul><li>列表正文<br>缩进续行<br>列表尾</li></ul>"),
                     "like": 0, "status": "approved", "children": []}
             page.route("**/api/comment?**", lambda route: route.fulfill(
                 headers={"access-control-allow-origin": "*"},
@@ -267,7 +268,8 @@ def published_formatting(browser, url, width, reference):
             ))
         else:
             stored = (f"<p>网址上下标 H<sub>({sub_url})</sub>O，X<sup>&lt;{sup_url}&gt;</sup></p>\n"
-                      "<h2>表格前言<br>| 单列表 |</h2>\n<p>首行<br>| 次行 |</p>\n")
+                      "<h2>表格前言<br>| 单列表 |</h2>\n<p>首行<br>| 次行 |</p>\n"
+                      "<ul>\n<li>列表正文<br>缩进续行<br><br>列表尾</li>\n</ul>\n")
             item = {"metadata": {"name": "script-link-qa", "creationTimestamp": "2026-01-01T00:00:00Z"},
                     "spec": {"raw": raw, "content": stored, "approved": True,
                              "owner": {"kind": "Email", "displayName": "上下标样本", "avatar": avatar}},
@@ -288,6 +290,9 @@ def published_formatting(browser, url, width, reference):
         expect(body.locator("p").filter(has_text="表格前言")).to_have_text("表格前言")
         expect(table.locator("thead th")).to_have_text("单列表")
         expect(table.locator("tbody td")).to_have_text(["首行", "次行"])
+        continued = body.locator("ul li")
+        expect(continued).to_have_text("列表正文 缩进续行 列表尾", use_inner_text=True)
+        expect(continued.locator("br")).to_have_count(2)
         page.evaluate("document.fonts.ready")
         formatting = body.locator("sub a, sup a").evaluate_all("""links => links.map(link => {
           const style = getComputedStyle(link), rect = link.getBoundingClientRect();
@@ -306,7 +311,8 @@ def published_formatting(browser, url, width, reference):
         popup.wait_for_url(COMMENT_SUP_URL)
         assert popup.evaluate("window.opener === null")
         popup.close()
-        return formatting, table_formatting
+        continuation_height = round(continued.bounding_box()["height"])
+        return formatting, table_formatting, continuation_height
     finally:
         page.context.close()
 
@@ -332,4 +338,4 @@ if __name__ == "__main__":
                 reference = published_formatting(browser, args.reference, width, True)
                 local = published_formatting(browser, args.local, width, False)
                 assert reference == local, (width, reference, local)
-                print(width, "Published script links and table layout matched", flush=True)
+                print(width, "Published comment links, table layout and list continuation matched", flush=True)
