@@ -5,7 +5,7 @@
   <th:block th:if="${kind == 'profile'}"><th:block th:replace="~{fragments/profile :: profile}"></th:block></th:block>
   <th:block th:if="${kind == 'album'}" th:with="index=${builtinAlbums.indexOf(param.album[0])}">
     <th:block th:with="home=${theme.config?.home}, name=${home?.['label' + (index + 1)] ?: {'海岸夜风','山城灯会','晴窗画室','星夜琴声'}[index]}, picture=${home?.['cover' + (index + 1)] ?: #theme.assets('/covers/' + builtinAlbums[index] + '.webp')}">
-      <th:block th:replace="~{fragments/album :: album(${name},'',${picture},${'0' + (index + 1)},${null})}"></th:block>
+      <th:block th:replace="~{fragments/album :: album(${name},'',${picture},${'Gallery Archive 0' + (index + 1)},${null},${null})}"></th:block>
     </th:block>
   </th:block>
   <th:block th:if="${kind == 'friends'}"><th:block th:replace="~{fragments/friends :: friends(${title})}"></th:block></th:block>

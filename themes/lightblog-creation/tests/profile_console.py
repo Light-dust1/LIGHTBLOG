@@ -141,6 +141,9 @@ def verify_profile(console, visitor, base):
     assert visitor.goto(base + "/?channel=glimmer").ok
     visitor.locator(".glimmer-polaroid").first.click()
     expect(visitor.locator("main[data-album-view]")).to_be_visible()
+    expect(visitor.locator(".album-view header:visible p.font-general")).to_have_text("Gallery Archive 01")
+    expect(visitor.locator(".album-view .bg-gradient-to-br")).to_have_css(
+        "background-image", "linear-gradient(to right bottom, rgb(234, 246, 255), rgb(247, 241, 255), rgb(255, 245, 250))")
     print("Profile, video feed settings and cache fallback, watchlist, friends and gallery passed.", flush=True)
     verify_glimmer(console, visitor, base, publish, category)
     verify_friends(console, visitor, base, publish)

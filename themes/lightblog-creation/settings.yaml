@@ -631,6 +631,27 @@ spec:
 apiVersion: v1alpha1
 kind: AnnotationSetting
 metadata:
+  name: theme-lightblog-creation-album
+spec:
+  targetRef:
+    group: content.halo.run
+    kind: Post
+  formSchema:
+    - $formkit: text
+      name: lightblog.run/album-eyebrow
+      label: 浮光集 · 相册编号行
+      help: 显示在相册标题上方，例如 Anime Archive 01。留空时显示 Gallery Archive。
+    - $formkit: select
+      name: lightblog.run/album-tone
+      label: 浮光集 · 相册配色
+      options:
+        - {label: 蓝紫, value: blue}
+        - {label: 粉白, value: pink}
+        - {label: 薄荷, value: mint}
+---
+apiVersion: v1alpha1
+kind: AnnotationSetting
+metadata:
   name: theme-lightblog-creation-glimmer-note
 spec:
   targetRef:

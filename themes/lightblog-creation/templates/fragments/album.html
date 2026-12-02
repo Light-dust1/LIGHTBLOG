@@ -1,8 +1,10 @@
 <!doctype html>
 <html xmlns:th="http://www.thymeleaf.org"><body>
-<main th:fragment="album(title,description,cover,number,content)" class="album-view" data-album-view
+<main th:fragment="album(title,description,cover,eyebrow,tone,content)" class="album-view" data-album-view
       th:data-title="${title}" th:data-description="${description}" th:data-cover="${cover}"
-      th:data-placeholder="${#theme.assets('/covers/01.webp')}" th:data-eyebrow="|Gallery Archive ${number}|"
+      th:data-placeholder="${#theme.assets('/covers/01.webp')}" th:data-eyebrow="${eyebrow}" th:data-tone="${tone}"
+      th:data-visit-name="${albumVisits == true ? post.metadata.name : null}"
+      th:data-visit-endpoint="${albumVisits == true} ? @{/apis/api.halo.run/v1alpha1/trackers/counter}"
       th:data-back="@{${theme.config?.collections?.glimmerPath ?: '/?channel=glimmer'}}">
   <link rel="stylesheet" th:href="${#theme.assets('/album.css')}">
   <header data-album-heading><a th:href="@{${theme.config?.collections?.glimmerPath ?: '/?channel=glimmer'}}">浮光集</a><h1 th:text="${title}"></h1></header>

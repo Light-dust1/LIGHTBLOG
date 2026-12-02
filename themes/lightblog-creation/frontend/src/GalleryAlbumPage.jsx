@@ -2,6 +2,28 @@ import { createRoot } from "react-dom/client";
 import { TiLocationArrow } from "react-icons/ti";
 import { albumPictures } from "./glimmerContent";
 
+const albumTones = new Map([
+  ["blue", "from-[#EAF6FF] via-[#F7F1FF] to-[#FFF5FA]"],
+  ["pink", "from-[#FFF8F1] via-[#FFEAF4] to-[#F6FBFF]"],
+  ["mint", "from-[#F6FBFF] via-[#ECFFF7] to-[#FFF8F1]"],
+]);
+
+function countVisit({visitEndpoint, visitName}) {
+  if (!visitEndpoint || !visitName) return;
+  try {
+    if (localStorage.getItem("haloTracker.disabled")) return;
+  } catch {
+    return;
+  }
+  // Halo's document tracker binds its resource when the script runs. An album can mount within the existing page.
+  fetch(visitEndpoint, {
+    method: "POST",
+    keepalive: true,
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({group: "content.halo.run", plural: "posts", name: visitName}),
+  }).catch(() => {});
+}
+
 const GalleryAlbumPage = ({ album, back }) => {
   return (
     <div className="relative min-h-screen overflow-hidden bg-[#fff8f1] pt-24 text-[#241322]">
@@ -80,7 +102,7 @@ export function mountView() {
     title: host.dataset.title,
     description: host.dataset.description,
     eyebrow: host.dataset.eyebrow,
-    tone: "from-[#EAF6FF] via-[#F7F1FF] to-[#FFF5FA]",
+    tone: albumTones.get(host.dataset.tone) ?? albumTones.get("blue"),
     cover, images
   };
   const mount = document.createElement("div");
@@ -98,5 +120,6 @@ export function mountView() {
   } else {
     content.hidden = true;
   }
+  countVisit(host.dataset);
   return () => root.unmount();
 }
