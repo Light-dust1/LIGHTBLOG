@@ -158,6 +158,41 @@ def verify_home_fragment(browser, url, width):
         page.close()
 
 
+def verify_console_draw_history(browser, url):
+    page = browser.new_page(viewport={"width": 1440, "height": 860})
+    draw = urlsplit(url)._replace(fragment="end").geturl()
+    try:
+        assert page.goto(url, wait_until="domcontentloaded").ok
+        track = page.locator("nav button:has(audio)")
+        track.press("Enter")
+        wait_for_audio(page, 0.2)
+        page.evaluate("window.drawHistoryAudio = document.querySelector('nav audio')")
+        position = page.evaluate("scrollY")
+        cover = page.locator("[data-home-cover]")
+        index = cover.get_attribute("data-home-cover")
+
+        page.locator(".nav-console-trigger").click()
+        page.get_by_role("link", name="前往现有抽奖机").click()
+        page.wait_for_url(draw)
+        page.wait_for_function("scrollY > innerHeight")
+        page.go_back(wait_until="commit")
+        page.wait_for_url(url)
+        page.wait_for_function("position => Math.abs(scrollY - position) <= 1", arg=position, timeout=5000)
+
+        page.go_forward(wait_until="commit")
+        page.wait_for_url(draw)
+        page.wait_for_function("""() => {
+            const targetTop = document.querySelector('#end').getBoundingClientRect().top + scrollY;
+            const maxScroll = document.scrollingElement.scrollHeight - innerHeight;
+            return Math.abs(scrollY - Math.min(targetTop, maxScroll)) <= 1;
+        }""")
+        assert page.evaluate("window.drawHistoryAudio === document.querySelector('nav audio')")
+        expect(cover).to_have_attribute("data-home-cover", index)
+        wait_for_audio(page, 0.2)
+    finally:
+        page.close()
+
+
 def verify_home_cancels_pending_navigation(browser, url, width, *, to_draw=False):
     page = browser.new_page(viewport={"width": width, "height": 860}, has_touch=width < 768)
     try:
@@ -226,6 +261,9 @@ if __name__ == "__main__":
             print(f"{width}: HOME retained playback and cover, restored the hash in history, and cancelled an obsolete request", flush=True)
         verify_home_cancels_pending_navigation(browser, local, 1440, to_draw=True)
         print("1440: the visitor console draw link cancelled an obsolete request and reached the draw", flush=True)
+        verify_console_draw_history(browser, args.reference)
+        verify_console_draw_history(browser, local)
+        print("1440: Back restored the previous scroll position and Forward returned to the draw", flush=True)
         for width in (390, 1440):
             verify_autoplay_denial(browser, local, width)
             print(f"{width}: blocked autoplay kept the position and resumed from the play button", flush=True)

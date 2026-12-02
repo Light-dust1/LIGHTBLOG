@@ -14,6 +14,16 @@ def verify_blog_article_share(console, visitor, base, publish):
     settings = base + "/apis/api.console.halo.run/v1alpha1/themes/theme-lightblog-creation/json-config"
     previous = console.request.get(settings).json()
 
+    def reload_published_article(selector, present=True):
+        visitor.wait_for_function("""async ({url, selector, present}) => {
+            const response = await fetch(url, {cache: 'no-store', headers: {Accept: 'text/html'}});
+            if (!response.ok) return false;
+            const html = new DOMParser().parseFromString(await response.text(), 'text/html');
+            return html.querySelector('#article-container') && Boolean(html.querySelector(selector)) === present;
+        }""", arg={"url": visitor.url, "selector": selector, "present": present}, polling=250, timeout=12000)
+        response = visitor.reload()
+        assert response and response.ok, (response.status if response else None, visitor.url)
+
     def check_share():
         expect(visitor.locator('link[rel="canonical"]')).to_have_attribute("href", canonical)
         expect(visitor.locator('meta[property="og:title"]')).to_have_attribute("content", "站长指定的分享标题")
@@ -47,7 +57,7 @@ def verify_blog_article_share(console, visitor, base, publish):
         with console.expect_response(lambda r: r.request.method == "PUT" and "/themes/" in r.url) as saved:
             console.get_by_role("button", name="保存", exact=True).click()
         assert saved.value.ok
-        visitor.reload()
+        reload_published_article('.post-copyright__notice a[href="https://example.org/site-license"]')
         expect(visitor.locator(".post-copyright__notice")).to_contain_text("站点测试许可")
         expect(visitor.get_by_role("link", name="站点测试许可")).to_have_attribute("href", "https://example.org/site-license")
 
@@ -60,10 +70,12 @@ def verify_blog_article_share(console, visitor, base, publish):
             console.locator(f'[name="{prefix}{field}"]').fill(value)
         console.get_by_role("dialog").get_by_role("button", name="保存", exact=True).click()
         console.wait_for_function("""async url => {
-            const post = await (await fetch(url)).json();
+            const response = await fetch(url, {cache: 'no-store'});
+            if (!response.ok) return false;
+            const post = await response.json();
             return post.metadata.annotations?.['lightblog.run/blog-copyright-author'] === '单篇署名';
         }""", arg=resource)
-        visitor.reload()
+        reload_published_article('.post-copyright__author a[href="https://example.org/author"]')
         expect(visitor.get_by_role("link", name="单篇署名")).to_have_attribute("href", "https://example.org/author")
         expect(visitor.locator("#post-permalink")).to_have_attribute("href", "https://example.org/original")
         expect(visitor.locator(".post-copyright-custom")).to_have_text("仅限本站展示 第二行声明", use_inner_text=True)
@@ -83,14 +95,7 @@ def verify_blog_article_share(console, visitor, base, publish):
             const post = await response.json();
             return post.metadata.annotations?.['lightblog.run/blog-copyright'] === 'hide';
         }""", arg=resource)
-        visitor.wait_for_function("""async url => {
-            const response = await fetch(url, {cache: 'no-store', headers: {Accept: 'text/html'}});
-            if (!response.ok) return false;
-            const html = new DOMParser().parseFromString(await response.text(), 'text/html');
-            return html.querySelector('#article-container') && !html.querySelector('.post-copyright');
-        }""", arg=visitor.url, polling=250, timeout=12000)
-        reload = visitor.reload()
-        assert reload and reload.ok, (reload.status if reload else None, visitor.url)
+        reload_published_article(".post-copyright", present=False)
         expect(visitor.locator(".post-copyright")).to_have_count(0)
         check_share()
         assert visitor.evaluate("window.GLOBAL_CONFIG_SITE.pageType") == "post"

@@ -27,6 +27,8 @@
   .motion-stage .animated-word { opacity:1!important; transform:none!important; }
 }
 html:has(.creation-home) { scrollbar-gutter:auto; }
+/* Let the browser restore scroll positions during same-document navigation. */
+html:has(> body:is(.creation-home, .personal-page)) { scroll-behavior:auto; }
 .fan-leaf { pointer-events:none; }
 .fan-leaf__button,.fan-leaf .cover-picker__retry { pointer-events:auto; }
 :where(.motion-navigation, .nav-mobile-root, .site-console-layer) { line-height:1.5; }

@@ -11,7 +11,7 @@ from profile_console import verify_profile
 from exhibition_console import verify_exhibition
 from access_console import verify_access
 from audit_public_pages import collect
-from compare_home_history import verify_home_cancels_pending_navigation, verify_home_fragment
+from compare_home_history import verify_console_draw_history, verify_home_cancels_pending_navigation, verify_home_fragment
 
 
 def verify(port, package, upgrade_from=None, audit_output=None):
@@ -138,6 +138,7 @@ def verify(port, package, upgrade_from=None, audit_output=None):
             verify_home_fragment(browser, base + "/", width)
             verify_home_cancels_pending_navigation(browser, base + "/", width)
         verify_home_cancels_pending_navigation(browser, base + "/", 1440, to_draw=True)
+        verify_console_draw_history(browser, base + "/")
         print("Immersive navigation: HOME from the draw anchor kept the cover and player, and cancelled a pending page.",
               flush=True)
         verify_profile(console, visitor, base)
