@@ -9,6 +9,7 @@ COUNT_SUBJECT = "blog-comment-count-qa"
 LINK_PUNCTUATION_URL = "https://example.org/a--b/it's"
 LINK_PUNCTUATION_LABEL = "https://example.org/a--b/it’s"
 COMMENT_TASK_LIST = "3. [ ] 待核对\n4. [X] **已核对**\n   - [x] 子任务"
+COMMENT_ORDERED_CONTINUATION = "4) 开始\n   8. 正文继续\n   9. **同一条目**"
 COUNT_REPLIES = (
     ("count-direct", 0, "直接回复", None, True, False),
     ("count-nested", 0, "嵌套回复", "count-direct", True, False),
@@ -113,7 +114,8 @@ def verify_blog_comments(console, visitor, base, publish):
                '$$\\frac{1}{2}$$\n\n```js\nconst answer = 42;\n```\n\n'
                f'[站外]({external_url} "引用资料") [站内](/archives) [正文](#article-container)\n\n'
                '剧透 !!试验结果!! 与 a~~~删除~~~b\n\n"新留言" -- 测试... (tm)\n\n'
-               f"新网址 <{LINK_PUNCTUATION_URL}> 和 <code>... -- 'box'</code>\n\n{COMMENT_TASK_LIST}")
+               f"新网址 <{LINK_PUNCTUATION_URL}> 和 <code>... -- 'box'</code>\n\n"
+               f"{COMMENT_TASK_LIST}\n\n{COMMENT_ORDERED_CONTINUATION}")
         wrap.locator(".wl-editor").fill(raw)
         with visitor.expect_response(lambda r: r.url == public and r.request.method == "POST") as posted:
             wrap.get_by_role("button", name="提交", exact=True).click()
@@ -134,6 +136,7 @@ def verify_blog_comments(console, visitor, base, publish):
         assert ' -- 测试... (tm)' in created["spec"]["content"]
         assert "<code>... -- 'box'</code>" in created["spec"]["content"]
         assert '<ol start="3">' in created["spec"]["content"] and '[ ] 待核对' in created["spec"]["content"]
+        assert '开始<br>8. 正文继续<br>9. <strong>同一条目</strong>' in created["spec"]["content"]
         assert '<input' not in created["spec"]["content"]
         assert '<a href="#article-container">正文</a>' in created["spec"]["content"]
         assert '<a href="/archives">站内</a>' in created["spec"]["content"]
@@ -161,7 +164,7 @@ def verify_blog_comments(console, visitor, base, publish):
         expect(wrap).to_be_attached()
         wrap.scroll_into_view_if_needed()
         card = wrap.locator(".wl-card-item").filter(has_text="博客访客")
-        expect(card.locator("strong")).to_have_text(["重点", "已核对"])
+        expect(card.locator("strong")).to_have_text(["重点", "已核对", "同一条目"])
         expect(card.locator("pre code.language-js")).to_have_text("const answer = 42;")
         expect(card.locator(".wl-head a.wl-nick")).to_have_attribute("href", "https://example.org/")
         comment = card.locator(".wl-content").first
@@ -176,12 +179,15 @@ def verify_blog_comments(console, visitor, base, publish):
         expect(comment.locator("math msup mi")).to_have_text("x")
         expect(comment.locator('math[display="block"] mfrac mn')).to_have_text(["1", "2"])
         expect(comment.locator("p code")).to_have_text(["$x^2$", "… – ‘box’"])
-        task_list = comment.locator("ol")
+        task_list = comment.locator('ol[start="3"]')
         expect(task_list).to_have_attribute("start", "3")
         expect(task_list.locator(":scope > li").first).to_have_text("[ ] 待核对")
         expect(task_list.locator(":scope > li").last).to_contain_text("[X] 已核对")
         expect(task_list.locator("ul li")).to_have_text("[x] 子任务")
         expect(task_list.locator("input")).to_have_count(0)
+        continuation = comment.locator('ol[start="4"]')
+        expect(continuation.locator("li")).to_have_text("开始 8. 正文继续 9. 同一条目", use_inner_text=True)
+        expect(continuation.locator("li br")).to_have_count(2)
         spoiler = comment.locator(".spoiler")
         expect(spoiler).to_have_attribute("tabindex", "-1")
         expect(spoiler).to_have_css("background-color", spoiler.evaluate("node => getComputedStyle(node).color"))
@@ -362,6 +368,10 @@ def verify_blog_comment_counts(console, visitor, base, publish):
         if index == 3:
             extra = {"raw": "7. 自定义起始\n8. 普通条目",
                      "content": "<ol>\n<li>自定义起始</li>\n<li>普通条目</li>\n</ol>\n"}
+        if index == 4:
+            extra = {"raw": COMMENT_ORDERED_CONTINUATION,
+                     "content": ('<ol start="4">\n<li>开始<ol start="8">\n<li>正文继续</li>\n'
+                                 '<li><strong>同一条目</strong></li>\n</ol>\n</li>\n</ol>\n')}
         if index == 6:
             extra = {"raw": "5. [x] 历史 H~2~O\n6. [ ] 待处理",
                      "content": "<ol>\n<li> 历史 H<sub>2</sub>O</li>\n<li> 待处理</li>\n</ol>\n"}
@@ -402,6 +412,9 @@ def verify_blog_comment_counts(console, visitor, base, publish):
     expect(roots).to_have_count(10)
     expect(roots.first).to_have_attribute("id", "count-root-10")
     expect(wrap.locator("#count-root-03 > .wl-card .wl-content ol")).to_have_attribute("start", "7")
+    numbered = wrap.locator('#count-root-04 > .wl-card .wl-content ol[start="4"]')
+    expect(numbered.locator("li")).to_have_text("开始 8. 正文继续 9. 同一条目", use_inner_text=True)
+    expect(numbered.locator("ol")).to_have_count(0)
     old_list = wrap.locator("#count-root-06 > .wl-card .wl-content ol")
     expect(old_list).to_have_attribute("start", "5")
     expect(old_list.locator("li")).to_have_text(["[x] 历史 H2O", "[ ] 待处理"])

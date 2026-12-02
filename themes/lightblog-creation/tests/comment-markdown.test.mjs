@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createCommentMarkdown} from '../templates/assets/butterfly/waline/comment-markdown.mjs';
 import {MarkdownParser, mathExtensions, renderMath, renderMarkdown} from '../templates/assets/butterfly/waline/waline-halo.mjs';
 
-const {markdown, displayMarkdown, usesDisplayMarkdown, previousListMarkdown} =
+const {markdown, displayMarkdown, usesDisplayMarkdown, previousListMarkdown, previousNumberedMarkdown} =
   createCommentMarkdown(MarkdownParser, mathExtensions, renderMath);
 
 test('comment publication recognizes script notation from Waline', () => {
@@ -125,4 +125,17 @@ test('comment publication keeps literal task markers and resolves reference link
     '<ul>\n<li><a href="https://example.org">x</a> note</li>\n</ul>\n');
   assert.match(displayMarkdown('7) [X] code `[ ]`\n   | one | two |\n   | --- | --- |\n   | 1 | 2 |'),
     /^<ol start="7">\n<li>\[X\] code <code>\[ \]<\/code><table>/u);
+});
+
+test('nested numbered lines continue a paragraph unless they open a list under CommonMark', () => {
+  const raw = '4) first\n   8. second\n   9. **third**';
+  const expected = '<ol start="4">\n<li>first<br>8. second<br>9. <strong>third</strong></li>\n</ol>\n';
+  assert.equal(markdown(raw), expected);
+  assert.equal(displayMarkdown(raw), expected);
+  assert.match(previousNumberedMarkdown(raw), /<ol start="8">/u);
+  assert.equal(previousNumberedMarkdown('3. one item'), undefined);
+  assert.equal(displayMarkdown('- first\n  1.'), '<ul>\n<li>first<br>1.</li>\n</ul>\n');
+  assert.equal(displayMarkdown('- first\n  001. nested'), '<ul>\n<li>first<ol>\n<li>nested</li>\n</ol>\n</li>\n</ul>\n');
+  assert.equal(displayMarkdown('- first\n\n  8. nested'), '<ul>\n<li><p>first</p>\n<ol start="8">\n<li>nested</li>\n</ol>\n</li>\n</ul>\n');
+  assert.match(displayMarkdown('- first\n  8. continuation\n  $$\n  x^2\n  $$'), /first<br>8\. continuation[\s\S]*<math[^>]* display="block"/u);
 });

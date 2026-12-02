@@ -171,9 +171,11 @@ function commentContent(settings, spec) {
   // Re-render comments whose stored HTML matches a current or historical theme renderer.
   if (raw && settings.usesDisplayMarkdown(raw)) {
     const stored = safeHTML(settings.markdown(raw));
+    const previousNumbered = content === stored ? undefined : settings.previousNumberedMarkdown(raw);
     const previousList = content === stored ? undefined : settings.previousListMarkdown(raw);
     const legacyOptions = {legacyLists: previousList !== undefined};
     if (content === stored ||
+        (previousNumbered !== undefined && content === safeHTML(previousNumbered)) ||
         (previousList !== undefined && content === safeHTML(previousList, legacyOptions)) ||
         content === safeHTML(settings.legacyMarkdown(raw), legacyOptions)) {
       return safeHTML(settings.displayMarkdown(raw), {display: true});

@@ -115,6 +115,8 @@ def reference_thread(route):
         name = f"count-root-{index:02d}"
         nick = f"分页留言 {index:02d}"
         root = comment(name, nick, index)
+        if index == 4:
+            root["comment"] = '<ol start="4"><li>开始<br>8. 正文继续<br>9. <strong>同一条目</strong></li></ol>'
         if index == 6:
             root["comment"] = '<ol start="5"><li>[x] 历史 H<sub>2</sub>O</li><li>[ ] 待处理</li></ol>'
         if index == 7:
@@ -152,6 +154,9 @@ def pagination(browser, url, width, reference):
         expect(cards).to_have_count(10)
         expect(count).to_have_text("15")
         expect(load_more).to_be_visible()
+        numbered = panel.locator('#count-root-04 .wl-content ol[start="4"]')
+        expect(numbered.locator("li")).to_have_text("开始 8. 正文继续 9. 同一条目", use_inner_text=True)
+        expect(numbered.locator("ol")).to_have_count(0)
         task_list = panel.locator("#count-root-06 .wl-content ol")
         expect(task_list).to_have_attribute("start", "5")
         expect(task_list.locator("li")).to_have_text(["[x] 历史 H2O", "[ ] 待处理"])

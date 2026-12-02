@@ -140,6 +140,7 @@ const publicationScripts = {
 };
 
 const listMarkdown = /\[[ xX]\] +\S|\b\d{1,9}[.)][ \t]+|<ol(?=[\s>])/iu;
+const numberedLine = /\n[ \t>]*\d{1,9}[.)](?=[ \t]|\n|$)/u;
 const literalLists = {
   tokenizer: {
     list(source) {
@@ -151,14 +152,34 @@ const literalLists = {
   },
 };
 
+const orderedContinuation = {
+  tokenizer: {
+    text(source) {
+      const nextLine = source.indexOf('\n') + 1;
+      const continues = /^ {0,3}(?:(?!0{0,8}1[.)])\d{1,9}[.)](?=[ \t]|\n|$)|0{0,8}1[.)](?=[ \t]*(?:\n|$)))/u;
+      if (this.lexer.state.top || !nextLine || !continues.test(source.slice(nextLine))) return false;
+      const paragraph = this.rules.block.paragraph.exec(source)?.[1];
+      if (!paragraph) return false;
+      // A zero-padded 1 can interrupt a paragraph just like 1. Leave math blocks for their tokenizer.
+      const boundary = paragraph.search(/\n {0,3}(?:0{1,8}1[.)][ \t]+\S|\$\$)/u);
+      const text = boundary < 0 ? paragraph : paragraph.slice(0, boundary);
+      if (text.length <= nextLine) return false;
+      return {type: 'text', raw: text, text, tokens: this.lexer.inline(text)};
+    },
+  },
+};
+
 export function createCommentMarkdown(MarkdownParser, mathExtensions, renderMath) {
   const previous = new MarkdownParser({breaks: true}, publicationScripts);
-  const stored = new MarkdownParser({breaks: true}, publicationScripts, literalLists);
-  const displayed = new MarkdownParser({breaks: true}, publicationScripts, publicationPairs, literalLists,
+  const previousNumbered = new MarkdownParser({breaks: true}, publicationScripts, literalLists);
+  const stored = new MarkdownParser({breaks: true}, publicationScripts, literalLists, orderedContinuation);
+  const displayed = new MarkdownParser({breaks: true}, publicationScripts, publicationPairs, literalLists, orderedContinuation,
     {extensions: mathExtensions(renderMath), walkTokens: applyPublicationTypography});
   return {
-    usesDisplayMarkdown: raw => listMarkdown.test(raw) || /[$~^'"]|!!|\((?:c|r|tm)\)/iu.test(raw) || rarePunctuation.test(raw),
+    usesDisplayMarkdown: raw => listMarkdown.test(raw) || numberedLine.test(raw) ||
+      /[$~^'"]|!!|\((?:c|r|tm)\)/iu.test(raw) || rarePunctuation.test(raw),
     previousListMarkdown: raw => listMarkdown.test(raw) ? previous.parse(raw) : undefined,
+    previousNumberedMarkdown: raw => numberedLine.test(raw) ? previousNumbered.parse(raw) : undefined,
     markdown: raw => stored.parse(raw),
     displayMarkdown: raw => displayed.parse(raw),
   };
