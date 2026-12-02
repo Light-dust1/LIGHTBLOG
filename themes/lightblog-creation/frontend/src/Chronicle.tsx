@@ -25,8 +25,9 @@ const originals = numberRecords(Array.from(content.querySelectorAll("a")).map(no
   date: node.dataset.date || "",
   tags: [...node.querySelectorAll("i")].map(tag => tag.dataset.name),
 })));
+const translationIds = [...new Set(originals.map(entry => entry.translation).filter(isPostName))];
 
-function HomePage({entries: chronicleEntries}) {
+function HomePage({entries: chronicleEntries, waitingForTranslations}) {
   const { lang } = useI18n();
   const zh = lang === 'zh';
   const languageIndex = zh ? 0 : 1;
@@ -65,7 +66,7 @@ function HomePage({entries: chronicleEntries}) {
   const activeEntry = visible.find(entry => entry.slug === activeSlug) ?? visible[0];
 
   return (
-    <div className="chronicle">
+    <div className="chronicle" hidden={waitingForTranslations}>
       <section className="chronicle-intro" aria-labelledby="chronicle-title">
         <div className="chronicle-kicker"><span className="archive-status-dot" />THE TIME ARCHIVE<span className="chronicle-issue">VOL. 03 / {data.dataset.site}</span></div>
         <div className="chronicle-intro-line">
@@ -167,41 +168,60 @@ function HomePage({entries: chronicleEntries}) {
 
 function ChroniclePages({view}) {
   const {lang} = useI18n();
-  const [translations, setTranslations] = useState(new Map());
+  const [translations, setTranslations] = useState(null);
   const needsTranslations = view === "home" || lang === "en";
   useEffect(() => {
-    if (!needsTranslations) return;
+    if (!needsTranslations || !translationIds.length) {
+      setTranslations(null);
+      return;
+    }
     const abort = new AbortController();
-    async function loadTitles() {
-      const ids = [...new Set(originals.map(entry => entry.translation).filter(isPostName))];
-      const translated = new Map();
-      for (let i = 0; i < ids.length; i += 32) {
-        const batch = ids.slice(i, i + 32);
+    const timeout = window.setTimeout(() => abort.abort(), 8000);
+    let active = true;
+    const items = new Map();
+    async function loadTranslations() {
+      for (let i = 0; i < translationIds.length && !abort.signal.aborted; i += 32) {
+        const batch = translationIds.slice(i, i + 32);
         const url = new URL(data.dataset.posts, location.origin);
         url.searchParams.set("fieldSelector", "metadata.name=(" + batch.join(",") + ")");
         url.searchParams.set("size", String(batch.length));
-        const response = await fetch(url, {signal: abort.signal, credentials: "omit"});
-        if (!response.ok) continue;
-        const result = await response.json();
-        for (const post of result.items) {
-          const fields = post.metadata.annotations || {};
-          translated.set(post.metadata.name, {
-            title: post.spec.title, summary: post.status.excerpt,
-            short: fields["lightblog.run/chronicle-short"], note: fields["lightblog.run/chronicle-note"],
-            alt: fields["lightblog.run/chronicle-alt"], caption: fields["lightblog.run/chronicle-caption"],
-            quote: fields["lightblog.run/chronicle-quote"], credit: fields["lightblog.run/chronicle-credit"]
-          });
+        try {
+          const response = await fetch(url, {signal: abort.signal, credentials: "omit", cache: "no-store"});
+          if (!response.ok) continue;
+          const batchResult = await response.json();
+          for (const post of batchResult.items) {
+            const fields = post.metadata.annotations || {};
+            items.set(post.metadata.name, {
+              title: post.spec.title, summary: post.status.excerpt,
+              short: fields["lightblog.run/chronicle-short"], note: fields["lightblog.run/chronicle-note"],
+              alt: fields["lightblog.run/chronicle-alt"], caption: fields["lightblog.run/chronicle-caption"],
+              quote: fields["lightblog.run/chronicle-quote"], credit: fields["lightblog.run/chronicle-credit"]
+            });
+          }
+        } catch {
+          // A failed batch leaves its original articles available.
         }
       }
-      if (!abort.signal.aborted) setTranslations(translated);
+      window.clearTimeout(timeout);
+      if (active) setTranslations(items);
     }
-    loadTitles().catch(() => { if (!abort.signal.aborted) setTranslations(new Map()); });
-    return () => abort.abort();
+    void loadTranslations();
+    return () => {
+      active = false;
+      window.clearTimeout(timeout);
+      abort.abort();
+    };
   }, [needsTranslations]);
   const entries = useMemo(() => originals.map(entry =>
-    localizedRecord(entry, translations.get(entry.translation), lang)), [lang, translations]);
+    localizedRecord(entry, translations?.get(entry.translation), lang)), [lang, translations]);
+  const waitingForTranslations = lang === "en" && translationIds.length > 0 && !translations;
+  const placeholder = waitingForTranslations && <div className="archive-route-placeholder" aria-busy="true" />;
+  if (view === "home") return <>{placeholder}
+    <HomePage entries={entries} waitingForTranslations={waitingForTranslations} />
+  </>;
+  if (waitingForTranslations) return placeholder;
   return view === "archives" ? <ArchiveTimeline entries={entries} /> :
-    view === "articles" ? <ArticleDirectory entries={entries} posts={data.dataset.posts} /> : <HomePage entries={entries} />;
+    <ArticleDirectory entries={entries} posts={data.dataset.posts} />;
 }
 
 function ChronicleApp() {

@@ -21,8 +21,10 @@ export function ChronicleLayout({ view, entry, site, home, onClick, children }) 
           <span><strong>{zh ? '创造纪事' : 'Chronicle'}</strong><small>{site} / ARCHIVE 03</small></span>
         </a>
         <nav aria-label={zh ? '档案馆导航' : 'Archive navigation'}>
-          <a data-chronicle-link="" href={pageHref("home")} className={view === "home" ? "active" : undefined}>{zh ? '时光轴' : 'Timeline'}</a>
-          <a data-chronicle-link="" href={pageHref("articles")} className={view === "articles" ? "active" : undefined}>{zh ? '文章目录' : 'Articles'}</a>
+          <a data-chronicle-link="" href={pageHref("home")} className={view === "home" ? "active" : undefined}
+            aria-current={view === "home" ? "page" : undefined}>{zh ? '时光轴' : 'Timeline'}</a>
+          <a data-chronicle-link="" href={pageHref("articles")} className={view === "articles" ? "active" : undefined}
+            aria-current={view === "articles" ? "page" : undefined}>{zh ? '文章目录' : 'Articles'}</a>
           <a href={home} className="archive-home-link">{zh ? '返回主站' : 'Main site'}<ArrowUpRight size={14} /></a>
           <button className="archive-icon-button" onClick={toggleLang} type="button"
             title={zh ? 'Switch to English' : '切换到中文'} aria-label={zh ? 'Switch to English' : '切换到中文'}>

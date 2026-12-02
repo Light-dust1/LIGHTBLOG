@@ -5,6 +5,56 @@ from time import monotonic, sleep
 from playwright.sync_api import expect
 
 
+def open_english_directory(visitor):
+    lookup = "**/api.content.halo.run/v1alpha1/posts?*"
+    active = visitor.get_by_role("link", name="Articles", exact=True)
+    pending = []
+    def hold(route):
+        pending.append(route)
+
+    visitor.route(lookup, hold)
+    try:
+        with visitor.expect_request(lookup):
+            visitor.locator(".post-back").click()
+        expect(visitor.locator(".archive-route-placeholder")).to_have_attribute("aria-busy", "true")
+        expect(visitor.locator(".article-card")).to_have_count(0)
+        expect(active).to_have_attribute("aria-current", "page")
+        assert len(pending) == 1
+        pending.pop().continue_()
+        expect(visitor.locator(".article-card h2")).to_have_text("Chronicle translation")
+    finally:
+        for route in pending:
+            route.abort()
+        visitor.unroute(lookup, hold)
+
+
+def verify_timeline_language_during_lookup(visitor, url):
+    lookup = "**/api.content.halo.run/v1alpha1/posts?*"
+    pending = []
+    def hold(route):
+        pending.append(route)
+
+    visitor.route(lookup, hold)
+    try:
+        with visitor.expect_request(lookup):
+            assert visitor.goto(url, wait_until="domcontentloaded").ok
+        visitor.locator(".chronicle-filters button").filter(has_text="设计手记").click()
+        visitor.get_by_role("searchbox").fill("旧版手记")
+        visitor.get_by_role("button", name="Switch to English").click()
+        expect(visitor.locator(".archive-route-placeholder")).to_have_attribute("aria-busy", "true")
+        expect(visitor.locator(".chronicle")).to_be_hidden()
+        assert len(pending) == 1
+        pending.pop().continue_()
+        expect(visitor.get_by_role("searchbox")).to_have_value("旧版手记")
+        expect(visitor.locator(".chronicle-filters button[aria-pressed='true']")).to_have_text("Design1")
+        expect(visitor.locator(".chronicle-record--design h2")).to_have_text("Studio memories")
+        visitor.get_by_role("button", name="切换到中文").click()
+    finally:
+        for route in pending:
+            route.abort()
+        visitor.unroute(lookup, hold)
+
+
 def verify_chronicle(console, visitor, base, publish, category):
     slug = "chronicle-story"
     folder = "chronicle-qa"
@@ -66,7 +116,9 @@ def verify_chronicle(console, visitor, base, publish, category):
         return (await response.json()).items.some(post => post.metadata.name === translation &&
             post.metadata.annotations?.['lightblog.run/chronicle-short'] === 'Studio memories');
     }""", arg={"base": base, "translation": translation}, polling=250, timeout=12000)
+    verify_timeline_language_during_lookup(visitor, base + "/?channel=growth")
     visitor.goto(base + "/?channel=growth")
+    expect(visitor.get_by_role("link", name="时光轴", exact=True)).to_have_attribute("aria-current", "page")
     filters = visitor.locator(".chronicle-filters button")
     expect(filters).to_have_text(["全部记录1", "设计手记1", "功能生长0", "幕后工程0"])
     filters.nth(3).click()
@@ -114,8 +166,7 @@ def verify_chronicle(console, visitor, base, publish, category):
         visible_words = meta.nth(1).text_content()
         assert re.fullmatch(r"[1-9]\d* words", visible_words), visible_words
         expected_time = meta.nth(3).text_content()
-        visitor.locator(".post-back").click()
-        expect(visitor.locator(".article-card h2")).to_have_text("Chronicle translation")
+        open_english_directory(visitor)
         card_meta = visitor.locator(".article-card .article-meta span")
         expect(card_meta).to_have_count(4)
         expect(card_meta.first).to_have_text("2026-01-01")
@@ -179,6 +230,10 @@ def verify_chronicle(console, visitor, base, publish, category):
     assert translation_lookup.value.status == 404, translation_lookup.value.status
     expect(visitor.locator(".post-title")).to_have_text("这一天的记录")
     expect(visitor.locator(".prose p")).to_contain_text("当天的简报")
+    visitor.locator(".post-back").click()
+    expect(visitor.locator(".article-card h2")).to_have_text("这一天的记录")
+    visitor.locator(".article-card").click()
+    expect(visitor.locator(".post-title")).to_have_text("这一天的记录")
     withdraw(slug)
     visitor.reload()
     expect(visitor.locator(".page-lead")).to_have_text("Post not found.")

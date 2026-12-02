@@ -99,6 +99,9 @@ def compare(browser, base, reference):
                 bind_directory_fixture(local, source_by_lang["zh"], source_by_lang["en"])
                 assert local.goto(base + "&view=articles", wait_until="domcontentloaded").ok
                 expect(local.locator(".article-card h2").first).to_have_text(expected[0]["title"])
+                current_page = '.archive-header nav a[aria-current="page"]'
+                current_label = "文章目录" if lang == "zh" else "Articles"
+                expect(local.locator(current_page)).to_have_text(current_label)
                 actual = read_directory(local, local=True)
                 for wanted, got in zip(expected, actual, strict=True):
                     assert (wanted["id"], wanted["title"], wanted["summary"]) == (got["id"], got["title"], got["summary"])
@@ -109,11 +112,14 @@ def compare(browser, base, reference):
 
                 assert source.goto(reference + "/articles", wait_until="domcontentloaded").ok
                 expect(source.locator(".article-card").first).to_be_visible()
+                expect(source.locator(current_page)).to_have_text(current_label)
                 card_layout = ".article-card", "h2, .excerpt, .article-meta"
                 assert layout(source, *card_layout) == layout(local, *card_layout), (width, lang, "article card layout")
                 assert source.goto(reference + "/archives", wait_until="domcontentloaded").ok
                 assert local.goto(base + "&view=archives", wait_until="domcontentloaded").ok
                 expect(local.locator(".timeline-title").first).to_have_text(expected[0]["title"])
+                expect(source.locator(current_page)).to_have_count(0)
+                expect(local.locator(current_page)).to_have_count(0)
                 archive = read_archive(source)
                 assert archive == read_archive(local), (width, lang, "archive order or labels differ")
                 archive_layout = ".timeline-card", ".row, .timeline-date, .timeline-title, .timeline-tag"
