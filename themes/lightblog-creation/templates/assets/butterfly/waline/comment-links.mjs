@@ -23,7 +23,7 @@ const angleEmail = new RegExp(`^<((?:${mailCharacter}|\\.)+@)(${asciiMailLabel}(
 const angleMailto = /^(mailto:)([^\s]*@)(\[[\da-f:.]+\]|[^/?#\s]+)([/?#].*)?$/iu;
 const trailingEntity = /&(?:#[\da-fx]{1,8}|[a-z][a-z\d]{1,31});$/iu;
 
-export const hasPublishedLinkSyntax = raw => /@|\/\/|\bwww\./iu.test(raw);
+export const hasPublishedLinkSyntax = raw => /@|\/\/|\bwww\.|<![a-z]/iu.test(raw) || (raw.includes('[') && raw.includes('`'));
 
 function pairedEnd(text, start, open, close) {
   const limit = Math.min(text.length, start + (open === close ? 102 : 1002));
@@ -232,8 +232,12 @@ function emailLink(raw, scheme, addressStart, host, suffix = '') {
   let hrefHost = hostIsPath ? encodeAddress(host) : host;
   let displayHost = host;
   if (!hostIsPath && (!scheme || scheme === 'mailto:')) {
-    hrefHost = host.split('.').map(asciiLabel).join('.');
-    displayHost = host.split('.').map(unicodeLabel).join('.');
+    // The reference URL formatter moves a backtick and the remaining text out of the hostname.
+    const boundary = host.indexOf('`');
+    const hostname = boundary < 0 ? host : host.slice(0, boundary);
+    const tail = boundary < 0 ? '' : host.slice(boundary);
+    hrefHost = hostname.split('.').map(asciiLabel).join('.') + encodeAddress(tail);
+    displayHost = hostname.split('.').map(unicodeLabel).join('.') + tail;
   } else if (!hostIsPath && !host.startsWith('[')) {
     hrefHost = encodeAddress(host);
   }
@@ -276,6 +280,26 @@ export function splitPublishedEmails(text, skipLeading) {
   return tokens;
 }
 
+function codeContinuesPastLabel(source, start, end) {
+  const runs = Array.from(source.slice(start).matchAll(/`+/gu), run => ({position: start + run.index, size: run[0].length}));
+  const nextRun = new Map();
+  for (let index = runs.length - 1; index >= 0; index--) {
+    const run = runs[index];
+    let escapes = 0;
+    for (let offset = run.position - 1; offset >= start && source[offset] === '\\'; offset--) escapes++;
+    run.closer = nextRun.get(run.size - escapes % 2);
+    nextRun.set(run.size, run.position);
+  }
+  let closedThrough = -1;
+  for (const {position, closer} of runs) {
+    if (position >= end) break;
+    if (position <= closedThrough || closer === undefined) continue;
+    if (closer >= end) return true;
+    closedThrough = closer;
+  }
+  return false;
+}
+
 export const publishedWebLinks = {
   extensions: [{
     name: 'bareWebLink',
@@ -294,6 +318,29 @@ export const publishedWebLinks = {
     },
   }],
   tokenizer: {
+    link(source) {
+      if (!/^!?\[/u.test(source) || !source.includes('`')) return false;
+      const rule = this.rules.inline.link;
+      const standard = rule.exec(source);
+      // Keep Marked's destination and title rules. Permit a literal backtick in the label.
+      const relaxed = standard ? undefined : new RegExp(rule.source.replace('[^\\[\\]\\\\`]', '[^\\[\\]\\\\]'), rule.flags);
+      const candidate = standard || relaxed.exec(source);
+      if (!candidate?.[1].includes('`')) return false;
+      const labelStart = source[0] === '!' ? 2 : 1;
+      if (codeContinuesPastLabel(source, labelStart, labelStart + candidate[1].length)) return;
+      if (!relaxed) return false;
+      const tokenizer = Object.create(this);
+      tokenizer.rules = {...this.rules, inline: {...this.rules.inline, link: relaxed}};
+      return Object.getPrototypeOf(this).link.call(tokenizer, source);
+    },
+    tag(source) {
+      const token = Object.getPrototypeOf(this).tag.call(this, source);
+      if (token || !/^<![a-z]/iu.test(source) || angleEmail.test(source)) return token;
+      const end = source.indexOf('>', 3);
+      if (end < 0) return;
+      const raw = source.slice(0, end + 1);
+      return {type: 'html', raw, text: raw, inRawBlock: this.lexer.state.inRawBlock};
+    },
     autolink(source) {
       const email = angleEmail.exec(source);
       if (email) return {...emailLink(email[0], '', email[1], email[2]), text: displayPath(email[1] + email[2])};

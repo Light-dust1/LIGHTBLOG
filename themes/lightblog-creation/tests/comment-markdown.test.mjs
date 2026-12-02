@@ -244,3 +244,24 @@ test('published email links use parsed text boundaries and preserve internationa
   assert.equal(displayMarkdown('ftp://example.org/path'), '<p><a href="ftp://example.org/path">ftp://example.org/path</a></p>\n');
   assert.equal(markdown(address), `<p>${address}</p>\n`);
 });
+
+test('published links and images keep literal backticks and respect code spanning the label', () => {
+  const raw = '[笔记`原文](/archives "标题")';
+  assert.ok(usesDisplayMarkdown(raw));
+  assert.equal(displayMarkdown(raw), '<p><a href="/archives" title="标题">笔记`原文</a></p>\n');
+  assert.equal(markdown(raw), '<p>[笔记`原文](/archives &quot;标题&quot;)</p>\n');
+  assert.equal(displayMarkdown('![图`像](/cover.png)'), '<p><img src="/cover.png" alt="图`像"></p>\n');
+  assert.equal(displayMarkdown('[a`b``](/) trailing ` c'), '<p>[a<code>b``](/) trailing </code> c</p>\n');
+  assert.equal(displayMarkdown('[a`b``](/) trailing `` c'), '<p>[a`b<code>](/) trailing </code> c</p>\n');
+  assert.equal(displayMarkdown(String.raw`[a\`b](/archives)`), '<p><a href="/archives">a`b</a></p>\n');
+});
+
+test('published email recognizes HTML declarations and keeps a trailing backtick outside the encoded host', () => {
+  const declaration = 'This <!note@例子.中国> remains';
+  assert.ok(usesDisplayMarkdown('This <!note> remains'));
+  assert.equal(displayMarkdown(declaration), `<p>${declaration}</p>\n`);
+  assert.equal(displayMarkdown('This <!person@example.org> remains'),
+    '<p>This <a href="mailto:!person@example.org">!person@example.org</a> remains</p>\n');
+  assert.equal(displayMarkdown('See `a`bc@例子.中国`'),
+    '<p>See <code>a</code><a href="mailto:bc@xn--fsqu00a.xn--fiqs8s%60">bc@例子.中国`</a></p>\n');
+});

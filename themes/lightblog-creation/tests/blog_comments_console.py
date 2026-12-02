@@ -19,6 +19,7 @@ COMMENT_BARE_HISTORICAL_LABEL = "https://示例.测试/路径's:"
 COMMENT_EMPHASIZED_URL = "https://example.org/said?"
 COMMENT_EMAIL_AFTER_URL = "https://x:y@example.org/a"
 COMMENT_EMAIL = "!reader@例子.中国"
+COMMENT_TICK_LINK = "笔记`原文"
 COUNT_REPLIES = (
     ("count-direct", 0, "直接回复", None, True, False),
     ("count-nested", 0, "嵌套回复", "count-direct", True, False),
@@ -127,6 +128,7 @@ def verify_blog_comments(console, visitor, base, publish):
                f"强调 *{COMMENT_EMPHASIZED_URL}*\n\n"
                f"网址边界 {COMMENT_EMAIL_AFTER_URL}\n\n"
                f"邮箱格式 **{COMMENT_EMAIL}**，中文reader@example.org\n\n"
+               f'注释链接 [{COMMENT_TICK_LINK}](/archives "链接标题")，略过 <!note@例子.中国> 后续\n\n'
                f"新网址 <{LINK_PUNCTUATION_URL}> 和 <code>... -- 'box'</code>\n\n"
                f"{COMMENT_TASK_LIST}\n\n{COMMENT_ORDERED_CONTINUATION}")
         wrap.locator(".wl-editor").fill(raw)
@@ -204,6 +206,12 @@ def verify_blog_comments(console, visitor, base, publish):
         expect(emailable.locator("a")).to_have_count(1)
         expect(emailable.locator("strong a")).to_have_text(COMMENT_EMAIL)
         expect(emailable.locator("a[href]")).to_have_count(0)
+        tick_paragraph = comment.locator("p").filter(has_text="注释链接")
+        tick_link = tick_paragraph.get_by_role("link", name=COMMENT_TICK_LINK)
+        expect(tick_link).to_have_attribute("href", "/archives")
+        expect(tick_link).to_have_attribute("title", "链接标题")
+        expect(tick_paragraph.locator("a")).to_have_count(1)
+        expect(tick_paragraph).to_have_text(f"注释链接 {COMMENT_TICK_LINK}，略过 后续")
         expect(comment.get_by_role("link", name=LINK_PUNCTUATION_LABEL)).to_have_attribute("href", LINK_PUNCTUATION_URL)
         expect(comment.locator("p").last.locator("code")).to_have_text("… – ‘box’")
         expect(comment.locator("math")).to_have_count(2)
