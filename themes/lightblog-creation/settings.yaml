@@ -545,6 +545,13 @@ spec:
     - $formkit: text
       name: lightblog.run/project-author
       label: 奇想馆 · 项目原作者
+    - $formkit: text
+      name: lightblog.run/project-cover-caption
+      label: 项目封面说明
+    - $formkit: date
+      name: lightblog.run/project-reviewed-at
+      label: 项目核对日期
+      help: 留空时显示文章发布日期。
     - $formkit: url
       name: lightblog.run/project-homepage
       label: 项目主页
@@ -575,6 +582,10 @@ spec:
     - $formkit: url
       name: lightblog.run/project-license-url
       label: 项目许可链接
+    - $formkit: textarea
+      name: lightblog.run/project-review-scope
+      label: 项目核对说明
+      help: 显示在「来源与许可」中。
 ---
 apiVersion: v1alpha1
 kind: AnnotationSetting

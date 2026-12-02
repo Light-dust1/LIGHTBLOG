@@ -15,7 +15,9 @@ def verify_gallery_reader(console, visitor, base, publish, category):
     resource = base + "/apis/api.content.halo.run/v1alpha1/posts/" + slug
     fields = {"source": "https://example.org/repo", "docs": "https://example.org/docs",
               "demo": "https://example.org/try", "demo-label": "体验项目", "license": "项目许可说明",
-              "license-url": "https://example.org/license", "author": "项目作者"}
+              "license-url": "https://example.org/license", "author": "项目作者",
+              "cover-caption": "作者演示录像截帧", "reviewed-at": "2026-10-02",
+              "review-scope": "核对范围为公开说明与演示页面。"}
     console.goto(base + "/console/posts/editor?name=" + slug)
     console.get_by_role("button", name="设置", exact=True).click()
     for key, value in fields.items():
@@ -70,6 +72,11 @@ def verify_gallery_reader(console, visitor, base, publish, category):
     expect(dialog.get_by_role("link", name="官方文档")).to_have_attribute("href", fields["docs"])
     expect(dialog.get_by_role("link", name="体验项目")).to_have_attribute("href", fields["demo"])
     expect(dialog.locator("#detail-source")).to_contain_text(fields["license"])
+    expect(dialog.locator(".detail-caption")).to_have_text(fields["cover-caption"])
+    expect(dialog.locator('dt').filter(has_text="核对日期")).to_have_count(2)
+    expect(dialog.locator('.reader-facts dd').filter(has_text=fields["reviewed-at"])).to_have_count(1)
+    expect(dialog.locator("#detail-source dd").filter(has_text=fields["reviewed-at"])).to_have_count(1)
+    expect(dialog.locator("#detail-source .review-scope")).to_have_text(fields["review-scope"])
     expect(dialog.locator("li")).to_have_text(["第一步", "第二步"])
     visitor.context.grant_permissions(["clipboard-read", "clipboard-write"], origin=base)
     dialog.locator("[data-copy-section]").click()

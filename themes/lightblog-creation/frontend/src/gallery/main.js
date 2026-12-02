@@ -143,9 +143,9 @@ function openDetail(id) {
   $('#project-detail').replaceChildren();
   $('.reader-toolbar-title > span').textContent = p.isGuide ? '/ ABOUT THIS SPACE' : '/ PROJECT FILE';
   $('#reader-back span').textContent = view === 'list' ? '返回目录' : '返回星空';
-  iconize(); dialog.showModal(); dialog.scrollTop = 0;
-  $('#reader-back').focus({preventScroll:true}); scene?.setPaused(true);
   showReader(p);
+  dialog.showModal(); dialog.scrollTop = 0;
+  $('#reader-back').focus({preventScroll:true}); scene?.setPaused(true);
 }
 async function showReader(project) {
   readerRequest?.abort();

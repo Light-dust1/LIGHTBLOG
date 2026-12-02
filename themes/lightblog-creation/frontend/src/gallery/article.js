@@ -58,7 +58,9 @@ export async function loadArticle(project, signal) {
   const demo = url('demo');
   return {...project, homepage: url('homepage'), source: url('source'), docs: url('docs'),
     license: field('license'), licenseUrl: url('license-url'), author: field('author') || project.author,
-    reviewedAt: (post.spec.publishTime || post.metadata.creationTimestamp).slice(0, 10),
+    publishedAt: (post.spec.publishTime || post.metadata.creationTimestamp || '').slice(0, 10),
+    reviewedAt: field('reviewed-at')?.trim(), reviewScope: field('review-scope')?.trim(),
+    coverCaption: field('cover-caption')?.trim(),
     demo: demo && {url: demo, label: field('demo-label') || '打开演示', note: field('demo-note'),
       kind: field('demo-kind') === 'video' ? 'video' : 'external'},
     sections: articleSections(post.content?.content || '', project.url, project.summary)};

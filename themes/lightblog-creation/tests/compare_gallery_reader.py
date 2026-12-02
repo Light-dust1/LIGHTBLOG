@@ -9,10 +9,22 @@ from playwright.sync_api import expect, sync_playwright
 
 def visit(url, width, screenshot=None, motion="reduce"):
     with sync_playwright() as p:
-        browser = p.chromium.launch(channel="msedge")
+        # Chromium's GPU image sampling can vary between captures of the same page.
+        args = ["--disable-gpu-compositing"] if screenshot else []
+        browser = p.chromium.launch(channel="msedge", args=args)
         page = browser.new_page(viewport={"width": width, "height": 850}, reduced_motion=motion)
-        page.goto(url, wait_until="domcontentloaded")
+        assert page.goto(url, wait_until="domcontentloaded").ok
         page.locator("#list-view").click()
+        page.evaluate("""() => {
+          const show = HTMLDialogElement.prototype.showModal;
+          HTMLDialogElement.prototype.showModal = function () {
+            if (this.id === 'project-dialog') {
+              window.galleryOpening = [this.querySelector('#detail-title')?.textContent,
+                !!this.querySelector('.detail-cover'), this.querySelectorAll('.detail-section').length];
+            }
+            return show.call(this);
+          };
+        }""")
         card = page.locator('[data-detail="project-guide"]')
         card.click()
         dialog = page.locator("#project-dialog")
@@ -44,6 +56,8 @@ def visit(url, width, screenshot=None, motion="reduce"):
             return [selector, [x,y,width,height].map(Math.round).concat(css.display,css.fontSize,css.color)];
           }))""")
         snapshot["guide"] = dialog.locator(".reader-sections").inner_text()
+        snapshot["opening"] = page.evaluate("window.galleryOpening")
+        assert snapshot["opening"] == [dialog.locator("#detail-title").text_content(), True, 6]
         cover = dialog.locator(".detail-cover")
         snapshot["cover"] = cover.bounding_box()
         snapshot["cover bytes"] = sha256(page.request.get(cover.evaluate("i=>i.currentSrc")).body()).hexdigest()
@@ -77,7 +91,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("local")
     parser.add_argument("reference")
-    parser.add_argument("--output", type=Path, help="Save the two viewport screenshots for each width.")
+    parser.add_argument("--output", type=Path, help="Save and compare software-composited screenshots for each width.")
     parser.add_argument("--motion", choices=["reduce", "no-preference"], default="reduce")
     args = parser.parse_args()
     failures = []
@@ -91,19 +105,10 @@ if __name__ == "__main__":
             a, b = local.result(), remote.result()
         diff = {k: (a[k], v) for k, v in b.items() if a[k] != v}
         if args.output:
-            from math import ceil, floor
             from PIL import Image, ImageChops
             images = [Image.open(args.output / f"{label}-{width}.png").convert("RGB") for label in ("local", "reference")]
-            pixels = ImageChops.difference(*images)
-            bounds = pixels.getbbox()
-            if bounds:
-                cover = a["cover"]
-                region = (floor(cover["x"]), floor(cover["y"]), ceil(cover["x"] + cover["width"]),
-                          ceil(cover["y"] + cover["height"]))
-                print(width, "pixel difference bounds", bounds, "cover bounds", region, flush=True)
-                pixels.paste((0, 0, 0), region)
-                if outside := pixels.getbbox():
-                    diff["pixel differences outside the byte-checked cover"] = outside
+            if bounds := ImageChops.difference(*images).getbbox():
+                diff["pixel difference bounds"] = bounds
         print(width, {k: (vals if k != "guide" else "text differs") for k, vals in diff.items()}, flush=True)
         if diff:
             failures.append(width)
