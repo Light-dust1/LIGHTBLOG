@@ -33,11 +33,13 @@
     </div>
     <th:block th:with="cursor=${postFinder.cursor(post.metadata.name)}">
       <nav id="pagination" class="pagination-post" th:if="${cursor.hasPrevious() or cursor.hasNext()}">
-        <th:block th:each="direction : ${ {'previous','next'} }" th:with="entry=${direction == 'previous' ? cursor.next : cursor.previous}">
-          <a th:if="${entry != null}" class="pagination-related" th:classappend="${(!cursor.hasPrevious() or !cursor.hasNext() ? 'full-width ' : '') + (#strings.isEmpty(entry.status.excerpt) ? 'no-desc' : '')}" th:href="@{${entry.status.permalink}}" th:title="${entry.spec.title}">
+        <th:block th:each="direction : ${ {'previous','next'} }"
+                  th:with="entry=${direction == 'previous' ? cursor.next : cursor.previous},
+                           description=${entry?.spec?.excerpt?.autoGenerate == false ? #strings.trim(entry.spec.excerpt.raw ?: '') : ''}">
+          <a th:if="${entry != null}" class="pagination-related" th:classappend="${(!cursor.hasPrevious() or !cursor.hasNext() ? 'full-width ' : '') + (#strings.isEmpty(description) ? 'no-desc' : '')}" th:href="@{${entry.status.permalink}}" th:title="${entry.spec.title}">
             <img class="cover" th:if="${not #strings.isEmpty(entry.spec.cover)}" th:src="${entry.spec.cover}" th:alt="${entry.spec.title}" th:data-error-cover="${#theme.assets('/butterfly/404.jpg')}"><div th:unless="${#strings.isEmpty(entry.spec.cover)}" class="cover" style="background:var(--default-bg-color)"></div>
             <div class="info" th:classappend="${direction == 'next' ? 'text-right' : ''}"><div class="info-1"><div class="info-item-1" th:text="${direction == 'previous' ? '上一篇' : '下一篇'}"></div><div class="info-item-2" th:text="${entry.spec.title}"></div></div>
-              <div class="info-2" th:if="${not #strings.isEmpty(entry.status.excerpt)}"><div class="info-item-1" th:text="${entry.status.excerpt}"></div></div></div>
+              <div class="info-2" th:unless="${#strings.isEmpty(description)}"><div class="info-item-1" th:text="${description}"></div></div></div>
           </a>
         </th:block>
       </nav>

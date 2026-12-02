@@ -12,7 +12,7 @@ def verify_gallery_reader(console, visitor, base, publish, category):
     api = console.context.request
     annotation = api.get(base + "/api/v1alpha1/annotationsettings/theme-lightblog-creation-project")
     assert annotation.ok and annotation.json()["spec"]["targetRef"]["kind"] == "Post", annotation.text()
-    resource = base + "/apis/content.halo.run/v1alpha1/posts/" + slug
+    resource = base + "/apis/api.content.halo.run/v1alpha1/posts/" + slug
     fields = {"source": "https://example.org/repo", "docs": "https://example.org/docs",
               "demo": "https://example.org/try", "demo-label": "体验项目", "license": "项目许可说明",
               "license-url": "https://example.org/license", "author": "项目作者"}
@@ -21,10 +21,13 @@ def verify_gallery_reader(console, visitor, base, publish, category):
     for key, value in fields.items():
         console.locator('[name="lightblog.run/project-' + key + '"]').fill(value)
     console.get_by_role("dialog").get_by_role("button", name="保存", exact=True).click()
-    console.wait_for_function("""async path => {
-      const post = await (await fetch(path)).json();
-      return post.metadata.annotations?.['lightblog.run/project-author'] === '项目作者';
-    }""", arg=resource)
+    visitor.wait_for_function("""async ([path, fields]) => {
+      const response = await fetch(path, {cache: 'no-store'});
+      if (!response.ok) return false;
+      const post = await response.json();
+      return Object.entries(fields).every(([key, value]) =>
+        post.metadata.annotations?.['lightblog.run/project-' + key] === value);
+    }""", arg=[resource, fields], polling=250, timeout=12000)
     console.goto(base + "/console/creation-content")
     console.get_by_role("link", name="个人栏目设置").click()
     row = console.locator(".formkit-outer").filter(has=console.get_by_text("项目分类", exact=True))

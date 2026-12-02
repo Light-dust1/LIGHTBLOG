@@ -50,7 +50,9 @@ function card(root, post) {
   const date = ["year", "month", "day"].map(unit => labels["content.halo.run/archive-" + unit]);
   time.dateTime = post.spec.publishTime;
   time.textContent = date.every(Boolean) ? date.join("-") : post.spec.publishTime.slice(0, 10);
-  if (post.status.excerpt) node.querySelector(".info-2 .info-item-1").textContent = post.status.excerpt;
+  const excerpt = post.spec.excerpt;
+  const description = excerpt?.autoGenerate === false ? excerpt.raw?.trim() : "";
+  if (description) node.querySelector(".info-2 .info-item-1").textContent = description;
   else {
     node.classList.add("no-desc");
     node.querySelector(".info-2").remove();
@@ -61,7 +63,8 @@ function card(root, post) {
 async function fill(root) {
   const tags = [...root.querySelectorAll("[data-related-tag]")].map(tag => tag.dataset.relatedTag);
   const records = await relatedPosts(root.dataset.current, tags, async (tag, page) => {
-    const url = new URL(root.dataset.postsApi + encodeURIComponent(tag) + "/posts", location.origin);
+    const url = new URL(root.dataset.postsApi, location.origin);
+    url.pathname += encodeURIComponent(tag) + "/posts";
     url.search = new URLSearchParams({page, size: 100});
     const result = await fetch(url, {headers: {Accept: "application/json"}, credentials: "omit"});
     if (!result.ok) throw new Error("相关推荐加载失败");

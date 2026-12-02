@@ -86,7 +86,7 @@
       <a th:href="@{${site.routes.tagsUri}}"><div class="headline">标签</div><div class="length-num" th:text="${#lists.size(tagFinder.listAll())}"></div></a>
       <a th:href="@{${site.routes.categoriesUri}}"><div class="headline">分类</div><div class="length-num" th:text="${#lists.size(categoryFinder.listAll())}"></div></a></div>
 <aside th:fragment="blogSidebar" class="aside-content" id="aside-content">
-  <div class="card-widget card-info text-center"><div class="avatar-img"><img th:src="${site.logo ?: #theme.assets('/covers/tide-avatar.webp')}" alt=""></div><div class="author-info-name" th:text="${theme.config?.reader?.authorName ?: site.title}"></div>
+  <div class="card-widget card-info text-center"><div class="avatar-img"><img th:src="${site.logo ?: #theme.assets('/immersive/logo.png')}" alt=""></div><div class="author-info-name" th:text="${theme.config?.reader?.authorName ?: site.title}"></div>
     <div class="author-info-description" th:text="${site.subtitle}"></div>
     <div th:replace="~{fragments/butterfly :: siteData(false)}"></div>
     <a th:if="${theme.config?.reader?.followUrl}" id="card-info-btn" target="_blank" rel="noopener" th:href="${theme.config.reader.followUrl}"><i class="fas fa-link"></i><span>Follow Me</span></a>
@@ -127,7 +127,8 @@
       <div class="post_cover" th:if="${not #strings.isEmpty(entry.spec.cover)}" th:classappend="${it.index % 2 == 0 ? 'left' : 'right'}">
         <a th:href="@{${entry.status.permalink}}" th:title="${entry.spec.title}"><img class="post-bg" loading="lazy" th:alt="${entry.spec.title}" th:src="${entry.spec.cover}" th:data-error-cover="${#theme.assets('/butterfly/404.jpg')}"></a>
       </div>
-      <div class="recent-post-info" th:classappend="${#strings.isEmpty(entry.spec.cover) ? 'no-cover' : ''}">
+      <div class="recent-post-info" th:classappend="${#strings.isEmpty(entry.spec.cover) ? 'no-cover' : ''}"
+           th:with="description=${entry.spec.excerpt?.autoGenerate == false ? #strings.trim(entry.spec.excerpt.raw ?: '') : ''}">
         <a class="article-title" th:href="@{${entry.status.permalink}}" th:title="${entry.spec.title}"><i th:if="${entry.spec.pinned}" class="fas fa-thumbtack sticky" aria-label="置顶"></i><th:block th:text="${entry.spec.title}"></th:block></a>
         <div class="article-meta-wrap">
           <span class="post-meta-date"><i class="far fa-calendar-alt"></i><span class="article-meta-label">发表于</span>
@@ -139,7 +140,7 @@
             <th:block th:each="tag,pos : ${entry.tags}"><i class="fas fa-tag"></i><a class="article-meta__tags" th:href="@{${tag.status.permalink}}" th:text="${tag.spec.displayName}"></a><span th:unless="${pos.last}" class="article-meta-link">•</span></th:block>
           </span>
         </div>
-        <div class="content" th:text="${entry.status.excerpt}"></div>
+        <div class="content" th:unless="${#strings.isEmpty(description)}" th:text="${description}"></div>
       </div>
     </div></div><p th:if="${#lists.isEmpty(entries)}">这里还没有公开的文章。</p>
     <th:block th:if="${posts != null}"><nav th:replace="~{fragments/blog-index :: pagination(${posts}, ${posts}, '?channel=blog#content-inner')}"></nav></th:block>

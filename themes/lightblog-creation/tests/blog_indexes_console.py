@@ -1,7 +1,7 @@
 """Verify Halo's published data, archive periods, nested categories and numbered pagination."""
 import os
 import re
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlsplit
 from urllib.request import urlopen
 
 from playwright.sync_api import expect
@@ -28,6 +28,24 @@ def compare_reference_counts(request, base, reference, publish):
     print(f"Blog post metadata: rendered counts and reading times matched {len(links)} live articles.", flush=True)
 
 
+def verify_related_preview_parameter(visitor, url):
+    def preview_markup(route):
+        response = route.fetch()
+        html, count = re.subn(r'(data-posts-api="[^"?]+)"', r'\1?preview-theme=qa-description-preview"',
+                               response.text(), count=1)
+        assert response.ok and count == 1
+        route.fulfill(response=response, body=html)
+
+    visitor.route(url, preview_markup)
+    try:
+        with visitor.expect_response(lambda response: response.ok and
+                                     urlsplit(response.url).path.endswith("/tags/index-all/posts")):
+            assert visitor.goto(url).ok
+        expect(visitor.locator(".relatedPosts-list a")).to_have_count(6)
+    finally:
+        visitor.unroute(url, preview_markup)
+
+
 def verify_blog_indexes(console, visitor, base, publish, category):
     api = console.context.request
     content = base + "/apis/content.halo.run/v1alpha1/"
@@ -47,6 +65,7 @@ def verify_blog_indexes(console, visitor, base, publish, category):
                "spec": {"slug": key, "displayName": label}}
         assert api.post(content + "tags", data=tag).ok
     dates = ["2019-09-15", "2020-01-20", "2020-07-10", "2021-08-12", "2022-01-08", "2022-11-01", "2022-11-22"]
+    descriptions = {1: "作者手填的简介 & <原样文字>", 5: "相邻文章的手填简介"}
     titles = []
     for i, date in enumerate(dates):
         title = "索引文章" + str(i + 1)
@@ -54,6 +73,8 @@ def verify_blog_indexes(console, visitor, base, publish, category):
         publish("post", "Post", "posts", "index-test-" + str(i), title,
                 tags=["index-all"] + (["index-one"] if i == 0 else []) + (["index-pair"] if i in (1, 6) else []),
                 categories=["index-child"],
+                excerpt={"autoGenerate": i != 0 and i not in descriptions,
+                         "raw": descriptions.get(i, "  " if i == 0 else "停用的旧简介")},
                 cover="/themes/theme-lightblog-creation/assets/covers/01.webp" if i % 2 == 0 else "",
                 publishTime=date + "T08:00:00Z")
     # The publish endpoint returns before the category controller updates its visible count.
@@ -86,18 +107,28 @@ def verify_blog_indexes(console, visitor, base, publish, category):
     link.click()
     expect(visitor.locator("h1.post-title")).to_have_text(titles[-1])
     neighbors = visitor.locator("#pagination.pagination-post")
-    expect(neighbors.locator("a").filter(has_text="下一篇")).to_contain_text(titles[-2])
+    following = neighbors.locator("a").filter(has_text="下一篇")
+    expect(following).to_contain_text(titles[-2])
+    expect(following.locator(".info-2")).to_have_text(descriptions[5])
     recommended = visitor.locator(".relatedPosts-list a")
     expect(recommended).to_have_count(6)
     expect(recommended.first.locator(".info-item-2")).to_have_text(titles[1])
+    expect(recommended.first.locator(".info-2")).to_have_text(descriptions[1])
+    for i in (0, 4):
+        without_description = recommended.filter(has=visitor.locator(".info-item-2", has_text=titles[i]))
+        expect(without_description).to_have_class(re.compile(r"\bno-desc\b"))
+        expect(without_description.locator(".info-2")).to_have_count(0)
     expect(recommended.first.locator("time")).to_have_text(dates[1])
     assert titles[-1] not in recommended.locator(".info-item-2").all_text_contents()
     if reference := os.getenv("LIGHTBLOG_COMPARE_BLOG_REFERENCE"):
         compare(visitor, reference)
+    verify_related_preview_parameter(visitor, base + "/archives/index-test-6?qa-preview-endpoint=1")
     recommended.first.click()
     expect(visitor.locator("h1.post-title")).to_have_text(titles[1])
     expect(neighbors.locator("a").filter(has_text="上一篇")).to_contain_text(titles[2])
     expect(neighbors.locator("a").filter(has_text="下一篇")).to_contain_text(titles[0])
+    expect(neighbors.locator("a.no-desc")).to_have_count(2)
+    expect(neighbors.locator(".info-2")).to_have_count(0)
     visitor.goto(base + "/tags")
     cloud = visitor.locator(".tag-cloud-list")
     common = cloud.get_by_text("常用标签", exact=True)
@@ -131,6 +162,8 @@ def verify_blog_indexes(console, visitor, base, publish, category):
     expect(first_card.locator(".post_cover")).to_have_count(0)
     expect(first_card.locator(".article-meta__categories")).to_have_text("索引子分类")
     expect(first_card.locator(".article-meta__tags")).to_have_count(2)
+    expect(first_card.locator(".content")).to_have_text(descriptions[1])
+    expect(visitor.locator(".recent-post-item").nth(1).locator(".content")).to_have_count(0)
     assert titles[1] not in visitor.locator(".card-recent-post .title").all_text_contents()
     info = visitor.locator(".card-webinfo")
     expect(info.locator("#runtimeshow")).to_have_text(re.compile(r"^\d+ 天$"))
@@ -141,6 +174,24 @@ def verify_blog_indexes(console, visitor, base, publish, category):
     footer = visitor.locator("#footer")
     expect(footer.locator(".copyright")).to_have_text(re.compile(rf"^©\s+{year} By "))
     assert footer.locator(".framework-info a").evaluate_all("links => links.every(link => !link.target)")
+
+    console.goto(base + "/console/posts/editor?name=index-test-1")
+    console.get_by_role("button", name="设置", exact=True).click()
+    dialog = console.get_by_role("dialog")
+    expect(dialog.locator('textarea[name="raw"]')).to_have_value(descriptions[1])
+    dialog.locator('input[name="autoGenerate"]').check()
+    dialog.get_by_role("button", name="保存", exact=True).click()
+    visitor.wait_for_function("""async title => {
+        const response = await fetch(location.href, {cache: 'no-store', headers: {Accept: 'text/html'}});
+        if (!response.ok) return false;
+        const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+        const first = page.querySelector('.recent-post-item');
+        return first?.querySelector('.article-title')?.textContent.trim() === title && !first.querySelector('.content');
+    }""", arg=titles[1], polling=250, timeout=12000)
+    assert visitor.reload().ok
+    expect(first_card.locator(".content")).to_have_count(0)
+    print("Blog descriptions: authored homepage, adjacent and related snippets, blank and automatic excerpts, and editor toggle passed.", flush=True)
+
     console.goto(base + "/console/theme/settings/reader?theme=theme-lightblog-creation")
     console.locator("input[name=authorName]").fill("博客验收作者")
     console.locator("input[name=blogStartDate]").fill("2024-10-14")
