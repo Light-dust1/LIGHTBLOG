@@ -9,7 +9,7 @@ import {
   getWallpaperCardStyle,
 } from "./wallpaperFrameLayout";
 import { loadWallpaperGift, pickWallpaperPosterImage } from "./wallpaperGiftLoader";
-const wallpaperLoadingText = "高清壁纸正在路上…";
+const wallpaperLoadingText = "高清壁纸正在路上...";
 const getRandomInt = (min, max) =>
   Math.floor(Math.random() * (max - min + 1)) + min;
 
