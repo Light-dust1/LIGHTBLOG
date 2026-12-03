@@ -288,15 +288,19 @@ function restoreListFence(token, trailing, breaks, listIndentation, quoteDepth, 
   return hasBody || Boolean(closing);
 }
 
+const hasLeadingTab = /^[ \t]*\t/u;
+
 function stripIndentationFromLine(row, indentation) {
   const {index, columns} = readIndentation(row.text, indentation, row.column);
   const removed = Math.min(indentation, columns);
   return {column: row.column + removed, offset: row.offset + removed,
+    tabIndentation: row.tabIndentation || hasLeadingTab.test(row.text),
     text: ' '.repeat(Math.max(0, columns - indentation)) + row.text.slice(index)};
 }
 
 const lineCount = raw => raw.split('\n').length;
 const withoutIndent = text => text.replace(/^[ \t]*/u, '');
+const tokenSource = token => (token.sourcePrefix ?? '') + token.raw;
 
 function restoreFenceTabs(block, rows) {
   if (!rows[0] || withoutIndent(rows[0].text) !== withoutIndent(block.raw.split('\n')[0])) return;
@@ -304,7 +308,7 @@ function restoreFenceTabs(block, rows) {
   const bodyLength = lineCount(block.raw) - 1 - Number(Boolean(block.publishedFence.closing));
   for (let index = 0; index < Math.min(source.length, bodyLength); index++) {
     const row = rows[index + 1];
-    if (!row || !/^[ \t]*\t/u.test(row.text)) continue;
+    if (!row || !(row.tabIndentation || hasLeadingTab.test(row.text))) continue;
     const original = stripIndentationFromLine(row, block.publishedFence.indentation).text;
     if (withoutIndent(original) === withoutIndent(source[index])) source[index] = original;
   }
@@ -325,7 +329,8 @@ function restoreFenceContainer(block, rows) {
       const consumesPadding = next === ' ' || next === '\t' && (row.column + marker.length) % 4 === 3;
       // Markdown-it restarts the tab offset at each quote using indentation since its parent quote.
       return {text: row.text.slice(marker.length + Number(consumesPadding)),
-        column: row.offset + marker.length + Number(hasPadding), offset: 0};
+        column: row.offset + marker.length + Number(hasPadding), offset: 0,
+        tabIndentation: row.tabIndentation || next === '\t'};
     });
     restoreFenceChildren(block.tokens, content, block.text);
   } else if (block.type === 'list') {
@@ -339,7 +344,8 @@ function restoreFenceContainer(block, rows) {
       const indentation = listItemIndentation(source[0].text, source[0].column);
       const [first, ...continuation] = source;
       const firstContent = stripIndentationFromLine({text: first.text.slice(marker.length),
-        column: first.column + marker.length, offset: first.offset + marker.length}, indentation - marker.length);
+        column: first.column + marker.length, offset: first.offset + marker.length,
+        tabIndentation: first.tabIndentation}, indentation - marker.length);
       const content = [firstContent, ...continuation.map(row => stripIndentationFromLine(row, indentation))];
       restoreFenceChildren(item.tokens, content, item.text);
     }
@@ -347,7 +353,7 @@ function restoreFenceContainer(block, rows) {
 }
 
 function matchesContainerSource(tokens, text) {
-  return tokens.map(token => token.raw).join('').trimEnd() === text.trimEnd();
+  return tokens.map(tokenSource).join('').trimEnd() === text.trimEnd();
 }
 
 function restoreFenceChildren(tokens, rows, text) {
@@ -355,7 +361,7 @@ function restoreFenceChildren(tokens, rows, text) {
   if (!matchesContainerSource(tokens, text)) return;
   let offset = 0;
   for (const block of tokens) {
-    const count = lineCount(block.raw);
+    const count = lineCount(tokenSource(block));
     restoreFenceContainer(block, rows.slice(offset, offset + count));
     offset += count - 1;
   }
@@ -382,7 +388,7 @@ function outdentedFenceLine(list) {
       const indentation = listItemIndentation(item.raw);
       let rowOffset = 0;
       for (const token of item.tokens) {
-        const consumed = lineCount(token.raw);
+        const consumed = lineCount(tokenSource(token));
         if (token.publishedFence) {
           const end = rowOffset + consumed - Number(token.raw.endsWith('\n'));
           for (let lineIndex = rowOffset + 1; lineIndex < end; lineIndex++) {
@@ -487,7 +493,8 @@ const publishedListContinuation = {
       const text = `${previous.text}\n${continued}`;
       tokens.pop();
       inline.src = text;
-      return {type: 'text', raw, text, tokens: previous.tokens};
+      // The lexer advances by raw alone. Keep the already consumed prefix for locating later blocks.
+      return {type: 'text', raw, text, tokens: previous.tokens, sourcePrefix: tokenSource(previous)};
     },
   }],
 };

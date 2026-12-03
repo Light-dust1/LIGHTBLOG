@@ -373,3 +373,17 @@ test('published list fences end before outdented prose and keep later link defin
   assert.equal(displayMarkdown(raw),
     '<ul>\n<li><pre><code> 围栏内\n</code></pre>\n</li>\n</ul>\n<p>围栏外</p>\n<p><a href="/example">链接</a></p>\n');
 });
+
+test('published fences after a list continuation keep their own source rows', () => {
+  const raw = '- intro\n      continuation\n    continuation\n  \n  ```text\n  \tx\n  ```\n  \n  ```text\n      x\n  ```';
+  assert.ok(usesDisplayMarkdown(raw));
+  assert.match(markdown(raw), /<code class="language-text"> {2}x\n<\/code>/u);
+  assert.equal(displayMarkdown(raw), '<ul>\n<li><p>intro<br>continuation<br>continuation</p>\n' +
+    '<pre><code class="language-text">\tx\n</code></pre>\n<pre><code class="language-text">    x\n</code></pre>\n</li>\n</ul>\n');
+});
+
+test('published fences account for a tab partly consumed by list indentation', () => {
+  const raw = '- > -  ```text\n  >   \tx\n  >    ```\n  >   \n  >    ```text\n  >       x\n  >    ```';
+  const code = [...displayMarkdown(raw).matchAll(/<pre><code class="language-text">([^<]*)<\/code><\/pre>/gu)];
+  assert.deepEqual(code.map(match => match[1]), [' x\n', '   x\n']);
+});
